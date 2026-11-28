@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.11.28k";
+const APP_VERSION = "2026.11.28l";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -17795,12 +17795,12 @@ function cobDesenharExpirados(d) {
   const destino = cobEls.expirados;
   destino.innerHTML = "";
   const lista = (d.recebimentos || []).filter(cobExpirado).sort((a, b) => String(a.vencimento).localeCompare(String(b.vencimento)));
-  destino.classList.toggle("hidden", !lista.length);
-  if (!lista.length) return;
+  // Sempre à vista, mesmo sem nenhum (28/11/2026, dono).
+  destino.classList.remove("hidden");
   const lado = cobEl("span", "cob-fila-lado");
   const seta = cobEl("span", "cob-fila-seta" + (cobExpiradosAberto ? " aberta" : ""));
   seta.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-  lado.append(cobEl("span", "cob-anotadas-resumo", `${lista.length} · ${dinheiro(cobSoma(lista))}`), seta);
+  lado.append(cobEl("span", "cob-anotadas-resumo", lista.length ? `${lista.length} · ${dinheiro(cobSoma(lista))}` : "nenhum"), seta);
   cobCab(destino, "Boletos expirados", "229, 72, 77", COB_IC.sino, lado);
   const cab = destino.lastElementChild;
   cab.classList.add("cob-cab-abre");
@@ -17815,6 +17815,7 @@ function cobDesenharExpirados(d) {
   cab.addEventListener("click", alternar);
   cab.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); alternar(); } });
   if (!cobExpiradosAberto) return;
+  if (!lista.length) { destino.append(cobEl("p", "doc-hint", "Nenhum boleto expirado. Aqui entram os boletos que passaram de 30 dias do vencimento sem pagamento.")); return; }
   destino.append(cobEl("p", "doc-hint", "Passaram de 30 dias do vencimento: o boleto não aceita mais pagamento e não entra no a receber. Combine com o cliente (PIX, boleto novo) ou cancele."));
   const caixa = cobEl("div", "cob-lista");
   lista.forEach((x) => caixa.append(cobLinha(x)));
