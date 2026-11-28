@@ -8880,6 +8880,7 @@ button.ext-aplicar { width: auto; padding: 12px 18px; color: var(--accent); bord
 .cob-ficha-editavel { cursor: pointer; border-radius: 8px; }
 .cob-ficha-editavel:hover, .cob-ficha-editavel:focus-visible { background: rgba(91, 141, 239, 0.08); }
 .cob-ficha-lapis { color: var(--accent); font-weight: 600; }
+.cob-ficha-vazio { color: var(--muted); font-weight: 500; }
 .cob-anotadas-resumo { font-size: 0.85rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .cob-fila .cob-cab-abre:last-child { margin-bottom: 0; }
 /* Filtro dos recebidos (28/11/2026): botões com quantos e o total de cada tipo. */

@@ -669,6 +669,14 @@ begin
     return jsonb_build_object('resposta', cob_classificar(cob_txt(p, 'conciliacaoId'), cob_txt(p, 'tipo'), cob_txt(p, 'texto'),
       coalesce(cob_txt(p, 'contar'), '') = 'sim', cob_txt(p, 'chamadoId'), coalesce(cob_txt(p, 'sempre'), '') = 'sim', cob_data(p, 'dataServico')));
   end if;
+  -- Observação livre na conta (28/11/2026, dono). Texto vazio apaga.
+  if acao = 'observacao-conta' then
+    select * into r from "Recebimentos" where id = cob_txt(p, 'id');
+    if r.id is null then return jsonb_build_object('resposta', jsonb_build_object('ok', false, 'mensagem', 'Conta não encontrada.')); end if;
+    update "Recebimentos" set "Observacoes" = left(cob_txt(p, 'texto'), 500), "Atualizado_Em" = now() where id = r.id;
+    perform cob_evento(r.id, 'observacao', coalesce('Observação: ' || left(cob_txt(p, 'texto'), 160), 'Observação apagada.'));
+    return jsonb_build_object('resposta', jsonb_build_object('ok', true, 'mensagem', 'Observação salva.'));
+  end if;
   -- Editar depois de salvo o que foi (e quando foi feito) num PIX avulso ou transferência que conta (28/11/2026).
   if acao = 'editar-avulso' then
     select * into r from "Recebimentos" where id = cob_txt(p, 'id');

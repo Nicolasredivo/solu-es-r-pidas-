@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.11.28o";
+const APP_VERSION = "2026.11.28p";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -18209,6 +18209,21 @@ function cobAnotarOuTransferir(c) {
     },
   });
 }
+// Observação livre de qualquer conta (28/11/2026, dono).
+function cobEditarObservacao(x) {
+  let campo;
+  cobAbrirDialogo({
+    titulo: "Observação",
+    texto: `${x.cliente || ""} · ${cobOrigemTexto(x)} · ${dinheiro(x.valor)}.`,
+    botaoOk: "Salvar",
+    montar: (campos) => { campo = cobCampo(campos, "Observação", "text", x.observacoes || "", { maxLength: 500, placeholder: "Ex.: recibo só da mão de obra; o PIX veio com o material junto" }); },
+    aoConfirmar: async () => {
+      const r = await cobPedir({ acao: "observacao-conta", id: x.id, texto: campo.value.trim() }, null, "Observação salva.");
+      if (r && !recEls.pagina.classList.contains("hidden")) recAbrir(recMes);
+      return r ? "" : "Não deu certo: tente de novo.";
+    },
+  });
+}
 // Editar depois de salvo (28/11/2026, dono): o que foi e, no avulso, quando o serviço foi feito.
 function cobEditarAvulso(x) {
   let texto, data;
@@ -18545,6 +18560,19 @@ async function cobAbrir(x) {
         if (x.multaJuros) linha("Multa e juros", dinheiro(x.multaJuros));
       }
       if (x.aviso) linha("Atenção", x.aviso, "cob-amarelo");
+      // Observação livre (28/11/2026, dono): tocar edita.
+      {
+        const l = cobEl("div", "cob-ficha-linha cob-ficha-editavel");
+        l.tabIndex = 0;
+        l.setAttribute("role", "button");
+        l.title = "Tocar para editar";
+        const v = cobEl("strong", x.observacoes ? "" : "cob-ficha-vazio", x.observacoes || "adicionar");
+        v.append(cobEl("span", "cob-ficha-lapis", " ✎"));
+        l.append(cobEl("span", "", "Observação"), v);
+        l.addEventListener("click", () => cobEditarObservacao(x));
+        l.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); cobEditarObservacao(x); } });
+        ficha.append(l);
+      }
       campos.append(ficha);
       const acoes = cobEl("div", "cob-acoes");
       if (x.link) {
