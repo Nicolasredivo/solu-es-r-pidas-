@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.11.28m";
+const APP_VERSION = "2026.11.28n";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -18213,6 +18213,27 @@ function cobAnotarOuTransferir(c) {
     },
   });
 }
+// Editar depois de salvo (28/11/2026, dono): o que foi e, no avulso, quando o serviço foi feito.
+function cobEditarAvulso(x) {
+  let texto, data;
+  const avulso = x.origem === "pix-avulso";
+  cobAbrirDialogo({
+    titulo: avulso ? "Editar serviço avulso" : "Editar transferência",
+    texto: `${x.cliente || ""} · ${dinheiro(x.valorPago ?? x.valor)} pago em ${dataBonita(x.dataRecebimento)}.`,
+    botaoOk: "Salvar",
+    montar: (campos) => {
+      const atual = /^(Serviço avulso \(PIX\)|Transferência entre contas próprias)$/.test(x.descricao || "") ? "" : (x.descricao || "");
+      texto = cobCampo(campos, avulso ? "O que foi" : "De onde e por quê", "text", atual, { maxLength: 300, placeholder: avulso ? "Ex.: troca de chuveiro" : "Ex.: saldo da conta antiga" });
+      if (avulso) data = cobCampo(campos, "Quando o serviço foi feito", "date", x.dataServico || x.dataRecebimento || "", { max: hojeISO() });
+    },
+    aoConfirmar: async () => {
+      if (data && data.value && data.value > hojeISO()) return "A data do serviço não pode ser depois de hoje.";
+      const r = await cobPedir({ acao: "editar-avulso", id: x.id, texto: texto.value.trim(), dataServico: data ? data.value : "" }, null, "Alterado.");
+      if (r && typeof recAbrir === "function" && !recEls.pagina.classList.contains("hidden")) recAbrir(recMes);
+      return r ? "" : "Não deu certo: tente de novo.";
+    },
+  });
+}
 // "Igual da última vez": a mesma escolha (e o mesmo texto) que o dono fez no PIX anterior deste pagador.
 async function cobIgualAnterior(c, botao) {
   const a = c.anterior;
@@ -18507,6 +18528,18 @@ async function cobAbrir(x) {
       if (cobVencida(x)) linha("Valor de hoje", dinheiro(cobValorHoje(x)), "cob-vermelho");
       linha("Referente a", `${cobOrigemTexto(x)}${cobDescricaoCurta(x) ? " · " + cobDescricaoCurta(x) : ""}`);
       if (x.dataServico) linha("Serviço feito em", dataBonita(x.dataServico));
+      // Avulso e transferência: tocar no "Referente a" ou na data edita (28/11/2026, dono).
+      if (["pix-avulso", "transferencia"].includes(x.origem)) {
+        [...ficha.querySelectorAll(".cob-ficha-linha")].filter((l) => /^(Referente a|Serviço feito em)$/.test(l.firstChild.textContent)).forEach((l) => {
+          l.classList.add("cob-ficha-editavel");
+          l.tabIndex = 0;
+          l.setAttribute("role", "button");
+          l.title = "Tocar para editar";
+          l.lastChild.append(cobEl("span", "cob-ficha-lapis", " ✎"));
+          l.addEventListener("click", () => cobEditarAvulso(x));
+          l.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); cobEditarAvulso(x); } });
+        });
+      }
       if (x.parcelas > 1) linha("Parcela", `${x.parcela} de ${x.parcelas}`);
       if (x.vencimento && !["pix-avulso", "transferencia"].includes(x.origem)) linha(x.asaasId ? "Vencimento" : "Previsão", `${cobDiaCurto(x.vencimento)}/${x.vencimento.slice(0, 4)}`);
       linha("Conta", x.emissor || "");

@@ -8877,6 +8877,10 @@ button.ext-aplicar { width: auto; padding: 12px 18px; color: var(--accent); bord
 .cob-manual-seta { flex: none; color: var(--muted); transform: rotate(-90deg); transition: transform 0.2s; }
 .cob-manual[open] .cob-manual-seta { transform: rotate(0deg); }
 .cob-manual-corpo { padding: 4px 18px 18px; }
+/* Linha da ficha que edita ao tocar (28/11/2026). */
+.cob-ficha-editavel { cursor: pointer; border-radius: 8px; }
+.cob-ficha-editavel:hover, .cob-ficha-editavel:focus-visible { background: rgba(91, 141, 239, 0.08); }
+.cob-ficha-lapis { color: var(--accent); font-weight: 600; }
 .cob-anotadas-resumo { font-size: 0.85rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .cob-fila .cob-cab-abre:last-child { margin-bottom: 0; }
 /* Filtro dos recebidos (28/11/2026): botões com quantos e o total de cada tipo. */

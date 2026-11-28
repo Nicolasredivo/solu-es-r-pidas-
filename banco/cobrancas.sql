@@ -669,6 +669,21 @@ begin
     return jsonb_build_object('resposta', cob_classificar(cob_txt(p, 'conciliacaoId'), cob_txt(p, 'tipo'), cob_txt(p, 'texto'),
       coalesce(cob_txt(p, 'contar'), '') = 'sim', cob_txt(p, 'chamadoId'), coalesce(cob_txt(p, 'sempre'), '') = 'sim', cob_data(p, 'dataServico')));
   end if;
+  -- Editar depois de salvo o que foi (e quando foi feito) num PIX avulso ou transferência que conta (28/11/2026).
+  if acao = 'editar-avulso' then
+    select * into r from "Recebimentos" where id = cob_txt(p, 'id');
+    if r.id is null or coalesce(r."Origem", '') not in ('pix-avulso', 'transferencia') then
+      return jsonb_build_object('resposta', jsonb_build_object('ok', false, 'mensagem', 'Só dá para editar aqui serviço avulso ou transferência.'));
+    end if;
+    if cob_data(p, 'dataServico') > hoje then return jsonb_build_object('resposta', jsonb_build_object('ok', false, 'mensagem', 'A data do serviço não pode ser depois de hoje.')); end if;
+    update "Recebimentos" set "Descricao" = coalesce(left(cob_txt(p, 'texto'), 300), case when r."Origem" = 'pix-avulso' then 'Serviço avulso (PIX)' else 'Transferência entre contas próprias' end),
+           "Data_Servico" = case when r."Origem" = 'pix-avulso' then coalesce(cob_data(p, 'dataServico'), r."Data_Servico") else r."Data_Servico" end, "Atualizado_Em" = now()
+     where id = r.id;
+    update "Conciliacao" set "Anotacao" = left(cob_txt(p, 'texto'), 300) where "Recebimento_Ref" = r.id;
+    perform cob_evento(r.id, 'editado', 'Editado por você: ' || coalesce(left(cob_txt(p, 'texto'), 120), '(sem texto)')
+      || case when cob_data(p, 'dataServico') is not null then ' · serviço feito em ' || to_char(cob_data(p, 'dataServico'), 'DD/MM/YYYY') else '' end || '.');
+    return jsonb_build_object('resposta', jsonb_build_object('ok', true, 'mensagem', 'Alterado.'));
+  end if;
   if acao = 'desfazer-entrada' then return jsonb_build_object('resposta', cob_desfazer_entrada(cob_txt(p, 'conciliacaoId'), cob_txt(p, 'id'))); end if;
   -- Observação numa movimentação do extrato (28/11/2026). Texto vazio apaga a observação.
   if acao = 'observacao-extrato' then

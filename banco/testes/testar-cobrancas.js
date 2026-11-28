@@ -408,6 +408,12 @@ const respostaPay = (id, extra = {}) => ({ id, status: 'PENDING', invoiceUrl: 'h
     confere('transferência que conta: vira conta recebida (Origem transferencia)', rTr && rTr.Status === 'Recebido' && rTr.Origem === 'transferencia' && Number(rTr.Valor_Pago) === 80, rTr);
     const dup = await fn('cob_acao', { acao: 'classificar', conciliacaoId: av2.id, tipo: 'avulso' });
     confere('entrada já resolvida não classifica de novo', dup.resposta.ok === false, dup);
+    // Editar depois de salvo (28/11/2026): o que foi e quando o serviço foi feito.
+    const ed = await fn('cob_acao', { acao: 'editar-avulso', id: rAv.id, texto: 'troca de chuveiro e torneira', dataServico: somaDias(hoje, -2) });
+    const rEd = (await q(`select "Descricao", "Data_Servico"::text ds, "Status" from "Recebimentos" where id = $1`, [rAv.id]))[0];
+    confere('editar avulso: muda o que foi e a data do serviço, segue recebido', ed.resposta.ok && rEd.Descricao === 'troca de chuveiro e torneira' && rEd.ds === somaDias(hoje, -2) && rEd.Status === 'Recebido', rEd);
+    const edFut = await fn('cob_acao', { acao: 'editar-avulso', id: rAv.id, texto: 'x', dataServico: somaDias(hoje, 3) });
+    confere('editar avulso: data no futuro é recusada', edFut.resposta.ok === false, edFut);
     await q(`delete from "Cobranca_Estado" where id in ('sinc:trava', 'emails-sistema')`);
     // Destinos (22/11/2026): 1º no Para, todos os outros no Cc (sem cópia oculta).
     const ds = (await q(`select cob_destinos(array['a@x.com','b@x.com','c@x.com','d@x.com']) as d, cob_destinos(array['a@x.com']) as u, cob_emails($1) as e`, [c1]))[0];
