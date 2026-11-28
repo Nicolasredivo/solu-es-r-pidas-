@@ -8158,6 +8158,9 @@ body:has(#page-inicio:not(.hidden)) .busca-gatilho-topo + .conexao {
 .cob-escondido { display: none !important; }
 .cob-asaas { margin-bottom: 12px; }
 .cob-kpis { margin-bottom: 8px; }
+/* Três cartões desde 28/11/2026 (o "Vencido" saiu). */
+.painel-kpis.cob-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { .painel-kpis.cob-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .painel-kpis.cob-kpis .kpi:first-child { grid-column: 1 / -1; } }
 .cob-contas-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 0 0 14px; font-size: 0.8rem; color: var(--muted); }
 .cob-contas-sinc { margin-left: auto; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 /* "Conferir agora" (22/11/2026): botão à vista, com o símbolo de atualizar (gira enquanto confere). */
@@ -8615,7 +8618,6 @@ input[type="text"].cob-busca { width: auto; margin-bottom: 0; padding: 8px 12px;
     grid-template-areas:
       "asaas asaas"
       "fila fila"
-      "periodo periodo"
       "expirados expirados"
       "anotadas anotadas";
     column-gap: 18px;
@@ -8840,6 +8842,9 @@ button.rec-doc:hover { border-color: var(--accent); filter: none; }
    Aberto pelo cartão "Saldo no Asaas": as duas contas numa lista só. Mesmo cabeçalho, cartões e linhas dos
    Recebidos; cada linha é data | cliente ou descrição (+ CNPJ) | valor (verde entrou, vermelho saiu). */
 #subfin-receber.vendo-extrato > :not(#cob-extrato) { display: none !important; }
+/* Tudo a receber como página (28/11/2026). */
+#subfin-receber.vendo-tudo > :not(#cob-tudo) { display: none !important; }
+#cob-tudo #cob-periodo { margin: 0; }
 .ext-filtro { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: end; gap: 10px; margin: 0 0 14px; }
 .ext-filtro label { display: block; margin: 0 0 4px 2px; font-size: 0.75rem; color: var(--muted); }
 .ext-filtro input[type="date"] { margin-bottom: 0; }
@@ -8939,7 +8944,6 @@ button.cob-abre-lista.aberta svg { transform: rotate(180deg); }
     grid-template-areas:
       "asaas asaas"
       "fila fila"
-      "periodo periodo"
       "expirados expirados"
       "anotadas anotadas";
     gap: var(--cob-vao);
@@ -8976,7 +8980,6 @@ button.cob-abre-lista.aberta svg { transform: rotate(180deg); }
     grid-template-areas:
       "asaas asaas"
       "fila fila"
-      "periodo periodo"
       "expirados expirados"
       "anotadas anotadas";
   }

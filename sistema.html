@@ -1358,14 +1358,16 @@
           <section id="cob-recebidos" class="cob-recebidos hidden" aria-label="Recebidos do mês"></section>
           <!-- Extrato do Asaas (25/11/2026): abre ao tocar em "Saldo no Asaas"; CNPJ 1 + CNPJ 2 numa lista só. -->
           <section id="cob-extrato" class="cob-recebidos hidden" aria-label="Extrato do Asaas"></section>
+          <!-- Tudo a receber (28/11/2026): página aberta pelo cartão "Tudo a receber". -->
+          <section id="cob-tudo" class="cob-recebidos hidden" aria-label="Tudo a receber">
+            <div id="cob-tudo-cab"></div>
+            <div id="cob-periodo" class="painel-cartao painel-largo"></div>
+          </section>
           <section id="cob-central" class="cob-central" aria-label="Cobranças">
             <p id="cob-status" class="doc-hint"></p>
             <div id="cob-conteudo" class="hidden">
               <div id="cob-asaas" class="cob-asaas"></div>
               <div id="cob-fila" class="hidden"></div>
-              <div class="painel-grade cob-grade">
-                <div id="cob-periodo" class="painel-cartao painel-largo"></div>
-              </div>
               <!-- Boletos expirados (mais de 30 dias do vencimento): bloco próprio, a aprimorar (28/11/2026). -->
               <div id="cob-expirados" class="painel-cartao cob-expirados hidden"></div>
               <!-- Entradas anotadas no fim da lista, em cima do Lançar à mão (28/11/2026, dono). -->
