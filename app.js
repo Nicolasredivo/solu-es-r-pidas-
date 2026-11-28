@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.11.28l";
+const APP_VERSION = "2026.11.28m";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -1009,7 +1009,19 @@ function ligarNomeDoContato(bloco, caixa) {
   });
   pergunta.querySelector(".contato-novo-sim").addEventListener("click", async () => {
     const salvo = await abrirCadastroContatoSobreposto(nome.value.trim());
-    if (salvo) escolher(salvo);
+    if (!salvo) return;
+    escolher(salvo);
+    // Editando um cliente que já existe (28/11/2026, dono): o contato novo já fica ligado a ele, sem esperar o Salvar.
+    // No cadastro de cliente novo ele liga quando o cliente for salvo (antes disso o cliente ainda não existe).
+    const clienteId = caixa && caixa.dataset ? caixa.dataset.clienteId : "";
+    if (!clienteId || !salvo.id) return;
+    try {
+      const r = await pedirAoN8n("contatos", { acao: "vincularCliente", id: salvo.id, clienteId });
+      if (r && r.ok) { contatosCarregados = false; mostrarToast("Contato criado e já ligado a este cliente."); }
+      else mostrarToast((r && r.mensagem) || "O contato foi criado, mas não consegui ligar ao cliente: salve o cliente para ligar.", null, "erro");
+    } catch (err) {
+      mostrarToast("O contato foi criado, mas não consegui ligar ao cliente agora: salve o cliente para ligar.", null, "erro");
+    }
   });
 }
 
@@ -2091,6 +2103,8 @@ function montarDetalhe(linha, resumo, dados, avisoDepois) {
 
   const caixaLocais = bloco.querySelector(".d-locais");
   const caixaContatos = bloco.querySelector(".d-contatos");
+  // O contato criado por aqui já fica ligado a este cliente na hora (28/11/2026, dono).
+  caixaContatos.dataset.clienteId = cadastro.id;
   const botaoNovoLocal = bloco.querySelector(".d-adicionar-local");
   const botaoNovoContato = bloco.querySelector(".d-adicionar-contato");
 
@@ -17790,7 +17804,7 @@ function cobDesenharAnotadas(d) {
 
 // --- Boletos expirados (28/11/2026, dono): passaram de 30 dias do vencimento; o boleto não aceita mais pagamento.
 // Bloco próprio embaixo do "Tudo a receber", só aparece quando há algum. Abre e fecha no título. A aprimorar.
-let cobExpiradosAberto = (() => { try { return localStorage.getItem("cob_expirados_aberto") !== "0"; } catch (e) { return true; } })();
+let cobExpiradosAberto = false; // também começa fechado ao abrir o Financeiro
 function cobDesenharExpirados(d) {
   const destino = cobEls.expirados;
   destino.innerHTML = "";
@@ -17809,20 +17823,20 @@ function cobDesenharExpirados(d) {
   cab.setAttribute("aria-expanded", cobExpiradosAberto ? "true" : "false");
   const alternar = () => {
     cobExpiradosAberto = !cobExpiradosAberto;
-    try { localStorage.setItem("cob_expirados_aberto", cobExpiradosAberto ? "1" : "0"); } catch (e) {}
     cobDesenharExpirados(cobDados);
   };
   cab.addEventListener("click", alternar);
   cab.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); alternar(); } });
   if (!cobExpiradosAberto) return;
-  if (!lista.length) { destino.append(cobEl("p", "doc-hint", "Nenhum boleto expirado. Aqui entram os boletos que passaram de 30 dias do vencimento sem pagamento.")); return; }
+  if (!lista.length) { destino.append(cobEl("p", "doc-hint", "Boletos que passaram de 30 dias do vencimento sem pagamento.")); return; }
   destino.append(cobEl("p", "doc-hint", "Passaram de 30 dias do vencimento: o boleto não aceita mais pagamento e não entra no a receber. Combine com o cliente (PIX, boleto novo) ou cancele."));
   const caixa = cobEl("div", "cob-lista");
   lista.forEach((x) => caixa.append(cobLinha(x)));
   destino.append(caixa);
 }
 
-let cobTudoAberto = (() => { try { return localStorage.getItem("cob_tudo_aberto") !== "0"; } catch (e) { return true; } })();
+// Começa fechado toda vez que o Financeiro é aberto (28/11/2026, dono: não abrir sem ele tocar).
+let cobTudoAberto = false;
 function cobDesenharPeriodo(d) {
   const destino = cobEls.periodo;
   destino.innerHTML = "";
@@ -17846,7 +17860,6 @@ function cobDesenharPeriodo(d) {
   cabTudo.setAttribute("aria-expanded", cobTudoAberto ? "true" : "false");
   const alternarTudo = () => {
     cobTudoAberto = !cobTudoAberto;
-    try { localStorage.setItem("cob_tudo_aberto", cobTudoAberto ? "1" : "0"); } catch (e) {}
     cobDesenharPeriodo(cobDados);
   };
   cabTudo.addEventListener("click", (ev) => { if (!ev.target.closest(".cob-seg")) alternarTudo(); });
@@ -18543,6 +18556,12 @@ async function cobAbrir(x) {
 }
 
 // Abrir o Financeiro ou a aba A receber carrega (e confere) as cobranças.
+// Entrar no Financeiro (menu ou barra de baixo): "Tudo a receber" e "Boletos expirados" voltam fechados (28/11/2026,
+// dono). Na fase de captura, antes da troca de tela, para saber se o Financeiro estava escondido.
+document.addEventListener("click", (ev) => {
+  const alvo = ev.target.closest && ev.target.closest('[data-page="financeiro"]');
+  if (alvo && document.getElementById("page-financeiro").classList.contains("hidden")) { cobTudoAberto = false; cobExpiradosAberto = false; }
+}, true);
 document.querySelector('.sidebar-item[data-page="financeiro"]').addEventListener("click", () => cobCarregar());
 document.querySelectorAll('.subtab-fin[data-subfin="receber"]').forEach((b) => b.addEventListener("click", () => cobCarregar()));
 
