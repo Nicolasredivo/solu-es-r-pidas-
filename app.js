@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.11.28n";
+const APP_VERSION = "2026.11.28o";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -17897,7 +17897,6 @@ function cobDesenharCaixasReceber(d, resumo, destino) {
   const semPrevisao = itens.filter(cobSemPrevisao);
   const vencidos = comData.filter((x) => x.vencimento < hoje);
   const previstos = comData.filter((x) => x.vencimento >= hoje);
-  const recebidas = todos.filter((x) => x.status === "Recebido");
   const canceladas = todos.filter((x) => x.status === "Cancelado");
   const grupos = new Map();
   for (const x of previstos.slice().sort((a, b) => a.vencimento.localeCompare(b.vencimento))) {
@@ -17936,7 +17935,7 @@ function cobDesenharCaixasReceber(d, resumo, destino) {
   // Caixas, uma embaixo da outra: Vencidos, Previstos (abre os dias, semanas ou meses), Sem previsão, Recebidas e
   // Canceladas. Cada uma mostra quantas e o total (o que era o rodapé do "Todas as cobranças").
   const caixas = cobEl("div", "cob-t-caixas");
-  const totalGeral = Math.max(1, cobSoma(itens, cobValorAReceber), cobSoma(recebidas), cobSoma(canceladas));
+  const totalGeral = Math.max(1, cobSoma(itens, cobValorAReceber), cobSoma(canceladas));
   const caixa = (chave, row, corpo, classe) => {
     const box = cobEl("div", "cob-t-caixa " + classe);
     box.append(row, corpo);
@@ -17984,10 +17983,7 @@ function cobDesenharCaixasReceber(d, resumo, destino) {
   }
   // Recebidas (últimos 2 a 3 meses) e canceladas (últimos 45 dias): mais nova primeiro.
   const maisNova = (a, b) => String(b.dataRecebimento || b.criadoEm).localeCompare(String(a.dataRecebimento || a.criadoEm));
-  if (recebidas.length) {
-    caixa("recebidas", linhaDe("Recebidas (últimos meses)", cobPlural(recebidas.length, "conta", "contas"), cobSoma(recebidas, (x) => x.valorPago ?? x.valor), totalGeral),
-      listaSimples(recebidas, maisNova), "cob-l-recebido");
-  }
+  // Recebidas saíram daqui (28/11/2026, dono): ficam só na página do cartão "Recebido no mês".
   if (canceladas.length) {
     caixa("canceladas", linhaDe("Canceladas (últimos 45 dias)", cobPlural(canceladas.length, "conta", "contas"), cobSoma(canceladas), totalGeral),
       listaSimples(canceladas, maisNova), "cob-l-cancelado");

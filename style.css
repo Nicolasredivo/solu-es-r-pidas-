@@ -8612,9 +8612,9 @@ input[type="text"].cob-busca { width: auto; margin-bottom: 0; padding: 8px 12px;
     grid-template-areas:
       "asaas asaas"
       "fila fila"
-      "anotadas anotadas"
       "periodo periodo"
-      "expirados expirados";
+      "expirados expirados"
+      "anotadas anotadas";
     column-gap: 18px;
     align-items: start;
   }
@@ -8627,7 +8627,6 @@ input[type="text"].cob-busca { width: auto; margin-bottom: 0; padding: 8px 12px;
   #cob-conteudo #cob-fila { grid-area: fila; }
   #cob-conteudo #cob-anotadas { grid-area: anotadas; grid-column: 1 / -1; margin: 0; }
   #cob-conteudo #cob-expirados { grid-area: expirados; grid-column: 1 / -1; margin: 0; }
-  #cob-conteudo:has(#cob-anotadas.hidden) #cob-periodo { margin-top: calc(0px - var(--cob-vao, 18px)); }
   #cob-conteudo #cob-periodo { grid-area: periodo; grid-column: 1 / -1; }
   #cob-conteudo #cob-lista-bloco { grid-area: lista; }
 
@@ -8857,7 +8856,7 @@ button.ext-aplicar { width: auto; padding: 12px 18px; color: var(--accent); bord
 .nf-valores-lidos.nf-valores-pendentes { color: #fcd34d; font-weight: 500; }
 .nf-valores-lidos:empty { display: none; }
 /* Entradas anotadas (25/11/2026): desde 28/11/2026 entre o "Precisa de você" e o "Tudo a receber". */
-#cob-anotadas { margin: 0 0 12px; }
+#cob-anotadas { margin: 12px 0 0; }
 #cob-expirados { margin: 12px 0 0; }
 .cob-anotacao { font-size: 0.85rem; color: #fcd34d; overflow-wrap: anywhere; }
 .ext-debito { color: #ff7b7f; }
@@ -8936,9 +8935,9 @@ button.cob-abre-lista.aberta svg { transform: rotate(180deg); }
     grid-template-areas:
       "asaas asaas"
       "fila fila"
-      "anotadas anotadas"
       "periodo periodo"
-      "expirados expirados";
+      "expirados expirados"
+      "anotadas anotadas";
     gap: var(--cob-vao);
     align-items: stretch;
   }
@@ -8948,7 +8947,6 @@ button.cob-abre-lista.aberta svg { transform: rotate(180deg); }
   #cob-conteudo #cob-fila { grid-area: fila; margin: 0; }
   #cob-conteudo #cob-anotadas { grid-area: anotadas; grid-column: 1 / -1; margin: 0; }
   #cob-conteudo #cob-expirados { grid-area: expirados; grid-column: 1 / -1; margin: 0; }
-  #cob-conteudo:has(#cob-anotadas.hidden) #cob-periodo { margin-top: calc(0px - var(--cob-vao, 18px)); }
   /* Sem "Precisa de você", a linha dele não pode deixar vão dobrado. */
   #cob-conteudo:has(#cob-fila.hidden) #cob-asaas { margin-bottom: calc(10px - var(--cob-vao)); }
   #cob-conteudo #cob-periodo { grid-area: periodo; grid-column: 1 / -1; }
@@ -8974,9 +8972,9 @@ button.cob-abre-lista.aberta svg { transform: rotate(180deg); }
     grid-template-areas:
       "asaas asaas"
       "fila fila"
-      "anotadas anotadas"
       "periodo periodo"
-      "expirados expirados";
+      "expirados expirados"
+      "anotadas anotadas";
   }
 }
 
