@@ -8219,6 +8219,9 @@ button.cob-link {
 .cob-tag { padding: 1px 6px; border: 1px solid var(--borda); border-radius: 6px; font-size: 0.68rem; color: var(--muted); }
 /* PIX sem cobrança (28/11/2026). */
 .cob-tag-transf { border-color: rgba(91, 141, 239, 0.6); color: #93b4f5; }
+button.cob-tag-conta { width: auto; margin: 0; padding: 1px 8px; background: transparent; box-shadow: none; cursor: pointer; font-weight: 600; border-color: rgba(154, 160, 180, 0.6); color: var(--muted); }
+button.cob-tag-conta.sim { border-color: rgba(62, 207, 142, 0.7); color: var(--ok); }
+button.cob-tag-conta:hover { filter: brightness(1.2); }
 .cob-check { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-weight: 500; cursor: pointer; }
 .cob-check input { width: 18px; height: 18px; margin: 0; flex: none; }
 .ext-fim { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }

@@ -414,6 +414,16 @@ const respostaPay = (id, extra = {}) => ({ id, status: 'PENDING', invoiceUrl: 'h
     confere('editar avulso: muda o que foi e a data do serviço, segue recebido', ed.resposta.ok && rEd.Descricao === 'troca de chuveiro e torneira' && rEd.ds === somaDias(hoje, -2) && rEd.Status === 'Recebido', rEd);
     const edFut = await fn('cob_acao', { acao: 'editar-avulso', id: rAv.id, texto: 'x', dataServico: somaDias(hoje, 3) });
     confere('editar avulso: data no futuro é recusada', edFut.resposta.ok === false, edFut);
+    // Contou / não contou no Recebido no mês (28/11/2026): a transferência que conta (av2) deixa de contar e volta.
+    const nc = await fn('cob_acao', { acao: 'contar-entrada', conciliacaoId: av2.id, contar: '' });
+    const ncRow = (await q(`select c."Status", c."Recebimento_Ref", (select count(*)::int from "Recebimentos" where id = $2) n from "Conciliacao" c where c.id = $1`, [av2.id, rTr.id]))[0];
+    confere('não contar: a conta sai do recebido e a entrada volta a ser transferência anotada', nc.resposta.ok && ncRow.Status === 'transferencia' && !ncRow.Recebimento_Ref && ncRow.n === 0, ncRow);
+    const pnC = await fn('cob_painel', {});
+    confere('painel: a entrada aparece nas anotadas como "não contou"', pnC.anotadas.some((x) => x.id === av2.id && x.contou === false), null);
+    const sc = await fn('cob_acao', { acao: 'contar-entrada', conciliacaoId: av2.id, contar: 'sim' });
+    const scRow = (await q(`select r."Status", r."Origem", r."Valor_Pago" from "Conciliacao" c join "Recebimentos" r on r.id = c."Recebimento_Ref" where c.id = $1`, [av2.id]))[0];
+    confere('contar de novo: vira conta recebida e aparece nas anotadas como "contou"', sc.resposta.ok && scRow && scRow.Status === 'Recebido' && scRow.Origem === 'transferencia' && Number(scRow.Valor_Pago) === 80
+      && (await fn('cob_painel', {})).anotadas.some((x) => x.id === av2.id && x.contou === true), scRow);
     await q(`delete from "Cobranca_Estado" where id in ('sinc:trava', 'emails-sistema')`);
     // Destinos (22/11/2026): 1º no Para, todos os outros no Cc (sem cópia oculta).
     const ds = (await q(`select cob_destinos(array['a@x.com','b@x.com','c@x.com','d@x.com']) as d, cob_destinos(array['a@x.com']) as u, cob_emails($1) as e`, [c1]))[0];

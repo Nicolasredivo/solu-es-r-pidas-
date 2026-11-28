@@ -361,11 +361,15 @@ begin
         from "Conciliacao" c where c."Status" in ('pendente', 'sem-par') and c."Data" >= hoje - 60), '[]'::jsonb),
     -- Entradas que o dono anotou (de onde e por que veio) sem ligar a uma cobrança (25/11/2026): só para ver.
     -- Desde 28/11/2026 também as transferências dele que não contam ('tipo' diz qual é).
+    -- 28/11/2026: junto as que contam no Recebido no mês ('contou' = virou conta recebida; o dono troca na tela).
     'anotadas', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'conta', c."Conta", 'data', c."Data", 'valor', c."Valor",
-          'pagador', c."Pagador", 'descricao', c."Descricao", 'anotacao', c."Anotacao",
-          'tipo', case when c."Status" = 'transferencia' then 'transferencia' else 'anotar' end,
+          'pagador', c."Pagador", 'descricao', c."Descricao", 'anotacao', coalesce(c."Anotacao", rr."Descricao"),
+          'tipo', case when c."Status" = 'transferencia' or rr."Origem" = 'transferencia' then 'transferencia' else 'anotar' end,
+          'contou', c."Status" = 'vinculado', 'recebimentoId', rr.id,
           'sempre', exists (select 1 from "Cobranca_Estado" g where g.id = 'regra-pagador:' || cob_chave_pagador(c."Pagador_Documento", c."Pagador"))) order by c."Data" desc)
-        from "Conciliacao" c where c."Status" in ('anotado', 'transferencia')), '[]'::jsonb),
+        from "Conciliacao" c left join "Recebimentos" rr on rr.id = c."Recebimento_Ref"
+       where c."Status" in ('anotado', 'transferencia')
+          or (c."Status" = 'vinculado' and rr."Origem" in ('transferencia', 'entrada-anotada'))), '[]'::jsonb),
     -- "Sempre tratar assim" (28/11/2026): PIX deste pagador já entra classificado.
     'regras', coalesce((select jsonb_agg(g."Valor" || jsonb_build_object('chave', substr(g.id, 15)) order by g."Valor" ->> 'pagador')
         from "Cobranca_Estado" g where g.id like 'regra-pagador:%'), '[]'::jsonb),
@@ -680,7 +684,7 @@ begin
   -- Editar depois de salvo o que foi (e quando foi feito) num PIX avulso ou transferência que conta (28/11/2026).
   if acao = 'editar-avulso' then
     select * into r from "Recebimentos" where id = cob_txt(p, 'id');
-    if r.id is null or coalesce(r."Origem", '') not in ('pix-avulso', 'transferencia') then
+    if r.id is null or coalesce(r."Origem", '') not in ('pix-avulso', 'transferencia', 'entrada-anotada') then
       return jsonb_build_object('resposta', jsonb_build_object('ok', false, 'mensagem', 'Só dá para editar aqui serviço avulso ou transferência.'));
     end if;
     if cob_data(p, 'dataServico') > hoje then return jsonb_build_object('resposta', jsonb_build_object('ok', false, 'mensagem', 'A data do serviço não pode ser depois de hoje.')); end if;
@@ -692,6 +696,7 @@ begin
       || case when cob_data(p, 'dataServico') is not null then ' · serviço feito em ' || to_char(cob_data(p, 'dataServico'), 'DD/MM/YYYY') else '' end || '.');
     return jsonb_build_object('resposta', jsonb_build_object('ok', true, 'mensagem', 'Alterado.'));
   end if;
+  if acao = 'contar-entrada' then return jsonb_build_object('resposta', cob_contar_entrada(cob_txt(p, 'conciliacaoId'), coalesce(cob_txt(p, 'contar'), '') = 'sim')); end if;
   if acao = 'desfazer-entrada' then return jsonb_build_object('resposta', cob_desfazer_entrada(cob_txt(p, 'conciliacaoId'), cob_txt(p, 'id'))); end if;
   -- Observação numa movimentação do extrato (28/11/2026). Texto vazio apaga a observação.
   if acao = 'observacao-extrato' then
@@ -800,6 +805,39 @@ begin
     else 'Entrada anotada.' end || case when sempre and chave is not null then ' Os próximos PIX de ' || quem || ' já entram assim.' else '' end);
 end $$;
 
+-- Conta ou não no Recebido no mês (28/11/2026, dono). Contar = vira conta recebida (Origem 'transferencia' ou
+-- 'entrada-anotada', com o texto da anotação); deixar de contar = a conta sai e a entrada volta a ser só anotada.
+create or replace function cob_contar_entrada(cid text, contar boolean) returns jsonb language plpgsql as $$
+declare conc "Conciliacao"; r "Recebimentos"; rid text; quem text; transf boolean;
+begin
+  select * into conc from "Conciliacao" where id = cid for update;
+  if conc.id is null then return jsonb_build_object('ok', false, 'mensagem', 'Entrada não encontrada.'); end if;
+  quem := coalesce(nullif(btrim(conc."Pagador"), ''), 'sem nome');
+  if contar then
+    if conc."Status" = 'vinculado' then return jsonb_build_object('ok', true, 'mensagem', 'Já conta no Recebido no mês.'); end if;
+    if conc."Status" not in ('anotado', 'transferencia') then return jsonb_build_object('ok', false, 'mensagem', 'Esta entrada não está anotada.'); end if;
+    transf := conc."Status" = 'transferencia';
+    insert into "Recebimentos" ("Descricao", "Valor", "Cliente_Nome", "Cliente_Documento", "Vencimento", "Status", "Forma", "Origem", "Emissor", "Atualizado_Em")
+    values (coalesce(nullif(conc."Anotacao", ''), case when transf then 'Transferência entre contas próprias' else 'Entrada anotada' end), conc."Valor",
+            case when transf then 'Transferência – ' else 'Entrada – ' end || quem, nullif(conc."Pagador_Documento", ''), conc."Data", 'Pendente', 'PIX',
+            case when transf then 'transferencia' else 'entrada-anotada' end, conc."Conta", now())
+    returning id into rid;
+    update "Conciliacao" set "Status" = 'vinculado', "Recebimento_Ref" = rid where id = conc.id;
+    perform cob_evento(rid, 'criado', 'Passou a contar no Recebido no mês: PIX de ' || quem || '.', 'contar:' || conc.id || ':' || extract(epoch from now())::bigint);
+    perform cob_baixar(rid, least(conc."Data", cob_hoje()), conc."Valor", 'conciliacao', conc."Transacao_Id", 'PIX');
+    return jsonb_build_object('ok', true, 'mensagem', 'Agora conta no Recebido no mês.');
+  end if;
+  if conc."Status" <> 'vinculado' then return jsonb_build_object('ok', true, 'mensagem', 'Já não conta no Recebido no mês.'); end if;
+  select * into r from "Recebimentos" where id = conc."Recebimento_Ref";
+  if r.id is null or coalesce(r."Origem", '') not in ('transferencia', 'entrada-anotada') then
+    return jsonb_build_object('ok', false, 'mensagem', 'Esta entrada está ligada a uma cobrança: não dá para mudar por aqui.');
+  end if;
+  update "Conciliacao" set "Status" = case when r."Origem" = 'transferencia' then 'transferencia' else 'anotado' end,
+         "Anotacao" = coalesce(nullif(r."Descricao", ''), "Anotacao"), "Recebimento_Ref" = null where id = conc.id;
+  delete from "Recebimentos" where id = r.id;
+  return jsonb_build_object('ok', true, 'mensagem', 'Não conta mais no Recebido no mês.');
+end $$;
+
 -- Desfaz a escolha (pela entrada ou pela conta criada a partir dela): a conta avulsa sai e a entrada volta para a fila.
 -- Só mexe no que nasceu desta escolha (Origem 'pix-avulso' ou 'transferencia'); a regra do pagador, se houver, sai junto.
 create or replace function cob_desfazer_entrada(cid text, rid text) returns jsonb language plpgsql as $$
@@ -810,7 +848,7 @@ begin
   if conc.id is null then return jsonb_build_object('ok', false, 'mensagem', 'Entrada não encontrada.'); end if;
   if conc."Status" = 'vinculado' then
     select * into r from "Recebimentos" where id = conc."Recebimento_Ref";
-    if r.id is not null and coalesce(r."Origem", '') not in ('pix-avulso', 'transferencia') then
+    if r.id is not null and coalesce(r."Origem", '') not in ('pix-avulso', 'transferencia', 'entrada-anotada') then
       return jsonb_build_object('ok', false, 'mensagem', 'Esta entrada está ligada a uma cobrança de nota ou recibo: não dá para desfazer por aqui.');
     end if;
     update "Conciliacao" set "Status" = 'sem-par', "Recebimento_Ref" = null, "Anotacao" = null where id = conc.id;

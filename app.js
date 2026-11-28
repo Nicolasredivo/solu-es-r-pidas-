@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.11.28p";
+const APP_VERSION = "2026.11.28q";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -16929,6 +16929,7 @@ function cobOrigemTexto(x) {
   if (x.origem === "avulsa") return "Boleto avulso";
   if (x.origem === "pix-avulso") return "Serviço avulso (PIX)";
   if (x.origem === "transferencia") return "Transferência minha";
+  if (x.origem === "entrada-anotada") return "Entrada anotada";
   return x.origem === "nota" ? "Nota" : "Lançada à mão";
 }
 
@@ -17129,7 +17130,7 @@ function cobDesenharAsaas(d) {
   grade.append(
     kpi("62, 207, 142", "Saldo no Asaas", saldo, erros.length ? `sem leitura do ${erros.join(" e ")}` : "CNPJ 1 + CNPJ 2", erros.length ? "kpi-aviso" : ""),
     // Vencido até 30 dias entra já com multa e juros de hoje; expirado fica de fora (28/11/2026).
-    kpi("91, 141, 239", "Vai entrar", cobSoma(abertos, cobValorAReceber) + cobSoma(semBoleto), `${cobPlural(abertos.length, "boleto", "boletos")} + ${cobPlural(semBoleto.length, "sem boleto", "sem boleto")}`),
+    kpi("91, 141, 239", "Tudo a receber", cobSoma(abertos, cobValorAReceber) + cobSoma(semBoleto), `${cobPlural(abertos.length, "boleto", "boletos")} + ${cobPlural(semBoleto.length, "sem boleto", "sem boleto")}`),
     kpi("229, 72, 77", "Vencido", cobSoma(vencidos, cobValorHoje), (vencidos.length ? `${cobPlural(vencidos.length, "boleto", "boletos")} · com multa e juros de hoje` : "nenhum boleto vencido")
       + (expirados.length ? ` · ${cobPlural(expirados.length, "expirado", "expirados")}` : ""), vencidos.length || expirados.length ? "kpi-perigo" : ""),
     kpi("167, 139, 250", "Recebido no mês", recebido, recebido ? `líquido ${dinheiro(liquido)}` : "nada ainda neste mês"));
@@ -17766,7 +17767,7 @@ function cobDesenharAnotadas(d) {
   cab.addEventListener("click", alternar);
   cab.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); alternar(); } });
   if (!cobAnotadasAberta) return;
-  if (itens.length) destino.append(cobEl("p", "doc-hint", `${cobPlural(itens.length, "entrada", "entradas")} no Asaas sem cobrança (anotadas ou transferências suas que não contam). Não entram nos recebidos do mês.`));
+  if (itens.length) destino.append(cobEl("p", "doc-hint", `${cobPlural(itens.length, "entrada", "entradas")} no Asaas sem cobrança (anotadas ou transferências suas). Toque em "contou / não contou" para trocar: o Recebido no mês muda junto.`));
   const tabela = cobEl("div", "rec-tabela");
   for (const x of itens) {
     const linha = cobEl("div", "ext-item");
@@ -17777,6 +17778,12 @@ function cobDesenharAnotadas(d) {
     nome.append(cobEl("strong", "", x.pagador || x.descricao || "Entrada"), cobEl("span", "cob-tag", x.conta));
     if (x.tipo === "transferencia") nome.append(cobEl("span", "cob-tag cob-tag-transf", "Transferência minha"));
     if (x.sempre) nome.append(cobEl("span", "cob-tag", "sempre assim"));
+    // Contou ou não no Recebido no mês (28/11/2026, dono): tocar troca e o Recebido no mês muda junto.
+    const conta = cobBotao(x.contou ? "Contou no recebido ✎" : "Não contou no recebido ✎", async (b) => {
+      await cobPedir({ acao: "contar-entrada", conciliacaoId: x.id, contar: x.contou ? "" : "sim" }, b, x.contou ? "Não conta mais no Recebido no mês." : "Agora conta no Recebido no mês.");
+    }, "cob-tag cob-tag-conta" + (x.contou ? " sim" : ""));
+    conta.title = x.contou ? "Tocar para NÃO contar no Recebido no mês" : "Tocar para contar no Recebido no mês";
+    nome.append(conta);
     meio.append(nome, cobEl("span", "cob-anotacao", "📝 " + (x.anotacao || "")));
     const fim = cobEl("span", "ext-fim");
     fim.append(cobEl("span", "ext-valor ext-credito", "+ " + dinheiro(Number(x.valor))), cobBotao("Desfazer", (b) => cobDesfazerEntrada({ conciliacaoId: x.id }, b), "link-button"));
@@ -17784,7 +17791,8 @@ function cobDesenharAnotadas(d) {
     tabela.append(linha);
   }
   const soma = cobEl("div", "rec-linha rec-soma");
-  soma.append(cobEl("span", "", "Total anotado"), cobEl("strong", "", dinheiro(itens.reduce((t, x) => t + Number(x.valor || 0), 0))));
+  const somaContou = itens.filter((x) => x.contou).reduce((t, x) => t + Number(x.valor || 0), 0);
+  soma.append(cobEl("span", "", `Total anotado${somaContou ? ` · ${dinheiro(somaContou)} contou no recebido` : ""}`), cobEl("strong", "", dinheiro(itens.reduce((t, x) => t + Number(x.valor || 0), 0))));
   if (itens.length) { tabela.append(soma); destino.append(tabela); }
   // "Sempre tratar assim" (28/11/2026): o que entra sozinho, e como parar.
   if (regras.length) {
@@ -17852,7 +17860,7 @@ function cobDesenharPeriodo(d) {
   if (cobTudoAberto) lado.append(seletor);
   else { const abertos = (d.recebimentos || []).filter((x) => cobAberta(x) && !cobExpirado(x)); lado.append(cobEl("span", "cob-anotadas-resumo", `${abertos.length} · ${dinheiro(cobSoma(abertos, cobValorAReceber))}`)); }
   lado.append(seta);
-  cobCab(destino, "Tudo a receber", "62, 207, 142", COB_IC.barras, lado);
+  cobCab(destino, "Tudo a receber", "91, 141, 239", COB_IC.barras, lado); // azul igual ao cartão (28/11/2026)
   const cabTudo = destino.lastElementChild;
   cabTudo.classList.add("cob-cab-abre");
   cabTudo.tabIndex = 0;
