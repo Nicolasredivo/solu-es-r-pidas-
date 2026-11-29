@@ -8207,6 +8207,32 @@ button.cob-link {
 .cob-fila-texto { flex: 1; min-width: 0; margin: 0; font-size: 0.9rem; line-height: 1.4; }
 .cob-fila-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .cob-fila-acoes button, .cob-acoes button { width: auto; padding: 7px 12px; font-size: 0.82rem; }
+/* Saída do Asaas sem explicação (29/11/2026): cartão vermelho de saída, com a pergunta, o campo e os anexos. */
+.cob-fila-item.cob-saida { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; padding: 12px 12px 12px 14px;
+  box-shadow: inset 3px 0 0 var(--error); background: rgba(229, 72, 77, 0.06); }
+.cob-saida-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.cob-saida-selo { padding: 1px 8px; border-radius: 999px; background: rgba(229, 72, 77, 0.16); color: #ff9a9d; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; }
+.cob-saida-valor { color: #ff7b7f; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.cob-saida-dia { margin-left: auto; color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.cob-saida-desc { margin: 0; color: var(--muted); font-size: 0.82rem; line-height: 1.35; overflow-wrap: anywhere; }
+.cob-saida-pergunta { display: block; margin: 6px 0 0; font-size: 0.86rem; font-weight: 600; color: var(--texto, #fff); }
+.cob-saida .cob-saida-campo { width: 100%; min-height: 0; margin: 0; padding: 8px 10px; font: inherit; font-size: 0.9rem; line-height: 1.4; resize: none; overflow: hidden; border-radius: 8px; }
+.cob-saida-botoes { margin: 2px 0 0; }
+.cob-saida-botoes .chamado-anexo-botao { width: auto; margin: 0; padding: 7px 12px; font-size: 0.82rem; }
+.cob-saida-anexos { display: flex; flex-direction: column; gap: 6px; }
+.cob-saida-tam { color: var(--muted); font-size: 0.72rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cob-saida-acoes { justify-content: flex-start; }
+.cob-saida-status { font-size: 0.78rem; color: var(--muted); }
+.cob-saida-status:empty { display: none; }
+.cob-saida-status.erro { color: #ff7b7f; }
+/* Anexos na linha do extrato (29/11/2026). */
+.ext-anexos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+button.ext-anexo { display: inline-flex; align-items: center; gap: 6px; width: auto; max-width: 100%; margin: 0; padding: 3px 8px 3px 3px; border: 1px solid var(--borda); border-radius: 8px;
+  background: transparent; box-shadow: none; color: var(--muted); font-size: 0.75rem; cursor: pointer; }
+button.ext-anexo:hover { border-color: rgba(91, 141, 239, 0.7); color: var(--texto, #fff); }
+.ext-anexo img { width: 28px; height: 28px; object-fit: cover; border-radius: 6px; }
+.ext-anexo-icone { display: inline-flex; width: 28px; justify-content: center; font-size: 1rem; }
+.ext-anexo-nome { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Linha de uma cobrança: situação, cliente e CNPJ em cima; de onde veio embaixo; valor à direita. */
 /* 29/11/2026: valia só dentro de .cob-central/.cob-dialogo; nas páginas (Tudo a receber, extrato) o botão herdava o azul chapado do `button` geral. Agora vale em qualquer lugar. */

@@ -74,6 +74,9 @@ const BASES = {
     Despesas: 'tblNduEKl2jY280V0', Fornecedores: 'tblhsabIIg8SLqMMj', Recorrentes: 'tblb8QplhcGRP6SZ7',
     Recebimentos: 'tbl4tMnm3t3peeLYo', Config_Financeiro: 'tbl3uT9h7ZYXnfR7E', Conferencias: 'tblIrMrXYI6FZdKfS',
     Retiradas: 'tblh3m5JB6N2sNs5i', Cartoes: 'tblzJwNGcTpvGmYiM', Pagamentos_Fatura: 'tbldfftPos0qX7nlm',
+    // Saídas do Asaas que o dono explica no "Precisa de você" (29/11/2026): só para guardar os anexos (foto/PDF)
+    // pelo uploadAttachment de sempre; o resto da tabela é lido e gravado direto no banco (banco/cobrancas.sql).
+    Extrato_Saidas: 'tblExtratoSaida01',
   },
 };
 

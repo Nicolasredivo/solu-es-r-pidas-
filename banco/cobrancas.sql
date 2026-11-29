@@ -89,6 +89,28 @@ create table if not exists "Extrato_Observacoes" (
   "Atualizado_Em" timestamptz not null default now()
 );
 grant select, insert, update, delete on "Extrato_Observacoes" to n8n_app;
+-- Saídas do Asaas que ninguém explicou (29/11/2026, pedido do dono): cada saída (a partir do corte em
+-- Cobranca_Estado 'saidas-inicio') vira uma linha. 'pendente' aparece no "Precisa de você" perguntando do que se trata;
+-- a resposta vai para a observação do extrato (Extrato_Observacoes) e os anexos (foto ou PDF) ficam em "Anexos",
+-- guardados pelo Airtable local na pasta de anexos (mesmo esquema dos outros anexos; tabela na lista dele).
+-- Status: pendente | respondida (o dono explicou) | taxa (taxa do Asaas, não pergunta) | anotada (já tinha observação
+-- quando chegou) | programada (futuro: bateu com uma conta a pagar programada).
+create table if not exists "Extrato_Saidas" (
+  id text primary key default novo_id(),
+  "Conta" text not null,
+  "Transacao_Id" text not null,
+  "Data" date,
+  "Valor" numeric(12,2),          -- quanto saiu (positivo)
+  "Tipo" text,                    -- tipo da movimentação no Asaas (TRANSFER, PIX_TRANSACTION_DEBIT...)
+  "Descricao" text,
+  "Status" text not null default 'pendente',
+  "Respondida_Em" timestamptz,
+  "Anexos" jsonb not null default '[]',
+  "Criado_Em" timestamptz not null default now()
+);
+create unique index if not exists extrato_saidas_unica on "Extrato_Saidas" ("Conta", "Transacao_Id");
+create index if not exists extrato_saidas_status on "Extrato_Saidas" ("Status");
+grant select, insert, update, delete on "Extrato_Saidas" to n8n_app;
 
 -- Estado das cobranças: começo (corte das notas antigas), última sincronização, contas do Asaas, trava.
 create table if not exists "Cobranca_Estado" (
@@ -97,6 +119,8 @@ create table if not exists "Cobranca_Estado" (
   "Criado_Em" timestamptz not null default now()
 );
 insert into "Cobranca_Estado" (id, "Valor") values ('inicio', jsonb_build_object('quando', now())) on conflict (id) do nothing;
+-- Corte: saídas de antes desta data não perguntam (não encher a fila com o passado).
+insert into "Cobranca_Estado" (id, "Valor") values ('saidas-inicio', '{"data": "2026-11-01"}') on conflict (id) do nothing;
 
 grant select, insert, update, delete on "Cobranca_Eventos", "Conciliacao", "Cobranca_Estado" to n8n_app;
 -- A sincronização troca os dados de pagamento do CNPJ para a conta do Asaas quando a chave PIX chega lá (cob_banco_asaas).
@@ -393,7 +417,13 @@ begin
     'contas', coalesce((select jsonb_object_agg(substr(e.id, 7), e."Valor" || jsonb_build_object('notasPeloAsaas',
         exists (select 1 from "Empresas_Emissoras" x where x."Codigo" = substr(e.id, 7) and coalesce(x."Banco", '') ~ '^\s*461\M')))
       from "Cobranca_Estado" e where e.id like 'conta:%'), '{}'::jsonb),
-    'sinc', (select "Valor" from "Cobranca_Estado" where id = 'sinc'));
+    'sinc', (select "Valor" from "Cobranca_Estado" where id = 'sinc'),
+    -- Saídas do Asaas sem explicação (29/11/2026): o "Precisa de você" pergunta do que se trata.
+    'saidas', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'conta', x."Conta", 'transacaoId', x."Transacao_Id", 'data', x."Data",
+          'valor', x."Valor", 'tipo', x."Tipo", 'descricao', x."Descricao") order by x."Data" desc, x."Criado_Em" desc)
+        from "Extrato_Saidas" x
+       where x."Status" = 'pendente'
+         and not exists (select 1 from "Extrato_Observacoes" o where o.id = x."Conta" || ':' || x."Transacao_Id")), '[]'::jsonb));
 end $$;
 
 create or replace function cob_historico(p jsonb) returns jsonb language sql stable as $$
@@ -743,8 +773,18 @@ begin
       values (cob_txt(p, 'conta') || ':' || cob_txt(p, 'transacaoId'), cob_txt(p, 'conta'), cob_txt(p, 'transacaoId'), left(cob_txt(p, 'texto'), 300))
       on conflict (id) do update set "Texto" = excluded."Texto", "Atualizado_Em" = now();
     end if;
+    -- Saída que o dono explicou direto no extrato sai do "Precisa de você"; apagou a observação, volta a perguntar.
+    if cob_txt(p, 'texto') is null then
+      update "Extrato_Saidas" set "Status" = 'pendente', "Respondida_Em" = null
+       where "Conta" = cob_txt(p, 'conta') and "Transacao_Id" = cob_txt(p, 'transacaoId') and "Status" in ('respondida', 'anotada');
+    else
+      update "Extrato_Saidas" set "Status" = 'respondida', "Respondida_Em" = now()
+       where "Conta" = cob_txt(p, 'conta') and "Transacao_Id" = cob_txt(p, 'transacaoId') and "Status" = 'pendente';
+    end if;
     return jsonb_build_object('resposta', jsonb_build_object('ok', true, 'mensagem', 'Observação salva.'));
   end if;
+  -- Saída do Asaas que o dono explicou no "Precisa de você" (29/11/2026). Os anexos o fluxo já guardou antes.
+  if acao = 'responder-saida' then return jsonb_build_object('resposta', cob_responder_saida(cob_txt(p, 'saidaId'), cob_txt(p, 'texto'))); end if;
   if acao = 'esquecer-regra' then
     delete from "Cobranca_Estado" where id = 'regra-pagador:' || coalesce(cob_txt(p, 'chave'), '');
     return jsonb_build_object('resposta', jsonb_build_object('ok', true, 'mensagem', 'Pronto: os próximos PIX dele voltam a perguntar.'));
@@ -1274,7 +1314,7 @@ create or replace function cob_sinc_plano(p jsonb) returns jsonb language plpgsq
 -- (p.hora só existe para o teste conferir o lembrete fora do horário; o fluxo nunca manda.)
 declare ok int; hoje date := cob_hoje(); hora int := coalesce(cob_num(p, 'hora')::int, extract(hour from now() at time zone 'America/Sao_Paulo')::int);
   chamadas jsonb := '[]'; r record; conta text; desde date := cob_hoje() - 3; lembretes jsonb := '[]'; taxas boolean; reservado text;
-  emails_desde timestamptz; g record; base "Recebimentos"; dias int;
+  emails_desde timestamptz; g record; base "Recebimentos"; dias int; busca jsonb;
 begin
   insert into "Cobranca_Estado" (id, "Valor") values ('sinc:trava', jsonb_build_object('ate', now() + interval '10 minutes'))
   on conflict (id) do update set "Valor" = excluded."Valor" where ("Cobranca_Estado"."Valor" ->> 'ate')::timestamptz < now()
@@ -1289,6 +1329,15 @@ begin
       || jsonb_build_object('conta', conta, 'metodo', 'GET', 'url', 'https://api.asaas.com/v3/payments?limit=100&dateCreated%5Bge%5D=' || desde, 'ref', jsonb_build_object('tipo', 'lista', 'conta', conta))
       || jsonb_build_object('conta', conta, 'metodo', 'GET', 'url', 'https://api.asaas.com/v3/payments?limit=100&paymentDate%5Bge%5D=' || desde, 'ref', jsonb_build_object('tipo', 'lista', 'conta', conta))
       || jsonb_build_object('conta', conta, 'metodo', 'GET', 'url', 'https://api.asaas.com/v3/financialTransactions?limit=100&startDate=' || desde || '&finishDate=' || hoje, 'ref', jsonb_build_object('tipo', 'extrato', 'conta', conta));
+    -- Saídas desde a data de corte (29/11/2026): o extrato desde o corte é lido uma vez, uma página (100) por volta,
+    -- até o fim; depois disso a leitura dos últimos 3 dias (acima) já traz as saídas novas.
+    busca := null;
+    select "Valor" into busca from "Cobranca_Estado" where id = 'saidas-busca:' || conta;
+    if not coalesce((busca ->> 'feito')::boolean, false) then
+      chamadas := chamadas || jsonb_build_object('conta', conta, 'metodo', 'GET', 'url', 'https://api.asaas.com/v3/financialTransactions?limit=100&offset='
+          || coalesce((busca ->> 'offset')::int, 0) || '&startDate=' || cob_saidas_corte() || '&finishDate=' || hoje,
+        'ref', jsonb_build_object('tipo', 'extrato-saidas', 'conta', conta, 'offset', coalesce((busca ->> 'offset')::int, 0)));
+    end if;
     -- Taxas: uma vez por dia basta.
     taxas := null;
     select coalesce(("Valor" ->> 'taxasEm')::date, '2000-01-01') < hoje into taxas from "Cobranca_Estado" where id = 'conta:' || conta;
@@ -1505,6 +1554,8 @@ begin
     elsif ref ->> 'tipo' = 'extrato' then
       -- Créditos que não são de cobrança (sem paymentId): PIX recebido, transferência recebida.
       for tx in select * from jsonb_array_elements(coalesce(res -> 'data', '[]')) loop
+        -- Saída (29/11/2026): o dono diz do que se trata, se não for taxa do Asaas nem já tiver observação.
+        if coalesce((tx ->> 'value')::numeric, 0) < 0 then perform cob_sinc_saida(conta, tx); continue; end if;
         if coalesce((tx ->> 'value')::numeric, 0) <= 0 or coalesce(tx ->> 'paymentId', '') <> '' then continue; end if;
         if coalesce(tx ->> 'type', '') !~ '(PIX|TRANSFER|DEPOSIT|CREDIT)' or coalesce(tx ->> 'type', '') ~ '(REVERSAL|REFUND|FEE)' then continue; end if;
         insert into "Conciliacao" ("Conta", "Transacao_Id", "Data", "Valor", "Pagador", "Descricao", "Status")
@@ -1512,6 +1563,13 @@ begin
                 nullif(btrim(substring(coalesce(tx ->> 'description', '') from '-\s*([^-]+)$')), ''), left(coalesce(tx ->> 'description', 'Crédito'), 200), 'novo')
         on conflict ("Transacao_Id") do nothing;
       end loop;
+    elsif ref ->> 'tipo' = 'extrato-saidas' and jsonb_typeof(res -> 'data') = 'array' then
+      -- Leitura desde o corte (só as saídas; as entradas antigas não voltam para a fila).
+      for tx in select * from jsonb_array_elements(res -> 'data') loop perform cob_sinc_saida(conta, tx); end loop;
+      insert into "Cobranca_Estado" (id, "Valor") values ('saidas-busca:' || conta,
+        case when coalesce((res ->> 'hasMore')::boolean, false) then jsonb_build_object('offset', coalesce((ref ->> 'offset')::int, 0) + 100)
+             else jsonb_build_object('feito', true, 'quando', now()) end)
+      on conflict (id) do update set "Valor" = excluded."Valor";
     end if;
   end loop;
 
@@ -1726,6 +1784,67 @@ begin
   update "Cobranca_Estado" set "Valor" = jsonb_build_object('ate', now()) where id = 'sinc:trava';
   update "Cobranca_Estado" set "Valor" = "Valor" || jsonb_build_object('lembretes', ok, 'lembretesFalharam', falhou, 'fim', now()) where id = 'sinc';
   return jsonb_build_object('ok', true, 'lembretes', ok, 'falharam', falhou);
+end $$;
+
+-- ========== Saídas do Asaas sem explicação (29/11/2026, pedido do dono) ==========
+-- Toda saída do extrato do Asaas que não foi informada pergunta "do que se trata" no "Precisa de você". Não perguntam:
+-- - taxas do próprio Asaas (todo tipo com FEE: taxa do boleto/PIX recebido PAYMENT_FEE, PIX_TRANSACTION_CREDIT_FEE,
+--   avisos PAYMENT_MESSAGING_NOTIFICATION_FEE / PAYMENT_SMS_NOTIFICATION_FEE / PAYMENT_INSTANT_TEXT_MESSAGE_FEE /
+--   PHONE_CALL_NOTIFICATION_FEE / POSTAL_SERVICE_FEE, nota fiscal INVOICE_FEE, negativação PAYMENT_DUNNING_*_FEE e
+--   também a taxa de uma transferência ou PIX enviado TRANSFER_FEE / PIX_TRANSACTION_DEBIT_FEE / BILL_PAYMENT_FEE,
+--   porque a saída principal já pergunta);
+-- - saída que já tem observação no extrato;
+-- - saída de antes da data de corte (Cobranca_Estado 'saidas-inicio').
+-- Perguntam: transferência e PIX enviados, pagamento de conta, débito avulso, estorno, qualquer outro tipo.
+create or replace function cob_saidas_corte() returns date language sql stable as $$
+  select coalesce((select cob_data("Valor", 'data') from "Cobranca_Estado" where id = 'saidas-inicio'), date '2026-11-01') $$;
+
+create or replace function cob_saida_automatica(tipo text) returns boolean language sql immutable as $$
+  select coalesce(tipo, '') ~ 'FEE' $$;
+
+-- Uma movimentação do extrato (como o Asaas manda). Só saídas; repetida não duplica.
+create or replace function cob_sinc_saida(conta text, tx jsonb) returns void language plpgsql as $$
+declare d date := coalesce(cob_data(tx, 'date'), cob_hoje()); v numeric; st text;
+begin
+  if coalesce(tx ->> 'value', '') !~ '^-?[0-9]+(\.[0-9]+)?$' then return; end if;
+  v := (tx ->> 'value')::numeric;
+  if v >= 0 or coalesce(tx ->> 'id', '') = '' or conta not in ('CNPJ 1', 'CNPJ 2') then return; end if;
+  if d < cob_saidas_corte() then return; end if;
+  st := case when cob_saida_automatica(tx ->> 'type') then 'taxa'
+             when exists (select 1 from "Extrato_Observacoes" o where o.id = conta || ':' || (tx ->> 'id')) then 'anotada'
+             -- PONTO DE EXTENSÃO (contas a pagar, quando o Financeiro for refeito): se a saída casar com uma conta a
+             -- pagar programada no sistema (mesma conta do Asaas, valor ao centavo, data perto do vencimento), ela não
+             -- pergunta: marcar 'programada' e dar baixa naquela conta. Ex.:
+             --   when cob_saida_programada(conta, d, -v, tx) then 'programada'
+             else 'pendente' end;
+  insert into "Extrato_Saidas" ("Conta", "Transacao_Id", "Data", "Valor", "Tipo", "Descricao", "Status")
+  values (conta, tx ->> 'id', d, round(-v, 2), left(tx ->> 'type', 80), left(btrim(regexp_replace(coalesce(tx ->> 'description', ''), '\s+', ' ', 'g')), 300), st)
+  on conflict ("Conta", "Transacao_Id") do nothing;
+end $$;
+
+-- O dono respondeu "do que se trata": vira a observação do extrato e a saída sai da fila. Responder de novo troca o
+-- texto. Os anexos (foto/PDF) já foram guardados pelo fluxo na linha da saída; aqui só tira repetidos (mesmo nome e
+-- tamanho, de uma tentativa que caiu no meio).
+create or replace function cob_responder_saida(sid text, texto text) returns jsonb language plpgsql as $$
+declare x "Extrato_Saidas"; t text := nullif(left(btrim(regexp_replace(coalesce(texto, ''), '\s+', ' ', 'g')), 300), ''); n int;
+begin
+  if t is null then return jsonb_build_object('ok', false, 'mensagem', 'Escreva do que se trata esta saída.'); end if;
+  select * into x from "Extrato_Saidas" where id = sid for update;
+  if x.id is null then return jsonb_build_object('ok', false, 'mensagem', 'Saída não encontrada. Atualize a tela.'); end if;
+  if x."Status" not in ('pendente', 'respondida', 'anotada') then
+    return jsonb_build_object('ok', false, 'mensagem', 'Esta saída não precisa de explicação.');
+  end if;
+  insert into "Extrato_Observacoes" (id, "Conta", "Transacao_Id", "Texto") values (x."Conta" || ':' || x."Transacao_Id", x."Conta", x."Transacao_Id", t)
+  on conflict (id) do update set "Texto" = excluded."Texto", "Atualizado_Em" = now();
+  update "Extrato_Saidas" set "Status" = 'respondida', "Respondida_Em" = now(),
+         "Anexos" = coalesce((select jsonb_agg(a.v order by a.i) from (
+             select distinct on (coalesce(e.v ->> 'filename', ''), coalesce(e.v ->> 'size', '')) e.v, e.i
+               from jsonb_array_elements(x."Anexos") with ordinality as e(v, i)
+              order by coalesce(e.v ->> 'filename', ''), coalesce(e.v ->> 'size', ''), e.i) a), '[]'::jsonb)
+   where id = x.id
+  returning jsonb_array_length("Anexos") into n;
+  return jsonb_build_object('ok', true, 'id', x.id, 'anexos', n,
+    'mensagem', 'Pronto: anotado no extrato' || case when n = 1 then ', com 1 anexo.' when n > 1 then ', com ' || n || ' anexos.' else '.' end);
 end $$;
 
 grant execute on all functions in schema public to n8n_app;

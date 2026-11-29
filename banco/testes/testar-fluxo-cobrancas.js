@@ -148,6 +148,38 @@ async function criarSimulador() {
     const evN = await q(`select e."Texto" from "Cobranca_Eventos" e join "Recebimentos" r on r.id = e."Recebimento_Ref" where r."Nota_Ref" = $1 and e."Tipo" = 'email-nota'`, [nota]);
     confere('envio fica no histórico da conta', evN.length === 1 && /enviada por e-mail para fin@example\.com \(Cc: sindico@example\.com, adm@example\.com\), com 1 anexo/.test(evN[0].Texto), evN);
 
+    // ---------- saída do Asaas explicada pelo dono (29/11/2026) ----------
+    // Uma saída de TESTE (não é transação real do extrato). Foto de 1 pixel; o anexo, se guardado, é apagado no fim.
+    const tidS = 'ft_teste_saida_flx' + Date.now();
+    const sid = (await q(`insert into "Extrato_Saidas" ("Conta", "Transacao_Id", "Data", "Valor", "Tipo", "Descricao", "Status")
+        values ('CNPJ 2', $1, $2, 12.34, 'TRANSFER', 'TESTE saída do fluxo', 'pendente') returning id`, [tidS, hoje]))[0].id;
+    ids.saida = sid;
+    const paS = await chamar(app.caminho, { acao: 'painel' });
+    confere('painel pelo fluxo: traz a saída sem explicação', (paS.saidas || []).some((x) => x.id === sid && Number(x.valor) === 12.34), paS.saidas);
+    const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    const umaFoto = (nome) => ({ filename: nome, contentType: 'image/png', base64: PNG });
+    const falso = await chamar(app.caminho, { acao: 'responder-saida', saidaId: sid, texto: 'TESTE', anexos: JSON.stringify([{ filename: 'pagina.jpg', contentType: 'image/jpeg', base64: Buffer.from('<html>oi</html>').toString('base64') }]) });
+    confere('responder: arquivo que não é foto nem PDF é recusado (pelo conteúdo)', falso.ok === false && /não é foto nem PDF/.test(falso.mensagem), falso);
+    const semTx = await chamar(app.caminho, { acao: 'responder-saida', saidaId: sid, texto: '  ', anexos: '[]' });
+    confere('responder: sem texto é recusado', semTx.ok === false && /Escreva do que se trata/.test(semTx.mensagem), semTx);
+    const seis = await chamar(app.caminho, { acao: 'responder-saida', saidaId: sid, texto: 'TESTE', anexos: JSON.stringify([1, 2, 3, 4, 5, 6].map((i) => umaFoto('f' + i + '.png'))) });
+    confere('responder: mais de 5 anexos é recusado', seis.ok === false && /máximo 5/.test(seis.mensagem), seis);
+    const comFoto = await chamar(app.caminho, { acao: 'responder-saida', saidaId: sid, texto: 'TESTE pagamento do ajudante', anexos: JSON.stringify([umaFoto('comprovante teste.png')]) });
+    const linhaS = (await q(`select "Status", "Anexos" from "Extrato_Saidas" where id = $1`, [sid]))[0];
+    if (comFoto.ok) {
+      const a = linhaS.Anexos[0] || {};
+      confere('responder com foto: guarda o anexo (pasta de anexos) e anota no extrato', linhaS.Status === 'respondida' && linhaS.Anexos.length === 1
+        && a.type === 'image/png' && fs.existsSync('C:/Users/rediv/banco-solucoes/anexos/' + a.id) && /1 anexo/.test(comFoto.mensagem), { comFoto, linhaS });
+    } else {
+      // Airtable local ainda sem a tabela nova (o atalho "Servidor n8n" não foi reaberto): avisa e não salva nada.
+      confere('responder com foto (Airtable local antes de reabrir o atalho): avisa e não salva nada', /nada foi salvo/.test(comFoto.mensagem) && linhaS.Status === 'pendente', { comFoto, linhaS });
+      const soTexto = await chamar(app.caminho, { acao: 'responder-saida', saidaId: sid, texto: 'TESTE pagamento do ajudante', anexos: '[]' });
+      confere('responder só com texto: anota no extrato e sai da fila', soTexto.ok === true && (await q(`select "Status" from "Extrato_Saidas" where id = $1`, [sid]))[0].Status === 'respondida', soTexto);
+    }
+    const obsS = (await q(`select "Texto" from "Extrato_Observacoes" where id = $1`, ['CNPJ 2:' + tidS]))[0];
+    const paS2 = await chamar(app.caminho, { acao: 'painel' });
+    confere('a resposta vira a observação do extrato e a saída some do "Precisa de você"', obsS && obsS.Texto === 'TESTE pagamento do ajudante' && !(paS2.saidas || []).some((x) => x.id === sid), obsS);
+
     // ---------- cancelar ----------
     const grupo2 = crypto.randomUUID();
     const cr3 = await chamar(app.caminho, { acao: 'criar', grupo: grupo2, clienteId: c1, origem: 'avulsa', servico: 'Avulso de teste', valor: '50', parcelas: '1', vencimentos: JSON.stringify([dia(10)]) });
@@ -167,6 +199,15 @@ async function criarSimulador() {
       confere('limpeza: nenhuma despesa de teste no Financeiro', sobra === 0, sobra);
       if (ids.notas.length) await q(`delete from "Notas_Fiscais" where id = any($1)`, [ids.notas]);
       if (ids.clientes.length) await q(`delete from "Entidades_Cadastradas" where id = any($1)`, [ids.clientes]);
+      // Saída de teste: os arquivos dos anexos (se guardados), a linha e a observação.
+      for (const s of await q(`select "Anexos" from "Extrato_Saidas" where "Transacao_Id" like 'ft_teste_saida_flx%'`)) {
+        for (const a of s.Anexos || []) {
+          if (!/^att[0-9a-f]{32}$/.test(String(a.id || ''))) continue;
+          for (const f of [a.id, a.id + '.json']) { try { fs.unlinkSync('C:/Users/rediv/banco-solucoes/anexos/' + f); } catch (e) { /* não foi guardado */ } }
+        }
+      }
+      await q(`delete from "Extrato_Saidas" where "Transacao_Id" like 'ft_teste_saida_flx%'`);
+      await q(`delete from "Extrato_Observacoes" where "Transacao_Id" like 'ft_teste_saida_flx%'`);
       // Volta o estado real, menos um registro de troca de banco de verdade (banco-antes / banco-trocado).
       await q(`delete from "Cobranca_Estado" where id not like 'banco-antes:CNPJ %' and id not like 'banco-trocado:CNPJ %'`);
       for (const e of estadoAntes) await q(`insert into "Cobranca_Estado" (id, "Valor") values ($1, $2) on conflict (id) do nothing`, [e.id, JSON.stringify(e.Valor)]);

@@ -450,6 +450,72 @@ const respostaPay = (id, extra = {}) => ({ id, status: 'PENDING', invoiceUrl: 'h
     const fe = await fn('cob_email_feito', { evento: env.email.evento, ok: false, erro: 'teste de falha', anexos: 2, esperados: 2 });
     confere('falha no envio: avisa e deixa tentar de novo', fe.resposta.ok === false && /não saiu/.test(fe.resposta.mensagem), fe);
 
+    // ---------- saídas do Asaas sem explicação (29/11/2026) ----------
+    // Movimentações de TESTE (ids ft_teste_saida_...), nunca uma transação real do extrato.
+    const marca = Date.now();
+    const sTransf = 'ft_teste_saida_t' + marca, sTaxa = 'ft_teste_saida_x' + marca, sObs = 'ft_teste_saida_o' + marca, sVelha = 'ft_teste_saida_v' + marca;
+    await q(`insert into "Extrato_Observacoes" (id, "Conta", "Transacao_Id", "Texto") values ($1, 'CNPJ 1', $2, 'TESTE já explicada')`, ['CNPJ 1:' + sObs, sObs]);
+    const extratoTeste = { ref: { tipo: 'extrato', conta: 'CNPJ 1' }, resposta: { data: [
+      { id: sTransf, type: 'TRANSFER', value: -321.09, date: hoje, description: 'Transação via Pix com chave para TESTE FAVORECIDO' },
+      { id: sTaxa, type: 'PAYMENT_MESSAGING_NOTIFICATION_FEE', value: -0.99, date: hoje, description: 'Taxa de mensageria TESTE', paymentId: 'pay_teste_x' },
+      { id: sObs, type: 'PIX_TRANSACTION_DEBIT', value: -50, date: hoje, description: 'PIX TESTE' },
+      { id: sVelha, type: 'TRANSFER', value: -10, date: '2026-10-15', description: 'TESTE antiga' }] } };
+    await fn('cob_sinc_gravar', { respostas: [extratoTeste], clientes: [] });
+    const saidas = await q(`select * from "Extrato_Saidas" where "Transacao_Id" like 'ft_teste_saida_%'`);
+    const sx = (tid) => saidas.find((x) => x.Transacao_Id === tid);
+    confere('saída: transferência sem explicação entra na fila (pendente, valor positivo, conta)', sx(sTransf) && sx(sTransf).Status === 'pendente' && Number(sx(sTransf).Valor) === 321.09 && sx(sTransf).Conta === 'CNPJ 1' && sx(sTransf).Tipo === 'TRANSFER', sx(sTransf));
+    confere('saída: taxa do Asaas não pergunta', sx(sTaxa) && sx(sTaxa).Status === 'taxa', sx(sTaxa));
+    confere('saída: com observação no extrato não pergunta', sx(sObs) && sx(sObs).Status === 'anotada', sx(sObs));
+    confere('saída: de antes da data de corte fica de fora', !sx(sVelha), saidas.map((x) => x.Transacao_Id));
+    confere('saída não vira entrada na conciliação', (await q(`select count(*)::int n from "Conciliacao" where "Transacao_Id" like 'ft:ft_teste_saida_%'`))[0].n === 0);
+    const pS = await fn('cob_painel', {});
+    const naFila = (pS.saidas || []).filter((x) => x.transacaoId.startsWith('ft_teste_saida_'));
+    confere('painel: só a transferência aparece no "Precisa de você", com valor, conta e descrição', naFila.length === 1 && naFila[0].transacaoId === sTransf
+      && Number(naFila[0].valor) === 321.09 && naFila[0].conta === 'CNPJ 1' && /TESTE FAVORECIDO/.test(naFila[0].descricao) && naFila[0].data === hoje, naFila);
+    const semT = await fn('cob_acao', { acao: 'responder-saida', saidaId: sx(sTransf).id, texto: '   ' });
+    confere('responder sem texto: recusa', semT.resposta.ok === false, semT);
+    const naoAcha = await fn('cob_acao', { acao: 'responder-saida', saidaId: 'recNaoExiste00000', texto: 'x' });
+    confere('responder saída que não existe: recusa', naoAcha.resposta.ok === false, naoAcha);
+    // Anexos como o Airtable local grava; o 2º repete nome e tamanho (tentativa que caiu no meio).
+    const att = (nome, tam, tipo) => ({ id: 'att' + require('crypto').randomBytes(16).toString('hex'), url: '/webhook/anexo?id=teste', filename: nome, size: tam, type: tipo });
+    await q(`update "Extrato_Saidas" set "Anexos" = $2::jsonb where id = $1`, [sx(sTransf).id,
+      JSON.stringify([att('comprovante teste.jpg', 1234, 'image/jpeg'), att('comprovante teste.jpg', 1234, 'image/jpeg'), att('nota teste.pdf', 999, 'application/pdf')])]);
+    const respS = await fn('cob_acao', { acao: 'responder-saida', saidaId: sx(sTransf).id, texto: 'Pagamento do ajudante   TESTE' });
+    const obsT = (await q(`select "Texto" from "Extrato_Observacoes" where id = $1`, ['CNPJ 1:' + sTransf]))[0];
+    const depois = (await q(`select "Status", jsonb_array_length("Anexos") n from "Extrato_Saidas" where id = $1`, [sx(sTransf).id]))[0];
+    const pS2 = await fn('cob_painel', {});
+    confere('responder: a resposta vira a observação do extrato e a saída sai da fila', respS.resposta.ok && obsT && obsT.Texto === 'Pagamento do ajudante TESTE'
+      && depois.Status === 'respondida' && !(pS2.saidas || []).some((x) => x.transacaoId === sTransf), { respS, obsT, depois });
+    confere('responder: anexo repetido fica uma vez só', depois.n === 2 && respS.resposta.anexos === 2, depois);
+    await fn('cob_sinc_gravar', { respostas: [extratoTeste], clientes: [] });
+    confere('saída respondida não volta na próxima conferência e não duplica', (await q(`select count(*)::int n, min("Status") s from "Extrato_Saidas" where "Transacao_Id" = $1`, [sTransf]))[0].s === 'respondida'
+      && (await q(`select count(*)::int n from "Extrato_Saidas" where "Transacao_Id" like 'ft_teste_saida_%'`))[0].n === 3);
+    await fn('cob_acao', { acao: 'observacao-extrato', conta: 'CNPJ 1', transacaoId: sTransf, texto: '' });
+    const volta = (await fn('cob_painel', {})).saidas.some((x) => x.transacaoId === sTransf);
+    await fn('cob_acao', { acao: 'observacao-extrato', conta: 'CNPJ 1', transacaoId: sTransf, texto: 'TESTE escrito direto no extrato' });
+    const saiDeNovo = !(await fn('cob_painel', {})).saidas.some((x) => x.transacaoId === sTransf);
+    confere('apagou a observação no extrato: volta a perguntar; escreveu no extrato: sai da fila', volta && saiDeNovo, { volta, saiDeNovo });
+    // Leitura desde o corte: uma página por volta até o fim; entrada antiga não entra na conciliação.
+    await q(`delete from "Cobranca_Estado" where id in ('sinc:trava', 'saidas-busca:CNPJ 1', 'saidas-busca:CNPJ 2')`);
+    const plS = await fn('cob_sinc_plano', { hora: 10 });
+    const chS = plS.chamadas.filter((x) => x.ref.tipo === 'extrato-saidas');
+    confere('plano: lê o extrato desde a data de corte nas duas contas', chS.length === 2 && chS.every((x) => /startDate=2026-11-01&finishDate=/.test(x.url) && /offset=0&/.test(x.url)), chS);
+    const sPag = 'ft_teste_saida_p' + marca, sEnt = 'ft_teste_saida_e' + marca;
+    await fn('cob_sinc_gravar', { respostas: [{ ref: { tipo: 'extrato-saidas', conta: 'CNPJ 2', offset: 0 }, resposta: { hasMore: true, data: [
+      { id: sPag, type: 'BILL_PAYMENT', value: -75.5, date: '2026-11-05', description: 'Pagamento de conta TESTE' },
+      { id: sEnt, type: 'PIX_TRANSACTION_CREDIT', value: 40, date: '2026-11-05', description: 'Transação via Pix - TESTE ANTIGO' }] } }], clientes: [] });
+    const est1 = (await q(`select "Valor" from "Cobranca_Estado" where id = 'saidas-busca:CNPJ 2'`))[0];
+    await q(`delete from "Cobranca_Estado" where id = 'sinc:trava'`);
+    const plS2 = await fn('cob_sinc_plano', { hora: 10 });
+    const ch2 = plS2.chamadas.find((x) => x.ref.tipo === 'extrato-saidas' && x.conta === 'CNPJ 2');
+    await fn('cob_sinc_gravar', { respostas: [{ ref: { tipo: 'extrato-saidas', conta: 'CNPJ 2', offset: 100 }, resposta: { hasMore: false, data: [] } }], clientes: [] });
+    await q(`delete from "Cobranca_Estado" where id = 'sinc:trava'`);
+    const plS3 = await fn('cob_sinc_plano', { hora: 10 });
+    await q(`delete from "Cobranca_Estado" where id = 'sinc:trava'`);
+    confere('leitura desde o corte: pega a saída antiga, pede a próxima página e para no fim', (await q(`select "Status" from "Extrato_Saidas" where "Transacao_Id" = $1 and "Conta" = 'CNPJ 2'`, [sPag]))[0]?.Status === 'pendente'
+      && est1 && est1.Valor.offset === 100 && ch2 && /offset=100&/.test(ch2.url) && !plS3.chamadas.some((x) => x.ref.tipo === 'extrato-saidas' && x.conta === 'CNPJ 2'), { est1, ch2: ch2 && ch2.url });
+    confere('leitura desde o corte: entrada antiga não vai para a conciliação', (await q(`select count(*)::int n from "Conciliacao" where "Transacao_Id" = $1`, ['ft:' + sEnt]))[0].n === 0);
+
     // ---------- segurança ----------
     const inv = await fn('cob_acao', { acao: 'apagar-tudo' });
     confere('ação desconhecida é recusada', inv.resposta && inv.resposta.ok === false, inv);
@@ -467,6 +533,8 @@ const respostaPay = (id, extra = {}) => ({ id, status: 'PENDING', invoiceUrl: 'h
     try {
       await q(`delete from "Recebimentos" where "Origem" in ('pix-avulso', 'transferencia') and "Cliente_Nome" like '%TESTE PAGADOR AVULSO'`);
       await q(`delete from "Conciliacao" where "Transacao_Id" like 'pay:pay_teste%' or "Transacao_Id" like 'ft:ft_teste%'`);
+      await q(`delete from "Extrato_Saidas" where "Transacao_Id" like 'ft_teste_saida_%'`);
+      await q(`delete from "Extrato_Observacoes" where "Transacao_Id" like 'ft_teste_saida_%'`);
       await q(`delete from "Despesas" where "Categoria" = 'Taxas do Asaas' and "Servico_Ref" in (select id from "Recebimentos" where "Cliente_Ref" = any($1) or "Nota_Ref" = any($2) or "Asaas_Cobranca_Id" like 'pay_teste%')`, [ids.clientes, ids.notas]);
       await q(`delete from "Recebimentos" where "Cliente_Ref" = any($1) or "Nota_Ref" = any($2) or "Asaas_Cobranca_Id" like 'pay_teste%'`, [ids.clientes, ids.notas]);
       await q(`delete from "Despesas" where "Categoria" = 'Taxas do Asaas' and "Descricao" like 'Taxa do boleto · TESTE %' and "Servico_Ref" is null`);
@@ -478,8 +546,9 @@ const respostaPay = (id, extra = {}) => ({ id, status: 'PENDING', invoiceUrl: 'h
       await q(`delete from "Cobranca_Estado" where id not like 'banco-antes:CNPJ %' and id not like 'banco-trocado:CNPJ %'`);
       for (const e of estadoAntes) await q(`insert into "Cobranca_Estado" (id, "Valor") values ($1, $2) on conflict (id) do nothing`, [e.id, JSON.stringify(e.Valor)]);
       const sobrou = await q(`select (select count(*) from "Entidades_Cadastradas" where "CPF_CNPJ" like '999999990%')::int as c, (select count(*) from "Recebimentos" where "Descricao" like '%TESTE%' or "Cliente_Nome" like 'TESTE%' or "Cliente_Nome" like '%TESTE PAGADOR%')::int as r,
-        (select count(*) from "Despesas" where "Descricao" like 'Taxa do boleto · TESTE %')::int as d`);
-      confere('limpeza: nada de teste ficou no banco', sobrou[0].c === 0 && sobrou[0].r === 0 && sobrou[0].d === 0, sobrou);
+        (select count(*) from "Despesas" where "Descricao" like 'Taxa do boleto · TESTE %')::int as d,
+        (select count(*) from "Extrato_Saidas" where "Transacao_Id" like 'ft_teste_saida_%')::int + (select count(*) from "Extrato_Observacoes" where "Transacao_Id" like 'ft_teste_saida_%')::int as s`);
+      confere('limpeza: nada de teste ficou no banco', sobrou[0].c === 0 && sobrou[0].r === 0 && sobrou[0].d === 0 && sobrou[0].s === 0, sobrou);
     } catch (e) { falhas++; console.log('ERRO na limpeza', e.message); }
     await db.end();
     console.log(`\n${ok} ok, ${falhas} falha(s)`);

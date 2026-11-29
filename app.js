@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.11.29h";
+const APP_VERSION = "2026.11.29i";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -17622,6 +17622,20 @@ function extCampoObs(x) {
   requestAnimationFrame(() => ajustarAlturaAuto(campo));
   campo.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); campo.blur(); } });
   caixa.append(campo, estado);
+  // Fotos e PDFs que o dono anexou ao explicar a saída no "Precisa de você" (29/11/2026): tocar abre.
+  if ((x.anexos || []).length) {
+    const anexos = cobEl("span", "ext-anexos");
+    for (const a of x.anexos) {
+      const foto = /^image\//.test(a.tipo || "");
+      const b = cobBotao("", () => (foto ? window.open(recUrl(a.url), "_blank", "noopener") : abrirPdfEmNovaAba(recUrl(a.url))), "ext-anexo");
+      if (foto) { const img = cobEl("img"); img.src = recUrl(a.url); img.alt = ""; img.loading = "lazy"; b.append(img); }
+      else b.append(cobEl("span", "ext-anexo-icone", "📄"));
+      b.append(cobEl("span", "ext-anexo-nome", a.nome || "anexo"));
+      b.title = `Abrir ${a.nome || "anexo"}`;
+      anexos.append(b);
+    }
+    caixa.append(anexos);
+  }
   return caixa;
 }
 function extDesenhar(r) {
@@ -17721,6 +17735,155 @@ function extDesenhar(r) {
 document.getElementById("sidebar").addEventListener("click", (ev) => { if (ev.target.closest(".sidebar-item")) { recFechar(); extFechar(); tudoFechar(); expFechar(); anotFechar(); } });
 document.getElementById("barra-baixo").addEventListener("click", (ev) => { if (ev.target.closest(".barra-item")) { recFechar(); extFechar(); tudoFechar(); expFechar(); anotFechar(); } });
 
+// --- Saída do Asaas sem explicação (29/11/2026, pedido do dono) ---
+// Toda saída do Asaas que não foi informada (nem é taxa do próprio Asaas) aparece no "Precisa de você" perguntando do
+// que se trata. A resposta vira a observação daquela linha no extrato; foto (galeria ou câmera) e PDF vão junto e
+// aparecem na linha do extrato. O que já foi escrito ou anexado fica guardado aqui enquanto a tela recarrega.
+const SAIDA_MAX_ANEXOS = 5, SAIDA_MAX_ARQUIVO = 5 * 1024 * 1024, SAIDA_MAX_TOTAL = 9 * 1024 * 1024;
+const saidaRascunhos = new Map(); // id da saída -> { texto, anexos: [{ filename, contentType, base64, url, tamanho }] }
+function saidaRascunho(id) {
+  if (!saidaRascunhos.has(id)) saidaRascunhos.set(id, { texto: "", anexos: [] });
+  return saidaRascunhos.get(id);
+}
+function saidaTamanho(bytes) {
+  return bytes >= 1024 * 1024 ? (bytes / 1024 / 1024).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(bytes / 1024)) + " KB";
+}
+// Foto grande da câmera (3 a 8 MB) fica com no máximo 1600 px e em JPEG antes de subir: chega rápido pelo celular e
+// continua legível. Se o aparelho não conseguir (formato que o navegador não abre), vai o arquivo original.
+async function saidaComprimirFoto(arquivo) {
+  if (!/^image\/(jpeg|png|webp)$/i.test(arquivo.type) || arquivo.size <= 1.5 * 1024 * 1024 || typeof createImageBitmap !== "function") return arquivo;
+  try {
+    const img = await createImageBitmap(arquivo, { imageOrientation: "from-image" });
+    const escala = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const tela = document.createElement("canvas");
+    tela.width = Math.round(img.width * escala);
+    tela.height = Math.round(img.height * escala);
+    tela.getContext("2d").drawImage(img, 0, 0, tela.width, tela.height);
+    if (img.close) img.close();
+    const blob = await new Promise((ok) => tela.toBlob(ok, "image/jpeg", 0.82));
+    if (!blob || blob.size >= arquivo.size) return arquivo;
+    return new File([blob], (arquivo.name || "foto").replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+  } catch (err) {
+    return arquivo;
+  }
+}
+async function saidaAdicionarArquivos(s, input, avisar) {
+  const r = saidaRascunho(s.id);
+  for (const original of Array.from(input.files || [])) {
+    if (r.anexos.length >= SAIDA_MAX_ANEXOS) { avisar(`No máximo ${SAIDA_MAX_ANEXOS} anexos por saída.`); break; }
+    const ehPdf = original.type === "application/pdf" || /\.pdf$/i.test(original.name);
+    if (!ehPdf && !/^image\//i.test(original.type)) { avisar(`"${original.name}" não é foto nem PDF.`); continue; }
+    const arquivo = ehPdf ? original : await saidaComprimirFoto(original);
+    if (arquivo.size > SAIDA_MAX_ARQUIVO) { avisar(`"${original.name}" passa de 5 MB e não foi adicionado.`); continue; }
+    if (r.anexos.reduce((t, a) => t + a.tamanho, 0) + arquivo.size > SAIDA_MAX_TOTAL) { avisar("Os anexos juntos passariam de 9 MB: este ficou de fora."); continue; }
+    try {
+      r.anexos.push({ filename: arquivo.name || (ehPdf ? "documento.pdf" : "foto.jpg"), contentType: ehPdf ? "application/pdf" : (arquivo.type || "image/jpeg").toLowerCase(),
+        base64: await arquivoParaBase64(arquivo), url: URL.createObjectURL(arquivo), tamanho: arquivo.size });
+    } catch (err) {
+      avisar(`Não consegui ler "${original.name}".`);
+    }
+  }
+  input.value = "";
+}
+function saidaEsquecer(id) {
+  const r = saidaRascunhos.get(id);
+  if (r) soltarAnexos(r.anexos);
+  saidaRascunhos.delete(id);
+}
+function cobSaidaItem(s) {
+  const r = saidaRascunho(s.id);
+  const item = cobEl("div", "cob-fila-item cob-saida");
+  // Topo: "Saiu", valor com "−", de qual CNPJ e o dia.
+  const topo = cobEl("div", "cob-saida-topo");
+  topo.append(cobEl("span", "cob-saida-selo", "↑ Saiu"), cobEl("strong", "cob-saida-valor", "− " + dinheiro(Math.abs(Number(s.valor) || 0))), cobEl("span", "cob-tag", s.conta));
+  if (s.data) topo.append(cobEl("span", "cob-saida-dia", `${dataBonita(s.data).slice(0, 5)} · ${COB_SEMANA[cobData(s.data).getDay()]}`));
+  item.append(topo);
+  if (s.descricao) item.append(cobEl("p", "cob-saida-desc", s.descricao));
+  // Pergunta com o nome colado no campo.
+  const idCampo = "saida-texto-" + s.id;
+  const rotulo = cobEl("label", "cob-saida-pergunta", "Do que se trata esta saída?");
+  rotulo.htmlFor = idCampo;
+  const campo = cobEl("textarea", "auto-altura cob-saida-campo");
+  campo.id = idCampo;
+  campo.rows = 2;
+  campo.maxLength = 300;
+  campo.placeholder = "Ex.: pagamento do ajudante da obra do Ed. Aurora";
+  campo.value = r.texto;
+  campo.dataset.saida = s.id;
+  campo.addEventListener("input", () => { r.texto = campo.value; ajustarAlturaAuto(campo); });
+  requestAnimationFrame(() => ajustarAlturaAuto(campo));
+  const status = cobEl("small", "cob-saida-status");
+  const avisar = (texto, tipo = "erro") => { status.textContent = texto; status.className = "cob-saida-status" + (tipo ? " " + tipo : ""); };
+  // Anexos: galeria, câmera e PDF (inputs separados: no celular o "accept" de imagem abre a galeria direto e o
+  // "capture" abre a câmera traseira).
+  const lista = cobEl("div", "cob-saida-anexos");
+  const desenharAnexos = () => {
+    lista.innerHTML = "";
+    r.anexos.forEach((a, i) => {
+      const linha = cobEl("div", "chamado-anexo-item");
+      if (a.contentType.startsWith("image/")) { const img = cobEl("img"); img.src = a.url; img.alt = ""; linha.append(img); }
+      else linha.append(cobEl("span", "chamado-anexo-icone", "📄"));
+      linha.append(cobEl("span", "chamado-anexo-nome", a.filename), cobEl("small", "cob-saida-tam", saidaTamanho(a.tamanho)));
+      const tirar = cobBotao("×", () => { soltarAnexo(r.anexos[i]); r.anexos.splice(i, 1); desenharAnexos(); }, "chamado-anexo-remover");
+      tirar.title = `Remover ${a.filename}`;
+      tirar.setAttribute("aria-label", `Remover ${a.filename}`);
+      linha.append(tirar);
+      lista.append(linha);
+    });
+    lista.classList.toggle("hidden", !r.anexos.length);
+  };
+  const botoes = cobEl("div", "chamado-anexos-botoes cob-saida-botoes");
+  const botaoArquivo = (rotulo, accept, captura, multiplo) => {
+    const input = cobEl("input");
+    input.type = "file";
+    input.accept = accept;
+    if (captura) input.setAttribute("capture", "environment");
+    input.multiple = multiplo;
+    input.className = "hidden";
+    input.id = `saida-${captura ? "camera" : accept === "application/pdf" ? "pdf" : "galeria"}-${s.id}`;
+    const lab = cobEl("label", "botao-secundario chamado-anexo-botao", rotulo);
+    lab.htmlFor = input.id;
+    lab.tabIndex = 0;
+    ligarBotaoAnexoTeclado(lab);
+    input.addEventListener("change", async () => {
+      avisar("Preparando o anexo...", "");
+      await saidaAdicionarArquivos(s, input, avisar);
+      if (status.textContent === "Preparando o anexo...") avisar("", "");
+      // A tela recarregou enquanto a foto era preparada: desenha de novo (o anexo está no rascunho).
+      if (!item.isConnected && cobDados) cobDesenharFila(cobDados); else desenharAnexos();
+    });
+    botoes.append(input, lab);
+  };
+  botaoArquivo("🖼️ Galeria", "image/*", false, true);
+  botaoArquivo("📷 Câmera", "image/*", true, false);
+  botaoArquivo("📄 PDF", "application/pdf", false, true);
+  desenharAnexos();
+  const acoes = cobEl("div", "cob-fila-acoes cob-saida-acoes");
+  const salvar = cobBotao("Salvar", async (b) => {
+    const texto = campo.value.trim();
+    if (!texto) { avisar("Escreva do que se trata esta saída."); campo.focus(); return; }
+    b.disabled = true;
+    avisar(r.anexos.length ? `Salvando com ${cobPlural(r.anexos.length, "anexo", "anexos")}...` : "Salvando...", "");
+    let resp;
+    try {
+      resp = await pedirAoN8n("cobrancas", { acao: "responder-saida", saidaId: s.id, texto,
+        anexos: JSON.stringify(r.anexos.map((a) => ({ filename: a.filename, contentType: a.contentType, base64: a.base64 }))) });
+    } catch (err) {
+      resp = { ok: false, mensagem: "Não consegui falar com o servidor. Nada foi perdido: toque em Salvar de novo." };
+    }
+    b.disabled = false;
+    if (!resp || !resp.ok) { avisar((resp && resp.mensagem) || "Não consegui salvar agora. Tente de novo."); return; }
+    saidaEsquecer(s.id);
+    if (cobDados && Array.isArray(cobDados.saidas)) cobDados.saidas = cobDados.saidas.filter((x) => x.id !== s.id);
+    mostrarToast(resp.mensagem || "Pronto: anotado no extrato.");
+    if (cobDados) cobDesenharFila(cobDados);
+    cobCarregar({ sincronizar: false }).catch(() => {});
+  }, "");
+  acoes.append(salvar);
+  item.append(rotulo, campo, botoes, lista, acoes, status);
+  return item;
+}
+
 // --- 2. Precisa de você ---
 function cobFilaItens(d) {
   const itens = d.recebimentos || [];
@@ -17776,6 +17939,8 @@ function cobFilaItens(d) {
       add("info", `Entrou ${de} sem cobrança no sistema.${dica}`, botoes, 5);
     }
   }
+  // Saídas do Asaas sem explicação (29/11/2026): cartão próprio, com a pergunta, o campo e os anexos.
+  for (const s of d.saidas || []) fila.push({ nivel: "saida", texto: "", botoes: [], ordem: 3.5, montar: () => cobSaidaItem(s) });
   if ((d.notasSemConta || []).length) {
     // Também as NFS-e trazidas de fora (PDF adicionado na pasta do cliente, 22/11/2026).
     const n = d.notasSemConta.length;
@@ -17810,8 +17975,13 @@ let cobFilaAberta = false; // "Precisa de você" começa fechada toda vez (29/11
 try { localStorage.removeItem("cob_fila_aberta"); } catch (e) {}
 function cobDesenharFila(d) {
   const destino = cobEls.fila;
+  // Escrevendo a resposta de uma saída quando a tela recarrega sozinha: o texto está no rascunho; o cursor volta ao campo.
+  const ativo = document.activeElement;
+  const voltarPara = ativo && destino.contains(ativo) && ativo.dataset && ativo.dataset.saida ? { id: ativo.id, ini: ativo.selectionStart, fim: ativo.selectionEnd } : null;
   destino.innerHTML = "";
   const fila = cobFilaItens(d);
+  // Saída que já sumiu da fila (respondida em outro aparelho ou direto no extrato): o rascunho dela sai também.
+  for (const id of [...saidaRascunhos.keys()]) if (!(d.saidas || []).some((s) => s.id === id)) saidaEsquecer(id);
   cobSinoDoMenu(fila.length);
   destino.classList.toggle("hidden", !fila.length);
   if (!fila.length) return;
@@ -17837,6 +18007,7 @@ function cobDesenharFila(d) {
   if (!cobFilaAberta) return;
   const mostrar = cobFilaTudo ? fila : fila.slice(0, 6);
   for (const f of mostrar) {
+    if (f.montar) { destino.append(f.montar()); continue; }
     const linha = cobEl("div", `cob-fila-item cob-${f.nivel}`);
     linha.append(cobEl("p", "cob-fila-texto", f.texto));
     const acoes = cobEl("div", "cob-fila-acoes");
@@ -17845,6 +18016,8 @@ function cobDesenharFila(d) {
     destino.append(linha);
   }
   if (fila.length > 6) destino.append(cobBotao(cobFilaTudo ? "Mostrar menos" : `Mostrar todos (${fila.length})`, () => { cobFilaTudo = !cobFilaTudo; cobDesenharFila(cobDados); }, "cob-link"));
+  const campo = voltarPara && document.getElementById(voltarPara.id);
+  if (campo) { campo.focus(); try { campo.setSelectionRange(voltarPara.ini, voltarPara.fim); } catch (err) { /* campo sem seleção */ } }
 }
 
 // --- Se foi por e-mail (25/11/2026): o último envio pelo sistema, automático ou manual ---
