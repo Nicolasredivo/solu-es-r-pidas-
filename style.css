@@ -8218,8 +8218,10 @@ button.cob-linha {
 button.cob-linha:not(:disabled):hover { background: rgba(255, 255, 255, 0.03); filter: none; transform: none; }
 /* Dentro das caixas do Tudo a receber, cada conta é um cartão escuro (um tom acima da caixa), borda sutil e filete na cor do grupo. */
 .cob-t-caixa { --filete: #5b8def; }
-.cob-t-caixa.cob-l-vencido, .cob-t-caixa.cob-l-expirado { --filete: #e5484d; }
-.cob-t-caixa.cob-l-sem { --filete: #f5a623; }
+.cob-t-caixa.cob-l-vencido { --filete: #ff4d4f; }
+.cob-t-caixa.cob-l-expirado { --filete: #e5484d; }
+.cob-t-caixa.cob-l-previsto { --filete: #facc15; }
+.cob-t-caixa.cob-l-sem { --filete: #ff6a00; }
 .cob-t-caixa.cob-l-recebido { --filete: #a78bfa; }
 .cob-t-caixa.cob-l-cancelado { --filete: #707790; }
 .cob-t-caixa button.cob-linha {
@@ -8271,7 +8273,7 @@ button.cob-tag-conta:hover { filter: brightness(1.2); }
 .cob-dia[open] > summary::before { transform: rotate(45deg); }
 .cob-dia-qtd { font-size: 0.8rem; color: var(--muted); }
 .cob-dia-total { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
-.cob-dia-vencido > summary strong, .cob-dia-vencido > summary .cob-dia-total { color: #ff7b7f; }
+.cob-dia-vencido > summary strong, .cob-dia-vencido > summary .cob-dia-total { color: #ff4d4f; }
 .cob-dia button.cob-linha { padding-left: 18px; }
 .cob-sem-previsao { margin: -4px 0 8px; }
 
@@ -8285,9 +8287,9 @@ button.cob-tag-conta:hover { filter: brightness(1.2); }
 .cob-t-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 9px 0; border-top: 1px solid var(--borda-suave); }
 .cob-t-nome { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .cob-t-barra { display: block; height: 4px; border-radius: 4px; background: rgba(62, 207, 142, 0.7); }
-.cob-l-vencido .cob-t-barra { background: var(--error); }
-.cob-l-vencido .cob-t-nome > span:first-child { color: #ff7b7f; font-weight: 600; }
-.cob-l-sem .cob-t-barra { background: var(--aviso); }
+.cob-l-vencido .cob-t-barra { background: #ff4d4f; }
+.cob-l-vencido .cob-t-nome > span:first-child { color: #ff4d4f; font-weight: 600; }
+.cob-l-sem .cob-t-barra { background: #ff6a00; }
 .cob-t-qtd { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
 .cob-t-total { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cob-t-soma { border-top: 2px solid var(--borda); font-weight: 700; }
@@ -8301,8 +8303,8 @@ button.cob-tag-conta:hover { filter: brightness(1.2); }
 .cob-t-caixa > .cob-t-linha.cob-t-abre { margin: 0; padding: 12px 14px; border-top: none; border-radius: 0; }
 .cob-t-caixa > .cob-t-corpo { padding: 0 14px 8px; }
 .cob-t-caixa > .cob-t-corpo[hidden] { display: none; }
-.cob-l-sem > .cob-t-linha .cob-t-barra { background: var(--aviso); }
-.cob-l-previsto > .cob-t-linha .cob-t-barra { background: rgba(62, 207, 142, 0.7); }
+.cob-l-sem > .cob-t-linha .cob-t-barra { background: #ff6a00; }
+.cob-l-previsto .cob-t-barra { background: #facc15; }
 /* 28/11/2026: caixas novas do "Tudo a receber" e a barra de filtros. */
 .cob-l-recebido > .cob-t-linha .cob-t-barra { background: rgba(167, 139, 250, 0.8); }
 .cob-l-expirado > .cob-t-linha .cob-t-barra { background: rgba(140, 40, 45, 0.9); }
