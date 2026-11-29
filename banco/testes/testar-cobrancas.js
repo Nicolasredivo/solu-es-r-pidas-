@@ -388,6 +388,12 @@ const respostaPay = (id, extra = {}) => ({ id, status: 'PENDING', invoiceUrl: 'h
       && rAv.Cliente_Nome === 'Avulso – TESTE PAGADOR AVULSO' && Number(rAv.Valor_Pago) === 123.45 && rAv.Descricao === 'troca de chuveiro' && rAv.Emissor === 'CNPJ 2', rAv);
     const recMes = await fn('cob_recebidos', {});
     confere('serviço avulso entra nos recebidos do mês', recMes.itens.some((x) => x.id === rAv.id && x.pagador === 'TESTE PAGADOR AVULSO'), recMes.itens.length);
+    // Gráfico do Início (29/11/2026): quebra por tipo; o total do mês segue sendo a soma dos tipos.
+    const ra = await fn('cob_recebido_ano', {});
+    const mAv = ((ra.contas || {})['CNPJ 2'] || []).find((x) => x.mes === Number(hoje.slice(5, 7)));
+    const somaTipos = mAv ? Object.values(mAv.tipos).reduce((s, t) => s + Number(t.valor), 0) : -1;
+    confere('recebido por mês: o avulso aparece em tipos.avulsos e valor = soma dos tipos', mAv && mAv.tipos.avulsos && Number(mAv.tipos.avulsos.valor) >= 123.45 && mAv.tipos.avulsos.qtd >= 1
+      && Math.abs(somaTipos - Number(mAv.valor)) < 0.005, mAv);
     const av2 = await pixDe('b', 80);
     const av2r = (await q(`select c."Status", r."Origem", r.id as rid from "Conciliacao" c left join "Recebimentos" r on r.id = c."Recebimento_Ref" where c.id = $1`, [av2.id]))[0];
     confere('"sempre tratar assim": o próximo PIX do mesmo pagador já entra como avulso', av2r.Status === 'vinculado' && av2r.Origem === 'pix-avulso', av2r);

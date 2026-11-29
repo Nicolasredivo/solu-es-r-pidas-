@@ -430,15 +430,28 @@ declare hoje date := cob_hoje(); ano int; ini date;
 begin
   ano := case when coalesce(cob_txt(p, 'ano'), '') ~ '^[0-9]{4}$' then cob_txt(p, 'ano')::int else extract(year from hoje)::int end;
   ini := make_date(ano, 1, 1);
+  -- 29/11/2026: junto vem a quebra por tipo (tipos.notas / recibos / avulsos / outros, cada um {valor, qtd}); valor e qtd do mês
+  -- seguem sendo o total de tudo. A regra é a mesma do filtro da página Recebidos (recTipo no app): PIX sem cobrança = avulsos;
+  -- recibo (origem ou arquivo do tipo recibo) = recibos; nota (origem ou nota ligada) = notas; o resto (transferência que conta,
+  -- boleto avulso, lançado à mão...) = outros, que só aparece em "Tudo".
   return jsonb_build_object('ok', true, 'ano', ano, 'hoje', hoje,
     'contas', coalesce((select jsonb_object_agg(conta, meses) from (
-        select conta, jsonb_agg(jsonb_build_object('mes', m, 'valor', coalesce(v, 0), 'qtd', coalesce(q, 0)) order by m) meses
-          from (select coalesce(nullif(r."Emissor", ''), nullif(r."Asaas_Conta", ''), 'CNPJ 1') conta,
-                       extract(month from r."Data_Recebimento")::int m,
-                       sum(coalesce(r."Valor_Pago", r."Valor", 0)) v, count(*) q
-                  from "Recebimentos" r
-                 where r."Status" = 'Recebido' and r."Data_Recebimento" >= ini and r."Data_Recebimento" < (ini + interval '1 year')::date
-                 group by 1, 2) x
+        select conta, jsonb_agg(jsonb_build_object('mes', m, 'valor', v, 'qtd', q, 'tipos', t) order by m) meses
+          from (select conta, m, sum(v) v, sum(q)::int q,
+                       jsonb_object_agg(tipo, jsonb_build_object('valor', v, 'qtd', q)) t
+                  from (select coalesce(nullif(r."Emissor", ''), nullif(r."Asaas_Conta", ''), 'CNPJ 1') conta,
+                               extract(month from r."Data_Recebimento")::int m,
+                               case when r."Origem" = 'pix-avulso' then 'avulsos'
+                                    when r."Origem" = 'recibo' or ar."Tipo" = 'recibo' then 'recibos'
+                                    when r."Origem" = 'nota' or r."Nota_Ref" is not null or nf."Numero_NFSe" is not null then 'notas'
+                                    else 'outros' end tipo,
+                               sum(coalesce(r."Valor_Pago", r."Valor", 0)) v, count(*) q
+                          from "Recebimentos" r
+                          left join "Notas_Fiscais" nf on nf.id = r."Nota_Ref"
+                          left join "Arquivos_Cliente" ar on ar.id = r."Arquivo_Ref"
+                         where r."Status" = 'Recebido' and r."Data_Recebimento" >= ini and r."Data_Recebimento" < (ini + interval '1 year')::date
+                         group by 1, 2, 3) z
+                 group by conta, m) x
          group by conta) y), '{}'::jsonb));
 end $$;
 

@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.11.29c";
+const APP_VERSION = "2026.11.29d";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -15952,7 +15952,8 @@ const painelInicio = {
   fatAviso: "",
   fatCarregando: false,
   fatMes: -1, // mês escolhido no gráfico (-1 = o mês de hoje)
-  rec: null, // { ano, contas: { "CNPJ 1": [{ mes, valor, qtd }] } }: o que contou no Recebido no mês, ano todo (29/11/2026)
+  rec: null, // { ano, contas: { "CNPJ 1": [{ mes, valor, qtd, tipos: { notas|recibos|avulsos|outros: { valor, qtd } } }] } }: o que contou no Recebido no mês, ano todo (29/11/2026)
+  fatTipos: [], // filtro do gráfico: [] = Tudo; senão os tipos marcados ("notas", "recibos", "avulsos"); só vale na memória (29/11/2026)
   recCarregando: false,
   recAviso: "",
   notas: null,
@@ -16174,9 +16175,9 @@ function painelDados() {
     const hoje = new Date();
     const mesAtual = hoje.getFullYear() === ano ? hoje.getMonth() : 11;
     const emissores = ["CNPJ 1", "CNPJ 2"].map((nome) => {
-      const porMes = Array(12).fill(0), notasPorMes = Array(12).fill(0);
-      for (const x of painelInicio.rec.contas[nome] || []) { porMes[x.mes - 1] = Number(x.valor || 0); notasPorMes[x.mes - 1] = Number(x.qtd || 0); }
-      return { nome, porMes, notasPorMes };
+      const porMes = Array(12).fill(0), notasPorMes = Array(12).fill(0), tipos = Array(12).fill(null);
+      for (const x of painelInicio.rec.contas[nome] || []) { porMes[x.mes - 1] = Number(x.valor || 0); notasPorMes[x.mes - 1] = Number(x.qtd || 0); tipos[x.mes - 1] = x.tipos || null; }
+      return { nome, porMes, notasPorMes, tipos };
     });
     // Antes do A receber existir (começou em nov/2026) não há recebido: esses meses mostram as notas, em barra clara.
     let primeiro = PAINEL_MESES.findIndex((_, m) => emissores.some((e) => e.porMes[m]));
@@ -16186,7 +16187,10 @@ function painelDados() {
       for (let m = 0; m < primeiro; m++) {
         emissores.forEach((e) => {
           const n = fat.emissores.find((x) => x.nome === e.nome);
-          if (n) { e.porMes[m] = Number(n.porMes[m] || 0); e.notasPorMes[m] = Number(n.notasPorMes[m] || 0); }
+          if (n) {
+            e.porMes[m] = Number(n.porMes[m] || 0); e.notasPorMes[m] = Number(n.notasPorMes[m] || 0);
+            e.tipos[m] = { notas: { valor: e.porMes[m], qtd: e.notasPorMes[m] } }; // meses sem A receber contam como Notas no filtro
+          }
         });
         soNotas[m] = emissores.some((e) => e.porMes[m]);
       }
@@ -16411,21 +16415,37 @@ function painelDesenharFat(d) {
   let corpo;
   if (!f) corpo = painelInicio.recCarregando || !painelInicio.recAviso ? painelEsqueleto(4) : painelVazio("barras", painelInicio.recAviso);
   else {
-    const maior = Math.max(...f.totais, 1);
+    // Filtro (29/11/2026, dono): Tudo ou qualquer mistura de Notas / Recibos / Avulsos; a cor por CNPJ continua.
+    const tipos = painelInicio.fatTipos;
+    const parte = (e, m) => {
+      if (!tipos.length) return { valor: e.porMes[m], qtd: e.notasPorMes[m] };
+      const t = (e.tipos && e.tipos[m]) || {};
+      return tipos.reduce((a, k) => ({ valor: a.valor + Number((t[k] && t[k].valor) || 0), qtd: a.qtd + Number((t[k] && t[k].qtd) || 0) }), { valor: 0, qtd: 0 });
+    };
+    const val = f.emissores.map((e) => PAINEL_MESES.map((_, m) => parte(e, m)));
+    const totais = PAINEL_MESES.map((_, m) => val.reduce((s, v) => s + v[m].valor, 0));
+    const totalAno = totais.reduce((s, v) => s + v, 0);
+    const maior = Math.max(...totais, 1);
     const sel = painelInicio.fatMes >= 0 ? painelInicio.fatMes : f.mesAtual;
-    const colunas = f.totais.map((total, m) => `<button type="button" class="fat-col${f.soNotas[m] ? " fat-so-notas" : ""}${m === f.mesAtual ? " fat-atual" : ""}${m === sel ? " fat-sel" : ""}${m > f.mesAtual ? " fat-futuro" : ""}" data-fat-mes="${m}" aria-label="${PAINEL_MESES_LONGOS[m]}: ${escapeHtml(dinheiro(total))}">
+    const colunas = totais.map((total, m) => `<button type="button" class="fat-col${f.soNotas[m] ? " fat-so-notas" : ""}${m === f.mesAtual ? " fat-atual" : ""}${m === sel ? " fat-sel" : ""}${m > f.mesAtual ? " fat-futuro" : ""}" data-fat-mes="${m}" aria-label="${PAINEL_MESES_LONGOS[m]}: ${escapeHtml(dinheiro(total))}">
           <span class="fat-area"><span class="fat-valor">${total ? escapeHtml(painelMilhar(total)) : ""}</span><span class="fat-pilha" style="height: ${total ? Math.max(3, (total / maior) * 86).toFixed(1) : 0}%">${
-  f.emissores.map((e, i) => (e.porMes[m] ? `<i class="fat-b${i + 1}" style="flex-grow: ${e.porMes[m]}"></i>` : "")).join("")}</span></span>
+  f.emissores.map((e, i) => (val[i][m].valor ? `<i class="fat-b${i + 1}" style="flex-grow: ${val[i][m].valor}"></i>` : "")).join("")}</span></span>
           <span class="fat-mes">${PAINEL_MESES[m]}</span>
         </button>`).join("");
     const palavra = f.soNotas[sel] ? ["nota", "notas"] : ["recebimento", "recebimentos"];
-    const partes = f.emissores.filter((e) => e.porMes[sel]).map((e) => `${e.nome} ${dinheiro(e.porMes[sel])} (${e.notasPorMes[sel]} ${palavra[e.notasPorMes[sel] === 1 ? 0 : 1]})`);
-    if (f.soNotas[sel]) partes.push("antes do A receber: só notas");
+    const partes = f.emissores.map((e, i) => ({ e, v: val[i][sel] })).filter((x) => x.v.valor).map((x) => `${x.e.nome} ${dinheiro(x.v.valor)} (${x.v.qtd} ${palavra[x.v.qtd === 1 ? 0 : 1]})`);
+    if (f.soNotas[sel] && totais[sel]) partes.push("antes do A receber: só notas");
     const mesesContados = f.mesAtual + 1;
-    corpo = `<div class="fat-barras">${colunas}</div>
-      <p class="fat-detalhe"><strong>${PAINEL_MESES_LONGOS[sel]}: ${escapeHtml(dinheiro(f.totais[sel]))}</strong>${partes.length ? ` · ${escapeHtml(partes.join(" · "))}` : sel > f.mesAtual ? " · ainda não chegou" : " · nada recebido"}</p>
-      <footer class="painel-rodape"><span class="fat-legenda">${f.emissores.map((e, i) => `<i class="fat-b${i + 1}"></i>${escapeHtml(e.nome)}`).join("")}${f.soNotas.some(Boolean) ? '<span class="fat-claro">barra clara = só notas (antes do A receber)</span>' : ""}</span>
-        <span>Total de ${f.ano}: <strong>${escapeHtml(dinheiro(f.totalAno))}</strong> · média de ${escapeHtml(dinheiro(f.totalAno / mesesContados))} por mês</span></footer>`;
+    const mostraClaro = f.soNotas.some((v, m) => v && totais[m]);
+    const chips = [["todos", "Tudo"], ["notas", "Notas"], ["recibos", "Recibos"], ["avulsos", "Avulsos"]].map(([k, nome]) => {
+      const on = k === "todos" ? !tipos.length : tipos.includes(k);
+      return `<button type="button" class="fat-filtro${on ? " ativo" : ""}" data-fat-tipo="${k}" aria-pressed="${on}">${nome}</button>`;
+    }).join("");
+    corpo = `<div class="fat-filtros" role="group" aria-label="Filtrar por tipo de recebimento">${chips}</div>
+      <div class="fat-barras">${colunas}</div>
+      <p class="fat-detalhe"><strong>${PAINEL_MESES_LONGOS[sel]}: ${escapeHtml(dinheiro(totais[sel]))}</strong>${partes.length ? ` · ${escapeHtml(partes.join(" · "))}` : sel > f.mesAtual ? " · ainda não chegou" : " · nada recebido"}</p>
+      <footer class="painel-rodape"><span class="fat-legenda">${f.emissores.map((e, i) => `<i class="fat-b${i + 1}"></i>${escapeHtml(e.nome)}`).join("")}${mostraClaro ? '<span class="fat-claro">barra clara = só notas (antes do A receber)</span>' : ""}</span>
+        <span>Total de ${f.ano}: <strong>${escapeHtml(dinheiro(totalAno))}</strong> · média de ${escapeHtml(dinheiro(totalAno / mesesContados))} por mês</span></footer>`;
   }
   painelPor("painel-fat", painelCab("barras", "Faturamento por mês", f ? '<span class="painel-etiqueta">recebido no mês</span>' : "") + corpo);
 }
@@ -16531,6 +16551,15 @@ paginaInicio.addEventListener("click", (evento) => {
   const pdf = alvo("[data-pdf]");
   if (pdf) return void abrirPdfEmNovaAba(pdf.dataset.pdf);
   if (alvo("[data-fat-atualizar]")) { painelCarregarRecebido(); return void painelCarregarFaturamento(true); }
+  const tipoFat = alvo("[data-fat-tipo]");
+  if (tipoFat) {
+    // "Tudo" limpa; os outros ligam/desligam cada um; os três ligados (ou nenhum) = Tudo (29/11/2026).
+    const k = tipoFat.dataset.fatTipo;
+    let t = k === "todos" ? [] : painelInicio.fatTipos.includes(k) ? painelInicio.fatTipos.filter((x) => x !== k) : [...painelInicio.fatTipos, k];
+    if (t.length >= 3) t = [];
+    painelInicio.fatTipos = t;
+    return void painelDesenhar();
+  }
   const mes = alvo("[data-fat-mes]");
   if (mes) {
     painelInicio.fatMes = Number(mes.dataset.fatMes);

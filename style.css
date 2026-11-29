@@ -7517,6 +7517,12 @@ body:has(#page-inicio:not(.hidden)) .busca-gatilho-topo + .conexao {
 .fat-b1 { background: linear-gradient(180deg, #98a4ff, #6b74e8); }
 .fat-b2 { background: linear-gradient(180deg, #6ff0dc, #2dd4bf); }
 
+/* Filtro do gráfico (29/11/2026): Tudo, Notas, Recibos, Avulsos; dá para marcar mais de um; quebra de linha no celular. */
+.fat-filtros { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+button.fat-filtro { width: auto; margin: 0; padding: 5px 12px; border: 1px solid var(--borda); border-radius: 999px; background: transparent;
+  box-shadow: none; color: var(--muted); font-size: 0.78rem; font-weight: 600; }
+button.fat-filtro.ativo { border-color: rgba(167, 139, 250, 0.8); background: rgba(167, 139, 250, 0.14); color: #c4b5fd; }
+
 .fat-mes {
   font-size: 0.66rem;
   text-align: center;
