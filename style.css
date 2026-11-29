@@ -8933,7 +8933,7 @@ button.rec-filtro-botao { display: flex; flex-direction: column; align-items: fl
   border: 1px solid var(--borda); border-radius: 10px; background: transparent; box-shadow: none; color: var(--muted); text-align: left; }
 button.rec-filtro-botao strong { color: var(--texto, #fff); font-variant-numeric: tabular-nums; }
 .rec-filtro-nome { font-size: 0.78rem; }
-button.rec-filtro-botao.ativo { border-color: rgba(167, 139, 250, 0.8); background: rgba(167, 139, 250, 0.14); color: #c4b5fd; }
+button.rec-filtro-botao.ativo { border-color: rgba(91, 141, 239, 0.85); background: rgba(91, 141, 239, 0.16); color: #a9c3ff; } /* azul do "Recebido no mês" (29/11/2026, dono) */
 @media (max-width: 480px) { button.rec-filtro-botao { flex: 1 1 calc(50% - 4px); min-width: 0; } }
 /* Entradas anotadas em Recebidos (29/11/2026): menor que os filtros, tracejado e rosa (não é filtro nem soma). */
 button.rec-anot { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; width: auto; margin: 0 0 0 auto; padding: 5px 11px;

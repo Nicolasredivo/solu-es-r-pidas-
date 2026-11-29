@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.11.29g";
+const APP_VERSION = "2026.11.29h";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -17464,9 +17464,9 @@ function recDesenhar(r) {
     return k;
   };
   grade.append(
-    kpi("167, 139, 250", "Recebido", bruto, itens.length ? cobPlural(itens.length, "recebimento", "recebimentos") : "nada neste mês"),
+    kpi("91, 141, 239", "Recebido", bruto, itens.length ? cobPlural(itens.length, "recebimento", "recebimentos") : "nada neste mês"),
     // Taxas e o que ficou num cartão só (28/11/2026, pedido do dono).
-    kpi("62, 207, 142", "Após desconto de taxa Asaas", liquido, multa ? `multa e juros recebidos: ${dinheiro(multa)}` : ""));
+    kpi("91, 141, 239", "Após desconto de taxa Asaas", liquido, multa ? `multa e juros recebidos: ${dinheiro(multa)}` : ""));
   // Ao lado do valor, quanto foi de taxa no mês (dono, 28/11/2026).
   const vLiq = grade.lastElementChild.querySelector(".kpi-valor");
   vLiq.classList.add("rec-kpi-com-taxa");
