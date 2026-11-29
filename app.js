@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.11.29a";
+const APP_VERSION = "2026.11.29b";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -17695,7 +17695,8 @@ function cobSinoVigiar(dono) {
   cobSinoTimer = setInterval(() => { if (!document.hidden) cobCarregar({ sincronizar: false }).catch(() => {}); }, 5 * 60000);
 }
 
-let cobFilaAberta = (() => { try { return localStorage.getItem("cob_fila_aberta") !== "0"; } catch (e) { return true; } })();
+let cobFilaAberta = false; // "Precisa de você" começa fechada toda vez (29/11/2026, dono); não lembra entre visitas
+try { localStorage.removeItem("cob_fila_aberta"); } catch (e) {}
 function cobDesenharFila(d) {
   const destino = cobEls.fila;
   destino.innerHTML = "";
@@ -17718,7 +17719,6 @@ function cobDesenharFila(d) {
   cab.title = cobFilaAberta ? "Fechar a lista" : "Abrir a lista";
   const alternar = () => {
     cobFilaAberta = !cobFilaAberta;
-    try { localStorage.setItem("cob_fila_aberta", cobFilaAberta ? "1" : "0"); } catch (e) {}
     cobDesenharFila(cobDados);
   };
   cab.addEventListener("click", alternar);
@@ -17782,7 +17782,7 @@ function cobLinha(x) {
 // Lista que abre e fecha (23/11/2026, pedido do dono): o cartão mostra só a frase de cima; a seta logo abaixo abre
 // a lista (empurrando o resto para baixo) e vira para cima quando está aberta. Fica como estava ao atualizar a tela.
 const cobListaAberta = { dias: false, sem: false, periodo: false, todas: false };
-try { Object.assign(cobListaAberta, JSON.parse(localStorage.getItem("cob_listas_abertas") || "{}")); } catch (err) { /* sem memória: começa fechada */ }
+try { localStorage.removeItem("cob_listas_abertas"); } catch (err) { /* não lembra mais entre visitas (29/11/2026, dono): começa fechada */ }
 function cobRecolher(destino, chave, quantos) {
   const botao = cobEl("button", "cob-abre-lista");
   botao.type = "button";
@@ -17797,7 +17797,6 @@ function cobRecolher(destino, chave, quantos) {
   };
   botao.addEventListener("click", () => {
     cobListaAberta[chave] = !cobListaAberta[chave];
-    try { localStorage.setItem("cob_listas_abertas", JSON.stringify(cobListaAberta)); } catch (err) { /* só não lembra */ }
     mostrar();
   });
   mostrar();
@@ -17824,7 +17823,7 @@ function cobRotuloPeriodo(chave) {
 }
 // Entradas anotadas (25/11/2026): o que entrou no Asaas sem cobrança e o dono escreveu de onde veio. Só para ver;
 // o que fazer com elas ainda vai ser decidido. Mesmas linhas do extrato (data | quem + CNPJ + anotação | valor).
-let cobAnotadasAberta = (() => { try { return localStorage.getItem("cob_anotadas_aberta") === "1"; } catch (e) { return false; } })();
+let cobAnotadasAberta = false; // começa fechada toda vez (29/11/2026, dono)
 function cobDesenharAnotadas(d) {
   const destino = cobEls.anotadas;
   const itens = d.anotadas || [];
@@ -17846,7 +17845,6 @@ function cobDesenharAnotadas(d) {
   cab.setAttribute("aria-expanded", cobAnotadasAberta ? "true" : "false");
   const alternar = () => {
     cobAnotadasAberta = !cobAnotadasAberta;
-    try { localStorage.setItem("cob_anotadas_aberta", cobAnotadasAberta ? "1" : "0"); } catch (e) {}
     cobDesenharAnotadas(cobDados);
   };
   cab.addEventListener("click", alternar);
@@ -18703,7 +18701,14 @@ async function cobAbrir(x) {
 // dono). Na fase de captura, antes da troca de tela, para saber se o Financeiro estava escondido.
 document.addEventListener("click", (ev) => {
   const alvo = ev.target.closest && ev.target.closest('[data-page="financeiro"]');
-  if (alvo && document.getElementById("page-financeiro").classList.contains("hidden")) { cobExpiradosAberto = false; }
+  // "Entradas anotadas" também volta fechada (29/11/2026, dono: antes o aparelho lembrava aberta).
+  if (alvo && document.getElementById("page-financeiro").classList.contains("hidden")) {
+    cobExpiradosAberto = false; cobAnotadasAberta = false; cobFilaAberta = false;
+    Object.keys(cobListaAberta).forEach((k) => { cobListaAberta[k] = false; });
+    cobPeriodoAbertos.clear();
+    const manual = document.getElementById("cob-manual");
+    if (manual) manual.open = false;
+  }
 }, true);
 document.querySelector('.sidebar-item[data-page="financeiro"]').addEventListener("click", () => cobCarregar());
 document.querySelectorAll('.subtab-fin[data-subfin="receber"]').forEach((b) => b.addEventListener("click", () => cobCarregar()));
