@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.11.29e";
+const APP_VERSION = "2026.11.29f";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -18038,7 +18038,7 @@ function cobDesenharCaixasReceber(d, resumo, destino) {
     // 28/11/2026 (dono): deixar claro que o vencido já está DENTRO do total.
     ? `${cobPlural(itens.length, "conta", "contas")} a receber: ${dinheiro(cobSoma(itens, cobValorAReceber))} no total${vencidos.length ? `, já incluindo ${dinheiro(cobSoma(vencidos, cobValorHoje))} de vencidos (com multa e juros de hoje)` : ""}${filtrando ? " (com o filtro)" : ""}.`
     : filtrando ? "Nada a receber com esse filtro." : "Nada a receber agora.";
-  // Caixas, uma embaixo da outra: Vencidos, Previstos (abre os dias, semanas ou meses), Sem previsão, Recebidas e
+  // Caixas, uma embaixo da outra: Previstos (abre os dias, semanas ou meses), Sem previsão, Vencidos e
   // Canceladas. Cada uma mostra quantas e o total (o que era o rodapé do "Todas as cobranças").
   const caixas = cobEl("div", "cob-t-caixas");
   const totalGeral = Math.max(1, cobSoma(itens, cobValorAReceber), cobSoma(canceladas));
@@ -18053,13 +18053,6 @@ function cobDesenharCaixasReceber(d, resumo, destino) {
     lista.slice().sort(ordem || porData).forEach((x) => corpo.append(cobLinha(x)));
     return corpo;
   };
-  // Vencidos sempre à vista (28/11/2026, dono), mesmo sem nenhum.
-  {
-    const corpoV = vencidos.length ? listaSimples(vencidos) : cobEl("div", "cob-t-corpo");
-    if (!vencidos.length) corpoV.append(cobEl("p", "doc-hint", "Nenhum boleto vencido."));
-    if (vencidos.length) corpoV.prepend(cobEl("p", "doc-hint cob-t-explica", "Ainda podem ser pagos (até 30 dias depois do vencimento). O total já está com a multa e os juros de hoje."));
-    caixa("vencidos", linhaDe("Vencidos (cobrar)", vencidos.length ? cobPlural(vencidos.length, "boleto", "boletos") : "nenhum", cobSoma(vencidos, cobValorHoje), totalGeral), corpoV, "cob-l-vencido");
-  }
   // Boletos expirados ficam no bloco próprio, embaixo (cobDesenharExpirados).
   // Previstos e Sem previsão sempre à vista, com zero quando vazios (28/11/2026, dono).
   {
@@ -18089,6 +18082,13 @@ function cobDesenharCaixasReceber(d, resumo, destino) {
       corpo.append(linha);
     });
     caixa("sem", linhaDe("Sem previsão (notas e recibos sem boleto)", semPrevisao.length ? cobPlural(semPrevisao.length, "conta", "contas") : "nenhuma", cobSoma(semPrevisao), totalGeral), corpo, "cob-l-sem");
+  }
+  // Vencidos sempre à vista (28/11/2026, dono), mesmo sem nenhum; por último desde 29/11/2026 (dono).
+  {
+    const corpoV = vencidos.length ? listaSimples(vencidos) : cobEl("div", "cob-t-corpo");
+    if (!vencidos.length) corpoV.append(cobEl("p", "doc-hint", "Nenhum boleto vencido."));
+    if (vencidos.length) corpoV.prepend(cobEl("p", "doc-hint cob-t-explica", "Ainda podem ser pagos (até 30 dias depois do vencimento). O total já está com a multa e os juros de hoje."));
+    caixa("vencidos", linhaDe("Vencidos (cobrar)", vencidos.length ? cobPlural(vencidos.length, "boleto", "boletos") : "nenhum", cobSoma(vencidos, cobValorHoje), totalGeral), corpoV, "cob-l-vencido");
   }
   // Recebidas (últimos 2 a 3 meses) e canceladas (últimos 45 dias): mais nova primeiro.
   const maisNova = (a, b) => String(b.dataRecebimento || b.criadoEm).localeCompare(String(a.dataRecebimento || a.criadoEm));

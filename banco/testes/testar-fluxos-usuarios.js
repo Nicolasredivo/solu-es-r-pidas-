@@ -27,6 +27,7 @@ async function codigoDaCopia(copiaId, noComCodigo) {
   const antes = await t.contarTudo();
   const copias = [];
   let erros = [];
+  await t.limparTentativasDeTeste();
   await t.entrarComUsuarioDeTeste();
   const tokenDono = sessao.tokenAcesso;
   try {
@@ -99,6 +100,7 @@ async function codigoDaCopia(copiaId, noComCodigo) {
     await t.apagarCopias(copias);
     for (const e of [CONVIDADO, OUTRO]) for (const v of await lista(CAD, 'Usuarios', `LOWER({Email})='${e}'`)) await local('DELETE', `/v0/${CAD}/Usuarios/${v.id}`);
     await t.sairEApagarUsuarioDeTeste();
+    await t.limparTentativasDeTeste();
     await t.esperar(1000);
     const depois = await t.contarTudo();
     confere('quantidades voltaram ao que eram', JSON.stringify(antes) === JSON.stringify(depois), { antes, depois });

@@ -110,7 +110,7 @@
       campoSenha: "senha",
       tituloEmail: "Crie sua conta",
       textoEmail: "Comece pelo seu e-mail. Vamos mandar um código pra confirmar que ele é seu.",
-      textoCodigo: "Enviamos um código de 6 números para",
+      textoCodigo: "Se esse e-mail tiver convite, enviamos um código de 6 números para",
       tituloSenha: "Quase lá!",
       textoSenha: "Agora crie uma senha para entrar no sistema.",
       botaoSenha: "Criar conta",
@@ -476,7 +476,7 @@
       // igual (pra não contar se o e-mail existe).
       if (r.ok && (r.estado === "codigo_enviado" || !r.estado)) {
         limparCodigo();
-        mostrarAviso(etapas.codigo, "Enviamos um código novo. O anterior não vale mais.", "ok");
+        mostrarAviso(etapas.codigo, "Pedido feito. Se chegar um código novo, use o mais recente.", "ok");
         iniciarContagem();
         campoCodigo.focus();
         return;

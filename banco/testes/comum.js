@@ -154,7 +154,19 @@ function trocarBusca(nodes, nomeNo, formula) {
   });
 }
 
+// Apaga as linhas de limite de tentativas (banco/login-tentativas.sql, 29/11/2026) dos e-mails de teste
+// (@exemplo.invalid). Sem isso, rodar um teste de novo logo em seguida cairia no "60 s entre pedidos de código"
+// ou no limite por hora. Nunca mexe em e-mail de verdade.
+async function limparTentativasDeTeste() {
+  const { Client } = require('C:/Users/rediv/AppData/Roaming/npm/node_modules/n8n/node_modules/pg');
+  const seg = fs.readFileSync('C:/Users/rediv/senha-banco.txt', 'utf8');
+  const pega = (rot) => (seg.match(new RegExp('^' + rot + ':\\s*(\\S+)', 'm')) || [])[1];
+  const cli = new Client({ host: '127.0.0.1', port: Number(pega('porta') || 5432), database: pega('banco') || 'solucoes', user: pega('usuario'), password: pega('senha') });
+  await cli.connect();
+  try { await cli.query(`delete from "Login_Tentativas" where "Email" like '%@exemplo.invalid'`); } finally { await cli.end(); }
+}
+
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 const hojeISO = () => new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
 
-module.exports = { CAD, FIN, local, lista, n8n, chamar, sessao, entrarComUsuarioDeTeste, sairEApagarUsuarioDeTeste, confere, placar, contarTudo, errosDesde, esperar, hojeISO, copiaDeTeste, apagarCopias, trocarBusca };
+module.exports = { CAD, FIN, local, lista, n8n, chamar, sessao, entrarComUsuarioDeTeste, sairEApagarUsuarioDeTeste, confere, placar, contarTudo, errosDesde, esperar, hojeISO, copiaDeTeste, apagarCopias, trocarBusca, limparTentativasDeTeste };

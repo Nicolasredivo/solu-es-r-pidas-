@@ -48,7 +48,7 @@
             },
             {
               "name": "filterByFormula",
-              "value": "={{ $json.formula }}"
+              "value": "={{ $('Monta busca').first().json.formula }}"
             }
           ]
         },
@@ -251,6 +251,115 @@
         1980,
         0
       ]
+    },
+    {
+      "id": "890b9ff3-47d0-4dbf-b831-5ec1dfc04b30",
+      "name": "Limite de codigo",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        220,
+        200
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select login_limite($1::jsonb) as r",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ acao: 'tentar_codigo', email: $json.email }) ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "TkRgR5fLjBCec0VE",
+          "name": "Banco local - n8n_app (cobrancas)"
+        }
+      }
+    },
+    {
+      "id": "998daf29-fb45-4c0b-a4a6-a09782bbb3d9",
+      "name": "Codigo bloqueado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "82d24df4-5871-4f45-979c-ea80c58c8098",
+              "leftValue": "={{ Boolean($json.r && $json.r.bloqueado === true) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "69b2821e-f49c-45b5-a956-288292248ec2",
+      "name": "Monta resposta bloqueio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        360
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: { ok: false, motivo: 'bloqueado', mensagem: 'Muitas tentativas. Aguarde e tente de novo.' } }];\n"
+      }
+    },
+    {
+      "id": "70cb7d61-49ba-4e96-9232-61bdbe8a7059",
+      "name": "Monta resposta falha limite",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        400
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: { ok: false, mensagem: 'Não foi possível concluir agora. Tente de novo em instantes.' } }];\n"
+      }
+    },
+    {
+      "id": "8348d4f4-bf23-40b4-9d7f-3120e6912fe7",
+      "name": "Zera limite de codigo",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1100,
+        -200
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select login_limite($1::jsonb) as r",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ acao: 'codigo_ok', email: $('Monta busca').first().json.email }) ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "TkRgR5fLjBCec0VE",
+          "name": "Banco local - n8n_app (cobrancas)"
+        }
+      }
     }
   ],
   "connections": {
@@ -269,7 +378,7 @@
       "main": [
         [
           {
-            "node": "Busca usuario",
+            "node": "Limite de codigo",
             "type": "main",
             "index": 0
           }
@@ -303,6 +412,11 @@
         [
           {
             "node": "Monta resposta valido",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Zera limite de codigo",
             "type": "main",
             "index": 0
           }
@@ -386,6 +500,64 @@
       ]
     },
     "Monta resposta invalido (sem incremento)": {
+      "main": [
+        [
+          {
+            "node": "Responde",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limite de codigo": {
+      "main": [
+        [
+          {
+            "node": "Codigo bloqueado?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Monta resposta falha limite",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Monta resposta falha limite": {
+      "main": [
+        [
+          {
+            "node": "Responde",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Codigo bloqueado?": {
+      "main": [
+        [
+          {
+            "node": "Monta resposta bloqueio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Busca usuario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Monta resposta bloqueio": {
       "main": [
         [
           {
