@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.11.29f";
+const APP_VERSION = "2026.11.29g";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -15412,6 +15412,8 @@ function navFoto() {
     // Extrato do Asaas aberto (28/11/2026: o Voltar não fechava o extrato).
     ext: pagina.id === "page-financeiro" && !extEls.pagina.classList.contains("hidden"),
     tudo: pagina.id === "page-financeiro" && !tudoEls.pagina.classList.contains("hidden"),
+    exp: pagina.id === "page-financeiro" && !expEls.pagina.classList.contains("hidden"),
+    anot: pagina.id === "page-financeiro" && !anotEls.pagina.classList.contains("hidden"),
   };
 }
 
@@ -15485,6 +15487,12 @@ async function navIrPara(alvo) {
     const tudoAberto = !tudoEls.pagina.classList.contains("hidden");
     if (alvo.tudo && !tudoAberto) tudoAbrir();
     else if (!alvo.tudo && tudoAberto) tudoFechar();
+    const expAberto = !expEls.pagina.classList.contains("hidden");
+    if (alvo.exp && !expAberto) expAbrir();
+    else if (!alvo.exp && expAberto) expFechar();
+    const anotAberto = !anotEls.pagina.classList.contains("hidden");
+    if (alvo.anot && !anotAberto) anotAbrir();
+    else if (!alvo.anot && anotAberto) anotFechar();
   }
   window.scrollTo({ top: 0 });
   return true;
@@ -17213,12 +17221,14 @@ function cobDesenharAsaas(d) {
   grade.append(
     kpi("62, 207, 142", "Saldo no Asaas", saldo, erros.length ? `sem leitura do ${erros.join(" e ")}` : "CNPJ 1 + CNPJ 2", erros.length ? "kpi-aviso" : ""),
     // Vencido até 30 dias entra já com multa e juros de hoje; expirado fica de fora (28/11/2026).
-    kpi("91, 141, 239", "Tudo a receber", cobSoma(abertos, cobValorAReceber) + cobSoma(semBoleto), `${cobPlural(abertos.length, "boleto", "boletos")} + ${cobPlural(semBoleto.length, "sem boleto", "sem boleto")}`),
-    // Cartão "Vencido" saiu por enquanto (28/11/2026, dono; talvez volte). Vencidos ficam no "Tudo a receber".
-    kpi("167, 139, 250", "Recebido no mês", recebido, recebido ? `líquido ${dinheiro(liquido)}` : "nada ainda neste mês"));
+    kpi("91, 141, 239", "Recebido no mês", recebido, recebido ? `líquido ${dinheiro(liquido)}` : "nada ainda neste mês"),
+    // Cartão "Vencido" saiu por enquanto (28/11/2026, dono; talvez volte). Vencidos ficam no "Tudo a receber". Recebido no mês em azul e Tudo a receber em laranja, nessa ordem (29/11/2026, dono).
+    kpi("255, 106, 0", "Tudo a receber", cobSoma(abertos, cobValorAReceber) + cobSoma(semBoleto), `${cobPlural(abertos.length, "boleto", "boletos")} + ${cobPlural(semBoleto.length, "sem boleto", "sem boleto")}`),
+    // Boletos expirados (29/11/2026, dono): cartão vermelho no lugar do bloco; não entram no a receber.
+    kpi("255, 77, 79", "Boletos expirados", cobSoma(expirados), expirados.length ? `${cobPlural(expirados.length, "boleto", "boletos")} · fora do a receber` : "nenhum"));
   // Tocar no "Recebido no mês" abre a página dos recebidos (23/11/2026).
   // Cartão "Tudo a receber" abre a página dele (28/11/2026).
-  const kTudo = grade.children[1];
+  const kTudo = grade.children[2];
   kTudo.classList.add("kpi-clicavel");
   kTudo.setAttribute("role", "button");
   kTudo.tabIndex = 0;
@@ -17226,7 +17236,15 @@ function cobDesenharAsaas(d) {
   kTudo.append(cobEl("span", "kpi-ver", "Ver lista ›"));
   kTudo.addEventListener("click", () => tudoAbrir());
   kTudo.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tudoAbrir(); } });
-  const kRec = grade.lastElementChild;
+  const kExp = grade.lastElementChild;
+  kExp.classList.add("kpi-clicavel");
+  kExp.setAttribute("role", "button");
+  kExp.tabIndex = 0;
+  kExp.title = "Ver os boletos expirados";
+  kExp.append(cobEl("span", "kpi-ver", "Ver lista ›"));
+  kExp.addEventListener("click", () => expAbrir());
+  kExp.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); expAbrir(); } });
+  const kRec = grade.children[1];
   kRec.classList.add("kpi-clicavel");
   kRec.setAttribute("role", "button");
   kRec.tabIndex = 0;
@@ -17313,6 +17331,8 @@ function tudoFechar() {
 function tudoAbrir() {
   recFechar();
   extFechar();
+  expFechar();
+  anotFechar();
   const estavaFechada = tudoEls.pagina.classList.contains("hidden");
   tudoEls.receber.classList.add("vendo-tudo");
   tudoEls.pagina.classList.remove("hidden");
@@ -17325,9 +17345,58 @@ function tudoAbrir() {
   if (cobDados) cobDesenharPeriodo(cobDados);
   if (estavaFechada) tudoEls.pagina.scrollIntoView({ block: "start" });
 }
+// --- Boletos expirados como página (29/11/2026, dono): abre pelo cartão vermelho ---
+const expEls = { pagina: document.getElementById("cob-exp"), cab: document.getElementById("cob-exp-cab"), receber: document.getElementById("subfin-receber") };
+// --- Entradas anotadas como página (29/11/2026, dono) ---
+const anotEls = { pagina: document.getElementById("cob-anot"), cab: document.getElementById("cob-anot-cab"), receber: document.getElementById("subfin-receber") };
+function anotFechar() {
+  anotEls.receber.classList.remove("vendo-anot");
+  anotEls.pagina.classList.add("hidden");
+}
+function anotAbrir(deRecebidos) {
+  const mesVolta = recMes;
+  recFechar();
+  extFechar();
+  tudoFechar();
+  expFechar();
+  const estavaFechada = anotEls.pagina.classList.contains("hidden");
+  anotEls.receber.classList.add("vendo-anot");
+  anotEls.pagina.classList.remove("hidden");
+  anotEls.cab.innerHTML = "";
+  const cab = cobEl("div", "rec-cab");
+  const voltar = cobBotao("", () => { anotFechar(); if (deRecebidos) recAbrir(mesVolta); }, "rec-voltar");
+  voltar.innerHTML = REC_SETA("M15 18l-6-6 6-6") + `<span>${deRecebidos ? "Recebidos" : "A receber"}</span>`;
+  cab.append(voltar);
+  anotEls.cab.append(cab);
+  if (cobDados) cobDesenharAnotadas(cobDados);
+  if (estavaFechada) anotEls.pagina.scrollIntoView({ block: "start" });
+}
+function expFechar() {
+  expEls.receber.classList.remove("vendo-exp");
+  expEls.pagina.classList.add("hidden");
+}
+function expAbrir() {
+  recFechar();
+  extFechar();
+  tudoFechar();
+  anotFechar();
+  const estavaFechada = expEls.pagina.classList.contains("hidden");
+  expEls.receber.classList.add("vendo-exp");
+  expEls.pagina.classList.remove("hidden");
+  expEls.cab.innerHTML = "";
+  const cab = cobEl("div", "rec-cab");
+  const voltar = cobBotao("", expFechar, "rec-voltar");
+  voltar.innerHTML = REC_SETA("M15 18l-6-6 6-6") + "<span>A receber</span>";
+  cab.append(voltar);
+  expEls.cab.append(cab);
+  if (cobDados) cobDesenharExpirados(cobDados);
+  if (estavaFechada) expEls.pagina.scrollIntoView({ block: "start" });
+}
 async function recAbrir(mes) {
   extFechar();
   tudoFechar();
+  expFechar();
+  anotFechar();
   recMes = /^\d{4}-\d{2}$/.test(mes || "") ? mes : hojeISO().slice(0, 7);
   const vez = ++recVez;
   const estavaFechada = recEls.pagina.classList.contains("hidden");
@@ -17420,6 +17489,17 @@ function recDesenhar(r) {
     b.append(cobEl("span", "rec-filtro-nome", `${rotulo} (${lista.length})`), cobEl("strong", "", dinheiro(cobSoma(lista, (x) => x.valorPago ?? x.valor))));
     filtro.append(b);
   }
+  // Entradas anotadas (29/11/2026, dono): atalho pequeno, em cor própria. Só conta no recebido o que ele marca
+  // "Contou"; o resto (ex.: saldo de conta antiga) fica só anotado, fora do recebido e do gráfico.
+  const anot = (cobDados && cobDados.anotadas) || [];
+  if (anot.length) {
+    const contou = anot.filter((x) => x.contou).length;
+    const atalho = cobBotao("", () => anotAbrir(true), "rec-anot");
+    atalho.title = "Entradas no Asaas sem cobrança: ver e escolher se contam no recebido";
+    atalho.append(cobEl("span", "rec-anot-nome", "Entradas anotadas"),
+      cobEl("span", "rec-anot-valor", `${anot.length} · ${dinheiro(cobSoma(anot))}${contou ? ` · ${contou} contou` : ""} ›`));
+    filtro.append(atalho);
+  }
   p.append(filtro);
   const vistos = recFiltro === "todos" ? itens : itens.filter((x) => recTipo(x) === recFiltro);
   if (!vistos.length) {
@@ -17492,6 +17572,8 @@ function extFechar() {
 async function extAbrir(periodo) {
   recFechar();
   tudoFechar();
+  expFechar();
+  anotFechar();
   extPeriodo = periodo || (extPeriodo.inicio ? extPeriodo : extPadrao());
   const vez = ++extVez;
   const estavaFechada = extEls.pagina.classList.contains("hidden");
@@ -17636,8 +17718,8 @@ function extDesenhar(r) {
 }
 
 // Trocar de tela pelo menu (ou pela barra de baixo) fecha a página dos recebidos e a do extrato.
-document.getElementById("sidebar").addEventListener("click", (ev) => { if (ev.target.closest(".sidebar-item")) { recFechar(); extFechar(); tudoFechar(); } });
-document.getElementById("barra-baixo").addEventListener("click", (ev) => { if (ev.target.closest(".barra-item")) { recFechar(); extFechar(); tudoFechar(); } });
+document.getElementById("sidebar").addEventListener("click", (ev) => { if (ev.target.closest(".sidebar-item")) { recFechar(); extFechar(); tudoFechar(); expFechar(); anotFechar(); } });
+document.getElementById("barra-baixo").addEventListener("click", (ev) => { if (ev.target.closest(".barra-item")) { recFechar(); extFechar(); tudoFechar(); expFechar(); anotFechar(); } });
 
 // --- 2. Precisa de você ---
 function cobFilaItens(d) {
@@ -17852,7 +17934,7 @@ function cobRotuloPeriodo(chave) {
 }
 // Entradas anotadas (25/11/2026): o que entrou no Asaas sem cobrança e o dono escreveu de onde veio. Só para ver;
 // o que fazer com elas ainda vai ser decidido. Mesmas linhas do extrato (data | quem + CNPJ + anotação | valor).
-let cobAnotadasAberta = false; // começa fechada toda vez (29/11/2026, dono)
+let cobAnotadasAberta = true; // desde 29/11/2026 é página própria (aberta pelo cartãozinho do Recebido no mês)
 function cobDesenharAnotadas(d) {
   const destino = cobEls.anotadas;
   const itens = d.anotadas || [];
@@ -17862,23 +17944,8 @@ function cobDesenharAnotadas(d) {
   if (!itens.length && !regras.length) return;
   // Tocar no título abre e fecha (28/11/2026, pedido do dono). Começa fechada; o aparelho lembra a escolha.
   const lado = cobEl("span", "cob-fila-lado");
-  const seta = cobEl("span", "cob-fila-seta" + (cobAnotadasAberta ? " aberta" : ""));
-  seta.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   if (itens.length) lado.append(cobEl("span", "cob-anotadas-resumo", `${itens.length} · ${dinheiro(itens.reduce((t, x) => t + Number(x.valor || 0), 0))}`));
-  lado.append(seta);
   cobCab(destino, "Entradas anotadas", "245, 166, 35", COB_IC.barras, lado);
-  const cab = destino.lastElementChild;
-  cab.classList.add("cob-cab-abre");
-  cab.tabIndex = 0;
-  cab.setAttribute("role", "button");
-  cab.setAttribute("aria-expanded", cobAnotadasAberta ? "true" : "false");
-  const alternar = () => {
-    cobAnotadasAberta = !cobAnotadasAberta;
-    cobDesenharAnotadas(cobDados);
-  };
-  cab.addEventListener("click", alternar);
-  cab.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); alternar(); } });
-  if (!cobAnotadasAberta) return;
   if (itens.length) destino.append(cobEl("p", "doc-hint", `${cobPlural(itens.length, "entrada", "entradas")} no Asaas sem cobrança (anotadas ou transferências suas). Toque em "contou / não contou" para trocar: o Recebido no mês muda junto.`));
   const tabela = cobEl("div", "rec-tabela");
   for (const x of itens) {
@@ -17929,25 +17996,10 @@ function cobDesenharExpirados(d) {
   const destino = cobEls.expirados;
   destino.innerHTML = "";
   const lista = (d.recebimentos || []).filter(cobExpirado).sort((a, b) => String(a.vencimento).localeCompare(String(b.vencimento)));
-  // Sempre à vista, mesmo sem nenhum (28/11/2026, dono).
-  destino.classList.remove("hidden");
+  // Desde 29/11/2026 (dono) é a página aberta pelo cartão vermelho: sem abre/fecha.
   const lado = cobEl("span", "cob-fila-lado");
-  const seta = cobEl("span", "cob-fila-seta" + (cobExpiradosAberto ? " aberta" : ""));
-  seta.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-  lado.append(cobEl("span", "cob-anotadas-resumo", lista.length ? `${lista.length} · ${dinheiro(cobSoma(lista))}` : "nenhum"), seta);
-  cobCab(destino, "Boletos expirados", "229, 72, 77", COB_IC.sino, lado);
-  const cab = destino.lastElementChild;
-  cab.classList.add("cob-cab-abre");
-  cab.tabIndex = 0;
-  cab.setAttribute("role", "button");
-  cab.setAttribute("aria-expanded", cobExpiradosAberto ? "true" : "false");
-  const alternar = () => {
-    cobExpiradosAberto = !cobExpiradosAberto;
-    cobDesenharExpirados(cobDados);
-  };
-  cab.addEventListener("click", alternar);
-  cab.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); alternar(); } });
-  if (!cobExpiradosAberto) return;
+  lado.append(cobEl("span", "cob-anotadas-resumo", lista.length ? `${lista.length} · ${dinheiro(cobSoma(lista))}` : "nenhum"));
+  cobCab(destino, "Boletos expirados", "255, 77, 79", COB_IC.sino, lado);
   if (!lista.length) { destino.append(cobEl("p", "doc-hint", "Boletos que passaram de 30 dias do vencimento sem pagamento.")); return; }
   destino.append(cobEl("p", "doc-hint", "Passaram de 30 dias do vencimento: o boleto não aceita mais pagamento e não entra no a receber. Combine com o cliente (PIX, boleto novo) ou cancele."));
   const caixa = cobEl("div", "cob-lista");
@@ -18732,7 +18784,7 @@ document.addEventListener("click", (ev) => {
   const alvo = ev.target.closest && ev.target.closest('[data-page="financeiro"]');
   // "Entradas anotadas" também volta fechada (29/11/2026, dono: antes o aparelho lembrava aberta).
   if (alvo && document.getElementById("page-financeiro").classList.contains("hidden")) {
-    cobExpiradosAberto = false; cobAnotadasAberta = false; cobFilaAberta = false;
+    cobExpiradosAberto = false; cobFilaAberta = false;
     Object.keys(cobListaAberta).forEach((k) => { cobListaAberta[k] = false; });
     cobPeriodoAbertos.clear();
     const manual = document.getElementById("cob-manual");

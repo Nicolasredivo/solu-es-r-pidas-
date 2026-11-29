@@ -1359,6 +1359,16 @@
           <!-- Extrato do Asaas (25/11/2026): abre ao tocar em "Saldo no Asaas"; CNPJ 1 + CNPJ 2 numa lista só. -->
           <section id="cob-extrato" class="cob-recebidos hidden" aria-label="Extrato do Asaas"></section>
           <!-- Tudo a receber (28/11/2026): página aberta pelo cartão "Tudo a receber". -->
+          <!-- Entradas anotadas (29/11/2026): página aberta pelo cartãozinho dentro do "Recebido no mês". -->
+          <section id="cob-anot" class="cob-recebidos hidden" aria-label="Entradas anotadas">
+            <div id="cob-anot-cab"></div>
+            <div id="cob-anotadas" class="painel-cartao painel-largo cob-anotadas"></div>
+          </section>
+          <!-- Boletos expirados (29/11/2026): página aberta pelo cartão vermelho. -->
+          <section id="cob-exp" class="cob-recebidos hidden" aria-label="Boletos expirados">
+            <div id="cob-exp-cab"></div>
+            <div id="cob-expirados" class="painel-cartao painel-largo cob-expirados"></div>
+          </section>
           <section id="cob-tudo" class="cob-recebidos hidden" aria-label="Tudo a receber">
             <div id="cob-tudo-cab"></div>
             <div id="cob-periodo" class="painel-cartao painel-largo"></div>
@@ -1368,10 +1378,6 @@
             <div id="cob-conteudo" class="hidden">
               <div id="cob-asaas" class="cob-asaas"></div>
               <div id="cob-fila" class="hidden"></div>
-              <!-- Boletos expirados (mais de 30 dias do vencimento): bloco próprio, a aprimorar (28/11/2026). -->
-              <div id="cob-expirados" class="painel-cartao cob-expirados hidden"></div>
-              <!-- Entradas anotadas no fim da lista, em cima do Lançar à mão (28/11/2026, dono). -->
-              <div id="cob-anotadas" class="painel-cartao cob-anotadas hidden"></div>
               <div id="cob-lista-bloco" class="painel-cartao"></div>
             </div>
           </section>
