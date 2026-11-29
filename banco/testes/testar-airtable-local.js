@@ -67,7 +67,8 @@ function confere(nome, cond, detalhe) {
     // O que importa é a fórmula achar as mesmas linhas que a lista inteira tem com essa chave, e existir a de verdade.
     const configTodas = await lista(FIN, 'Config_Financeiro');
     const configPrincipais = await lista(FIN, 'Config_Financeiro', f("{Chave} = 'principal'"));
-    confere("{Chave} = 'principal'", configPrincipais.length >= 1 && configPrincipais.length === configTodas.filter((r) => r.fields.Chave === 'principal').length);
+    // 29/11/2026: a linha "principal" saiu com o financeiro antigo (28/11, pedido do dono): a tabela pode estar vazia.
+    confere("{Chave} = 'principal'", configPrincipais.length ===configTodas.filter((r) => r.fields.Chave === 'principal').length);
     confere("{Situacao}='Em andamento'", Array.isArray(await lista(CAD, 'Visitas', f("{Situacao}='Em andamento'"))));
     confere('fórmula inválida = 422', (await api('GET', `/v0/${CAD}/Chamados?filterByFormula=` + encodeURIComponent("AND({Status}='x'"))).status === 422);
     confere('campo desconhecido = 422', (await api('GET', `/v0/${CAD}/Chamados?filterByFormula=` + encodeURIComponent("{Nao_Existe}='x'"))).status === 422);
