@@ -8203,12 +8203,31 @@ button.cob-link {
 .cob-fila-acoes button, .cob-acoes button { width: auto; padding: 7px 12px; font-size: 0.82rem; }
 
 /* Linha de uma cobrança: situação, cliente e CNPJ em cima; de onde veio embaixo; valor à direita. */
-.cob-central button.cob-linha, .cob-dialogo button.cob-linha {
+/* 29/11/2026: valia só dentro de .cob-central/.cob-dialogo; nas páginas (Tudo a receber, extrato) o botão herdava o azul chapado do `button` geral. Agora vale em qualquer lugar. */
+button.cob-linha {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
   padding: 10px 6px; border: none; border-top: 1px solid var(--borda-suave); border-radius: 0;
   background: transparent; color: var(--text); font-size: 0.9rem; font-weight: 400; text-align: left; box-shadow: none;
 }
-.cob-central button.cob-linha:hover { background: rgba(255, 255, 255, 0.03); filter: none; transform: none; }
+button.cob-linha:not(:disabled):hover { background: rgba(255, 255, 255, 0.03); filter: none; transform: none; }
+/* Dentro das caixas do Tudo a receber, cada conta é um cartão escuro (um tom acima da caixa), borda sutil e filete na cor do grupo. */
+.cob-t-caixa { --filete: #5b8def; }
+.cob-t-caixa.cob-l-vencido, .cob-t-caixa.cob-l-expirado { --filete: #e5484d; }
+.cob-t-caixa.cob-l-sem { --filete: #f5a623; }
+.cob-t-caixa.cob-l-recebido { --filete: #a78bfa; }
+.cob-t-caixa.cob-l-cancelado { --filete: #707790; }
+.cob-t-caixa button.cob-linha {
+  margin: 0 0 6px; padding: 10px 12px 10px 14px; border: 1px solid var(--borda-suave); border-radius: 10px;
+  background: rgba(255, 255, 255, 0.045); box-shadow: inset 3px 0 0 var(--filete);
+}
+.cob-t-caixa button.cob-linha:not(:disabled):hover { background: rgba(255, 255, 255, 0.08); border-color: var(--borda); }
+.cob-t-caixa button.cob-linha:active { transform: none; background: rgba(255, 255, 255, 0.1); }
+.cob-t-caixa button.cob-linha:focus-visible { outline: none; box-shadow: inset 3px 0 0 var(--filete), var(--anel); }
+.cob-t-caixa button.cob-linha .cob-linha-topo strong { font-size: 0.95rem; font-weight: 700; color: var(--text); }
+.cob-t-caixa button.cob-linha .cob-linha-valor > strong { font-size: 1rem; font-weight: 700; color: var(--text); }
+.cob-t-caixa button.cob-linha .cob-linha-sub { color: #aeb4c8; line-height: 1.35; }
+.cob-t-caixa button.cob-linha .cob-linha-email.ok { color: #6ee7b7; }
+.cob-t-caixa .cob-t-detalhe button.cob-linha:last-child, .cob-t-caixa .cob-t-corpo > button.cob-linha:last-child { margin-bottom: 0; }
 .cob-linha-txt { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
 .cob-linha-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .cob-linha-sub { font-size: 0.78rem; color: var(--muted); }
@@ -8286,7 +8305,7 @@ button.cob-tag-conta:hover { filter: brightness(1.2); }
 .cob-l-cancelado > .cob-t-linha .cob-t-nome > span:first-child { color: var(--muted); }
 .cob-t-filtros { margin: 4px 0 12px; }
 .cob-t-explica { margin: 0 0 6px; font-size: 0.8rem; line-height: 1.5; }
-.cob-t-detalhe { margin: 0 0 6px; padding-left: 10px; border-left: 2px solid rgba(91, 141, 239, 0.35); }
+.cob-t-detalhe { margin: 0 0 8px; padding: 2px 0 0; }
 .cob-t-detalhe[hidden] { display: none; }
 .cob-linha-email { display: block; margin-top: 3px; font-size: 0.76rem; color: var(--muted); }
 .cob-linha-email.ok { color: #6ee7b7; }
