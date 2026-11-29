@@ -423,6 +423,25 @@ begin
      where r."Status" = 'Recebido' and r."Data_Recebimento" >= ini and r."Data_Recebimento" < fim), '[]'::jsonb));
 end $$;
 
+-- Recebido por mês do ano (29/11/2026, dono): o gráfico do Início soma o mesmo que o cartão "Recebido no mês"
+-- (só o que conta; anotadas que ele não marcou ficam de fora). p: { ano: 'AAAA' } (sem ano = o ano de hoje).
+create or replace function cob_recebido_ano(p jsonb) returns jsonb language plpgsql stable as $$
+declare hoje date := cob_hoje(); ano int; ini date;
+begin
+  ano := case when coalesce(cob_txt(p, 'ano'), '') ~ '^[0-9]{4}$' then cob_txt(p, 'ano')::int else extract(year from hoje)::int end;
+  ini := make_date(ano, 1, 1);
+  return jsonb_build_object('ok', true, 'ano', ano, 'hoje', hoje,
+    'contas', coalesce((select jsonb_object_agg(conta, meses) from (
+        select conta, jsonb_agg(jsonb_build_object('mes', m, 'valor', coalesce(v, 0), 'qtd', coalesce(q, 0)) order by m) meses
+          from (select coalesce(nullif(r."Emissor", ''), nullif(r."Asaas_Conta", ''), 'CNPJ 1') conta,
+                       extract(month from r."Data_Recebimento")::int m,
+                       sum(coalesce(r."Valor_Pago", r."Valor", 0)) v, count(*) q
+                  from "Recebimentos" r
+                 where r."Status" = 'Recebido' and r."Data_Recebimento" >= ini and r."Data_Recebimento" < (ini + interval '1 year')::date
+                 group by 1, 2) x
+         group by conta) y), '{}'::jsonb));
+end $$;
+
 -- ========================= conferir antes de gerar =========================
 -- p: { clienteId, valor, material, parcelas, vencimentos: [AAAA-MM-DD...] }
 create or replace function cob_preparar(p jsonb) returns jsonb language plpgsql stable as $$
@@ -492,6 +511,7 @@ begin
   if acao = 'painel' then return jsonb_build_object('resposta', cob_painel(p)); end if;
   if acao = 'historico' then return jsonb_build_object('resposta', cob_historico(p)); end if;
   if acao = 'recebidos' then return jsonb_build_object('resposta', cob_recebidos(p)); end if;
+  if acao = 'recebido-ano' then return jsonb_build_object('resposta', cob_recebido_ano(p)); end if;
   if acao = 'preparar' then return jsonb_build_object('resposta', cob_preparar(p)); end if;
 
   if acao = 'criar' then

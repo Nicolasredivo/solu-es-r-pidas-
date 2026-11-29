@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.11.28r";
+const APP_VERSION = "2026.11.29a";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -15952,6 +15952,9 @@ const painelInicio = {
   fatAviso: "",
   fatCarregando: false,
   fatMes: -1, // mês escolhido no gráfico (-1 = o mês de hoje)
+  rec: null, // { ano, contas: { "CNPJ 1": [{ mes, valor, qtd }] } }: o que contou no Recebido no mês, ano todo (29/11/2026)
+  recCarregando: false,
+  recAviso: "",
   notas: null,
   notasAviso: "",
   despesas: null, // cópia própria enquanto o Financeiro não foi aberto (depois valem as listas dele)
@@ -16054,6 +16057,21 @@ async function painelCarregarFaturamento(atualizar) {
   painelDesenhar();
 }
 
+// Gráfico do Início (29/11/2026, dono): soma o mesmo que o cartão "Recebido no mês", mês a mês.
+async function painelCarregarRecebido() {
+  if (painelInicio.recCarregando) return;
+  painelInicio.recCarregando = true;
+  try {
+    const r = await pedirAoN8n("cobrancas", { acao: "recebido-ano", ano: String(new Date().getFullYear()) });
+    if (r && r.ok && r.contas) { painelInicio.rec = { ano: r.ano, contas: r.contas }; painelInicio.recAviso = ""; }
+    else painelInicio.recAviso = (r && r.mensagem) || "Não consegui somar o recebido agora.";
+  } catch (err) {
+    painelInicio.recAviso = "Sem conexão com o servidor para somar o recebido.";
+  }
+  painelInicio.recCarregando = false;
+  painelDesenhar();
+}
+
 function painelCarregar(forcar) {
   if (!painelInicio.dono) return;
   if (!forcar && Date.now() - painelInicio.carregadoEm < PAINEL_VALIDADE_MS) return;
@@ -16061,6 +16079,7 @@ function painelCarregar(forcar) {
   painelCarregarFinanceiro();
   painelCarregarNotas();
   painelCarregarFaturamento(false);
+  painelCarregarRecebido();
 }
 
 // Chamado pelo carregarChamados quando a lista chega ("ok") ou quando não deu ("erro").
@@ -16148,8 +16167,36 @@ function painelDados() {
     fat = { ano, mesAtual, emissores, totais, totalAno: totais.reduce((s, v) => s + v, 0), ambiente: painelInicio.fat.ambiente || "" };
   }
 
+  // Gráfico: o que contou no Recebido no mês, por CNPJ (29/11/2026). O medidor do MEI continua só com as notas.
+  let rec = null;
+  if (painelInicio.rec && painelInicio.rec.contas) {
+    const ano = Number(painelInicio.rec.ano);
+    const hoje = new Date();
+    const mesAtual = hoje.getFullYear() === ano ? hoje.getMonth() : 11;
+    const emissores = ["CNPJ 1", "CNPJ 2"].map((nome) => {
+      const porMes = Array(12).fill(0), notasPorMes = Array(12).fill(0);
+      for (const x of painelInicio.rec.contas[nome] || []) { porMes[x.mes - 1] = Number(x.valor || 0); notasPorMes[x.mes - 1] = Number(x.qtd || 0); }
+      return { nome, porMes, notasPorMes };
+    });
+    // Antes do A receber existir (começou em nov/2026) não há recebido: esses meses mostram as notas, em barra clara.
+    let primeiro = PAINEL_MESES.findIndex((_, m) => emissores.some((e) => e.porMes[m]));
+    if (primeiro < 0) primeiro = mesAtual;
+    const soNotas = Array(12).fill(false);
+    if (fat && fat.ano === ano) {
+      for (let m = 0; m < primeiro; m++) {
+        emissores.forEach((e) => {
+          const n = fat.emissores.find((x) => x.nome === e.nome);
+          if (n) { e.porMes[m] = Number(n.porMes[m] || 0); e.notasPorMes[m] = Number(n.notasPorMes[m] || 0); }
+        });
+        soNotas[m] = emissores.some((e) => e.porMes[m]);
+      }
+    }
+    const totais = PAINEL_MESES.map((_, m) => emissores.reduce((s, e) => s + e.porMes[m], 0));
+    rec = { ano, mesAtual, emissores, totais, soNotas, totalAno: totais.reduce((s, v) => s + v, 0) };
+  }
+
   const notas = painelInicio.notas ? painelInicio.notas.filter((n) => n.status === "Emitida" || n.status === "Cancelada") : null;
-  return { hojeStr, doDia, proximos, semData, emAndamento, contas, fat, notas };
+  return { hojeStr, doDia, proximos, semData, emAndamento, contas, fat, rec, notas };
 }
 
 // Só mexe na tela quando o conteúdo do cartão mudou: redesenhar igual reiniciaria as animações à toa.
@@ -16359,25 +16406,28 @@ function painelDesenharMei(d) {
 // ---- faturamento por mês ----
 
 function painelDesenharFat(d) {
-  const f = d.fat;
+  // Desde 29/11/2026 (dono): soma o que conta no "Recebido no mês" (notas, recibos, avulsos e o que ele marcou que conta).
+  const f = d.rec;
   let corpo;
-  if (!f) corpo = painelInicio.fatCarregando ? painelEsqueleto(4) : painelVazio("barras", "O gráfico aparece quando a soma do ano chegar (veja o cartão do MEI).");
+  if (!f) corpo = painelInicio.recCarregando || !painelInicio.recAviso ? painelEsqueleto(4) : painelVazio("barras", painelInicio.recAviso);
   else {
     const maior = Math.max(...f.totais, 1);
     const sel = painelInicio.fatMes >= 0 ? painelInicio.fatMes : f.mesAtual;
-    const colunas = f.totais.map((total, m) => `<button type="button" class="fat-col${m === f.mesAtual ? " fat-atual" : ""}${m === sel ? " fat-sel" : ""}${m > f.mesAtual ? " fat-futuro" : ""}" data-fat-mes="${m}" aria-label="${PAINEL_MESES_LONGOS[m]}: ${escapeHtml(dinheiro(total))}">
+    const colunas = f.totais.map((total, m) => `<button type="button" class="fat-col${f.soNotas[m] ? " fat-so-notas" : ""}${m === f.mesAtual ? " fat-atual" : ""}${m === sel ? " fat-sel" : ""}${m > f.mesAtual ? " fat-futuro" : ""}" data-fat-mes="${m}" aria-label="${PAINEL_MESES_LONGOS[m]}: ${escapeHtml(dinheiro(total))}">
           <span class="fat-area"><span class="fat-valor">${total ? escapeHtml(painelMilhar(total)) : ""}</span><span class="fat-pilha" style="height: ${total ? Math.max(3, (total / maior) * 86).toFixed(1) : 0}%">${
   f.emissores.map((e, i) => (e.porMes[m] ? `<i class="fat-b${i + 1}" style="flex-grow: ${e.porMes[m]}"></i>` : "")).join("")}</span></span>
           <span class="fat-mes">${PAINEL_MESES[m]}</span>
         </button>`).join("");
-    const partes = f.emissores.filter((e) => e.porMes[sel]).map((e) => `${e.nome} ${dinheiro(e.porMes[sel])} (${e.notasPorMes[sel]} nota${e.notasPorMes[sel] === 1 ? "" : "s"})`);
+    const palavra = f.soNotas[sel] ? ["nota", "notas"] : ["recebimento", "recebimentos"];
+    const partes = f.emissores.filter((e) => e.porMes[sel]).map((e) => `${e.nome} ${dinheiro(e.porMes[sel])} (${e.notasPorMes[sel]} ${palavra[e.notasPorMes[sel] === 1 ? 0 : 1]})`);
+    if (f.soNotas[sel]) partes.push("antes do A receber: só notas");
     const mesesContados = f.mesAtual + 1;
     corpo = `<div class="fat-barras">${colunas}</div>
-      <p class="fat-detalhe"><strong>${PAINEL_MESES_LONGOS[sel]}: ${escapeHtml(dinheiro(f.totais[sel]))}</strong>${partes.length ? ` · ${escapeHtml(partes.join(" · "))}` : sel > f.mesAtual ? " · ainda não chegou" : " · nenhuma nota"}</p>
-      <footer class="painel-rodape"><span class="fat-legenda">${f.emissores.map((e, i) => `<i class="fat-b${i + 1}"></i>${escapeHtml(e.nome)}`).join("")}</span>
+      <p class="fat-detalhe"><strong>${PAINEL_MESES_LONGOS[sel]}: ${escapeHtml(dinheiro(f.totais[sel]))}</strong>${partes.length ? ` · ${escapeHtml(partes.join(" · "))}` : sel > f.mesAtual ? " · ainda não chegou" : " · nada recebido"}</p>
+      <footer class="painel-rodape"><span class="fat-legenda">${f.emissores.map((e, i) => `<i class="fat-b${i + 1}"></i>${escapeHtml(e.nome)}`).join("")}${f.soNotas.some(Boolean) ? '<span class="fat-claro">barra clara = só notas (antes do A receber)</span>' : ""}</span>
         <span>Total de ${f.ano}: <strong>${escapeHtml(dinheiro(f.totalAno))}</strong> · média de ${escapeHtml(dinheiro(f.totalAno / mesesContados))} por mês</span></footer>`;
   }
-  painelPor("painel-fat", painelCab("barras", "Faturamento por mês", f ? '<span class="painel-etiqueta">notas emitidas</span>' : "") + corpo);
+  painelPor("painel-fat", painelCab("barras", "Faturamento por mês", f ? '<span class="painel-etiqueta">recebido no mês</span>' : "") + corpo);
 }
 
 // ---- contas a pagar ----
@@ -16480,7 +16530,7 @@ paginaInicio.addEventListener("click", (evento) => {
   }
   const pdf = alvo("[data-pdf]");
   if (pdf) return void abrirPdfEmNovaAba(pdf.dataset.pdf);
-  if (alvo("[data-fat-atualizar]")) return void painelCarregarFaturamento(true);
+  if (alvo("[data-fat-atualizar]")) { painelCarregarRecebido(); return void painelCarregarFaturamento(true); }
   const mes = alvo("[data-fat-mes]");
   if (mes) {
     painelInicio.fatMes = Number(mes.dataset.fatMes);
