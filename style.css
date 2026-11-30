@@ -6773,11 +6773,14 @@ kbd {
   border: 1px solid var(--borda);
   border-radius: 10px;
   background: rgba(10, 13, 26, 0.55);
-  transition: border-color var(--transicao);
+  transition: border-color var(--transicao), background var(--transicao), box-shadow var(--transicao);
 }
 
+/* Tocada: azul suave com halo, na família da lista azul-ardósia (escolha do dono, 30/11/2026). */
 .busca-menu .busca-topo:focus-within {
-  border-color: var(--accent);
+  border-color: rgba(91, 141, 239, 0.45);
+  background: #1c2140;
+  box-shadow: 0 0 0 3px rgba(91, 141, 239, 0.12);
 }
 
 .busca-menu .busca-topo > svg {
