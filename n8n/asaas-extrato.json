@@ -330,7 +330,7 @@
       "onError": "continueRegularOutput",
       "parameters": {
         "operation": "executeQuery",
-        "query": "with e as (select $1::jsonb as j)\nselect jsonb_build_object(\n  'pay', coalesce((select jsonb_object_agg(r.\"Asaas_Cobranca_Id\", r.\"Cliente_Nome\")\n      from \"Recebimentos\" r, e\n     where r.\"Asaas_Cobranca_Id\" in (select jsonb_array_elements_text(e.j -> 'pays'))\n       and coalesce(btrim(r.\"Cliente_Nome\"), '') <> ''), '{}'::jsonb),\n  'conc', coalesce((select jsonb_object_agg(c.\"Transacao_Id\", coalesce(nullif(btrim(rr.\"Cliente_Nome\"), ''), nullif(btrim(c.\"Pagador\"), '')))\n      from \"Conciliacao\" c left join \"Recebimentos\" rr on rr.id = c.\"Recebimento_Ref\", e\n     where c.\"Transacao_Id\" in (select jsonb_array_elements_text(e.j -> 'conc'))\n       and coalesce(nullif(btrim(rr.\"Cliente_Nome\"), ''), nullif(btrim(c.\"Pagador\"), '')) is not null), '{}'::jsonb),\n  -- Observação do dono em cada movimentação (28/11/2026).\n  'obs', coalesce((select jsonb_object_agg(o.id, o.\"Texto\") from \"Extrato_Observacoes\" o, e\n     where o.id in (select jsonb_array_elements_text(e.j -> 'obs'))), '{}'::jsonb),\n  -- Anexos (foto/PDF) das saídas que o dono explicou no \"Precisa de você\" (29/11/2026).\n  'anexos', coalesce((select jsonb_object_agg(s.\"Conta\" || ':' || s.\"Transacao_Id\", s.\"Anexos\") from \"Extrato_Saidas\" s, e\n     where s.\"Anexos\" <> '[]'::jsonb and (s.\"Conta\" || ':' || s.\"Transacao_Id\") in (select jsonb_array_elements_text(e.j -> 'obs'))), '{}'::jsonb)\n) as r",
+        "query": "with e as (select $1::jsonb as j)\nselect jsonb_build_object(\n  'pay', coalesce((select jsonb_object_agg(r.\"Asaas_Cobranca_Id\", r.\"Cliente_Nome\")\n      from \"Recebimentos\" r, e\n     where r.\"Asaas_Cobranca_Id\" in (select jsonb_array_elements_text(e.j -> 'pays'))\n       and coalesce(btrim(r.\"Cliente_Nome\"), '') <> ''), '{}'::jsonb),\n  'conc', coalesce((select jsonb_object_agg(c.\"Transacao_Id\", coalesce(nullif(btrim(rr.\"Cliente_Nome\"), ''), nullif(btrim(c.\"Pagador\"), '')))\n      from \"Conciliacao\" c left join \"Recebimentos\" rr on rr.id = c.\"Recebimento_Ref\", e\n     where c.\"Transacao_Id\" in (select jsonb_array_elements_text(e.j -> 'conc'))\n       and coalesce(nullif(btrim(rr.\"Cliente_Nome\"), ''), nullif(btrim(c.\"Pagador\"), '')) is not null), '{}'::jsonb),\n  -- Observação do dono em cada movimentação (28/11/2026).\n  'obs', coalesce((select jsonb_object_agg(o.id, o.\"Texto\") from \"Extrato_Observacoes\" o, e\n     where o.id in (select jsonb_array_elements_text(e.j -> 'obs'))), '{}'::jsonb),\n  -- Anexos (foto/PDF) das saídas que o dono explicou no \"Precisa de você\" (29/11/2026).\n  'anexos', coalesce((select jsonb_object_agg(s.\"Conta\" || ':' || s.\"Transacao_Id\", s.\"Anexos\") from \"Extrato_Saidas\" s, e\n     where s.\"Anexos\" <> '[]'::jsonb and (s.\"Conta\" || ':' || s.\"Transacao_Id\") in (select jsonb_array_elements_text(e.j -> 'obs'))), '{}'::jsonb),\n  -- Dia em que o cliente pagou (30/11/2026): a sincronização grava o clientPaymentDate no Data_Recebimento.\n  'pagos', coalesce((select jsonb_object_agg(r.\"Asaas_Cobranca_Id\", to_char(r.\"Data_Recebimento\", 'YYYY-MM-DD'))\n      from \"Recebimentos\" r, e\n     where r.\"Asaas_Cobranca_Id\" in (select jsonb_array_elements_text(e.j -> 'pays'))\n       and r.\"Status\" = 'Recebido' and r.\"Data_Recebimento\" is not null), '{}'::jsonb)\n) as r",
         "options": {
           "queryReplacement": "={{ [ $json.busca ] }}"
         }
@@ -348,11 +348,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1980,
-        300
+        2640,
+        420
       ],
       "parameters": {
-        "jsCode": "// Nome do cliente: da cobrança do sistema (Recebimentos) ou da entrada já conhecida (Conciliacao). Sem chamar o Asaas de novo.\nconst base = $('Junta as contas').first().json;\nconst n = ($input.first().json || {}).r || {};\nconst pay = n.pay || {}, conc = n.conc || {}, obs = n.obs || {}, anx = n.anexos || {};\n// Anexo guardado no PC: endereço relativo (o app completa com o do túnel). Só o formato que o Airtable local gera.\nconst anexosDe = (k) => (Array.isArray(anx[k]) ? anx[k] : []).filter((a) => a && /^att[0-9a-f]{32}$/.test(String(a.id || '')))\n  .map((a) => ({ nome: String(a.filename || 'anexo').slice(0, 150), url: '/webhook/anexo?id=' + a.id, tipo: String(a.type || ''), tamanho: Number(a.size) || 0 }));\nif (base.erros.length === 2) return [{ json: { resposta: { ok: false, mensagem: 'Não consegui ler o extrato do Asaas agora. Tente de novo daqui a pouco.' } } }];\nconst itens = base.itens\n  .map((x) => ({ ...x, cliente: (x.paymentId && (pay[x.paymentId] || conc['pay:' + x.paymentId])) || conc['ft:' + x.id] || '' }))\n  .sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : a.conta === b.conta ? b.ordem - a.ordem : a.conta < b.conta ? -1 : 1));\nlet entrou = 0, saiu = 0;\nfor (const x of itens) { if (x.centavos > 0) entrou += x.centavos; else saiu -= x.centavos; }\nreturn [{ json: { resposta: {\n  ok: true, inicio: base.inicio, fim: base.fim, erros: base.erros, incompleto: base.incompleto,\n  totais: { entrou: entrou / 100, saiu: saiu / 100, saldo: (entrou - saiu) / 100, quantidade: itens.length },\n  itens: itens.map((x) => ({ id: x.id, conta: x.conta, data: x.data, descricao: x.descricao, cliente: x.cliente, tipo: x.tipo, valor: x.centavos / 100, obs: obs[x.conta + ':' + x.id] || '', anexos: anexosDe(x.conta + ':' + x.id) })),\n} } }];"
+        "jsCode": "// Nome do cliente: da cobrança do sistema (Recebimentos) ou da entrada já conhecida (Conciliacao). Sem chamar o Asaas de novo.\nconst base = $('Junta as contas').first().json;\nconst n = ($('Nomes no banco').first().json || {}).r || {};\nconst pay = n.pay || {}, conc = n.conc || {}, obs = n.obs || {}, anx = n.anexos || {};\n// Anexo guardado no PC: endereço relativo (o app completa com o do túnel). Só o formato que o Airtable local gera.\nconst anexosDe = (k) => (Array.isArray(anx[k]) ? anx[k] : []).filter((a) => a && /^att[0-9a-f]{32}$/.test(String(a.id || '')))\n  .map((a) => ({ nome: String(a.filename || 'anexo').slice(0, 150), url: '/webhook/anexo?id=' + a.id, tipo: String(a.type || ''), tamanho: Number(a.size) || 0 }));\n// Dia em que o cliente pagou (30/11/2026): do banco; o que faltar, da lista de cobranças pagas no Asaas.\nconst ISO = /^\\d{4}-\\d{2}-\\d{2}$/;\nconst pagos = {};\nfor (const [k, v] of Object.entries(n.pagos || {})) if (ISO.test(String(v || ''))) pagos[k] = v;\nfor (const i of $input.all()) {\n  const x = i.json || {};\n  if (!x.ref || x.ref.tipo !== 'pagos' || !x.resposta || !Array.isArray(x.resposta.data)) continue;\n  for (const p of x.resposta.data) {\n    if (!p || !p.id || pagos[p.id]) continue;\n    const d = String(p.clientPaymentDate || p.paymentDate || '').slice(0, 10);\n    if (ISO.test(d)) pagos[p.id] = d;\n  }\n}\nif (base.erros.length === 2) return [{ json: { resposta: { ok: false, mensagem: 'Não consegui ler o extrato do Asaas agora. Tente de novo daqui a pouco.' } } }];\nconst itens = base.itens\n  .map((x) => ({ ...x, cliente: (x.paymentId && (pay[x.paymentId] || conc['pay:' + x.paymentId])) || conc['ft:' + x.id] || '' }))\n  .sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : a.conta === b.conta ? b.ordem - a.ordem : a.conta < b.conta ? -1 : 1));\nlet entrou = 0, saiu = 0;\nfor (const x of itens) { if (x.centavos > 0) entrou += x.centavos; else saiu -= x.centavos; }\nreturn [{ json: { resposta: {\n  ok: true, inicio: base.inicio, fim: base.fim, erros: base.erros, incompleto: base.incompleto,\n  totais: { entrou: entrou / 100, saiu: saiu / 100, saldo: (entrou - saiu) / 100, quantidade: itens.length },\n  itens: itens.map((x) => ({ id: x.id, conta: x.conta, data: x.data, descricao: x.descricao, cliente: x.cliente, tipo: x.tipo, valor: x.centavos / 100, obs: obs[x.conta + ':' + x.id] || '', pagoEm: (x.paymentId && x.centavos > 0 && pagos[x.paymentId]) || '', anexos: anexosDe(x.conta + ':' + x.id) })),\n} } }];"
       }
     },
     {
@@ -361,13 +361,74 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        2200,
-        300
+        2860,
+        420
       ],
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify($json.resposta) }}",
         "options": {}
+      }
+    },
+    {
+      "id": "5517d413-6c58-4dc3-9f9e-48d1b8c9b4ba",
+      "name": "Pede datas ao Asaas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Dia em que o cliente pagou (30/11/2026). Primeiro o banco (Recebimentos.Data_Recebimento, gravado com o\n// clientPaymentDate); o que faltar vem da lista de cobranças pagas de cada conta no Asaas (só GET, uma chamada por\n// conta e por 100 cobranças, nunca uma por linha). Sem nada faltando, não chama o Asaas.\nconst base = $('Junta as contas').first().json;\nconst pagos = ((($input.first().json || {}).r) || {}).pagos || {};\nconst ISO = /^\\d{4}-\\d{2}-\\d{2}$/;\nconst soma = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);\nconst falta = {};\nfor (const x of base.itens || []) {\n  if (!x.paymentId || x.centavos <= 0 || ISO.test(String(pagos[x.paymentId] || ''))) continue;\n  const f = falta[x.conta] || (falta[x.conta] = { ids: new Set(), de: x.data, ate: x.data });\n  f.ids.add(x.paymentId);\n  if (x.data < f.de) f.de = x.data;\n  if (x.data > f.ate) f.ate = x.data;\n}\nconst chamadas = [];\nfor (const [conta, f] of Object.entries(falta)) {\n  // A linha do extrato é o dia em que o dinheiro entrou: PIX no mesmo dia, boleto ~1 dia útil, cartão até ~30 dias.\n  const de = soma(f.de, -35), ate = soma(f.ate, 3), paginas = Math.min(10, Math.ceil((f.ids.size * 2 + 20) / 100));\n  for (let p = 0; p < paginas; p++) {\n    chamadas.push({ json: { conta, metodo: 'GET', ref: { tipo: 'pagos', conta },\n      url: 'https://api.asaas.com/v3/payments?limit=100&offset=' + p * 100 + '&paymentDate%5Bge%5D=' + de + '&paymentDate%5Ble%5D=' + ate } });\n  }\n}\nreturn chamadas.length ? chamadas : [{ json: { pular: true, ref: { tipo: 'nada' } } }];"
+      }
+    },
+    {
+      "id": "1a8f58f4-89ef-4ed1-8b89-b864a5e7f84f",
+      "name": "Uma por vez",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2200,
+        300
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "22405039-dc59-45e9-a51f-e898d251a844",
+      "name": "Asaas pagos",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2420,
+        180
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "IFZw1TAX7fpYHiU6",
+          "mode": "id"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "babe059f-5bea-47bc-a5d6-7bb1f69c7004",
+      "name": "Guarda resposta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        180
+      ],
+      "parameters": {
+        "jsCode": "// Junta a resposta do Asaas com a referência da chamada.\nreturn [{ json: { ref: $('Uma por vez').first().json.ref, resposta: $input.first().json } }];"
       }
     }
   ],
@@ -478,7 +539,7 @@
       "main": [
         [
           {
-            "node": "Monta resposta",
+            "node": "Pede datas ao Asaas",
             "type": "main",
             "index": 0
           }
@@ -490,6 +551,57 @@
         [
           {
             "node": "Responde extrato",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pede datas ao Asaas": {
+      "main": [
+        [
+          {
+            "node": "Uma por vez",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uma por vez": {
+      "main": [
+        [
+          {
+            "node": "Monta resposta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Asaas pagos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Asaas pagos": {
+      "main": [
+        [
+          {
+            "node": "Guarda resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guarda resposta": {
+      "main": [
+        [
+          {
+            "node": "Uma por vez",
             "type": "main",
             "index": 0
           }

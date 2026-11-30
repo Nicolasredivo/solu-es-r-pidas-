@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.11.29i";
+const APP_VERSION = "2026.11.30a";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -15413,7 +15413,7 @@ function navFoto() {
     ext: pagina.id === "page-financeiro" && !extEls.pagina.classList.contains("hidden"),
     tudo: pagina.id === "page-financeiro" && !tudoEls.pagina.classList.contains("hidden"),
     exp: pagina.id === "page-financeiro" && !expEls.pagina.classList.contains("hidden"),
-    anot: pagina.id === "page-financeiro" && !anotEls.pagina.classList.contains("hidden"),
+    anot: pagina.id === "page-financeiro" && !anotEls.pagina.classList.contains("hidden") ? (anotEls.volta ? { de: anotEls.volta } : true) : false,
   };
 }
 
@@ -15491,7 +15491,7 @@ async function navIrPara(alvo) {
     if (alvo.exp && !expAberto) expAbrir();
     else if (!alvo.exp && expAberto) expFechar();
     const anotAberto = !anotEls.pagina.classList.contains("hidden");
-    if (alvo.anot && !anotAberto) anotAbrir();
+    if (alvo.anot && !anotAberto) anotAbrir(!!alvo.anot.de, alvo.anot.de);
     else if (!alvo.anot && anotAberto) anotFechar();
   }
   window.scrollTo({ top: 0 });
@@ -16564,7 +16564,10 @@ paginaInicio.addEventListener("click", (evento) => {
     // "Tudo" limpa; os outros ligam/desligam cada um; os três ligados (ou nenhum) = Tudo (29/11/2026).
     const k = tipoFat.dataset.fatTipo;
     let t = k === "todos" ? [] : painelInicio.fatTipos.includes(k) ? painelInicio.fatTipos.filter((x) => x !== k) : [...painelInicio.fatTipos, k];
-    if (t.length >= 3) t = [];
+    // Os três juntos só viram "Tudo" quando o ano não tem "outros" (transferência que contou, lançado à mão); senão o
+    // "Tudo" somaria mais do que os três marcados (30/11/2026).
+    const temOutros = JSON.stringify((painelInicio.rec && painelInicio.rec.contas) || []).includes('"outros":');
+    if (t.length >= 3 && !temOutros) t = [];
     painelInicio.fatTipos = t;
     return void painelDesenhar();
   }
@@ -17043,6 +17046,7 @@ const cobEls = {
   conteudo: document.getElementById("cob-conteudo"),
   asaas: document.getElementById("cob-asaas"),
   fila: document.getElementById("cob-fila"),
+  pagos: document.getElementById("cob-pagos"),
   periodo: document.getElementById("cob-periodo"),
   lista: document.getElementById("cob-lista-bloco"),
   anotadas: document.getElementById("cob-anotadas"),
@@ -17164,6 +17168,7 @@ function cobDesenhar() {
   // O resumo antigo do A receber repetia os mesmos números: a central assume.
   document.getElementById("resumo-receber").classList.add("cob-escondido");
   cobDesenharAsaas(d);
+  cobDesenharPagos(d);
   cobDesenharFila(d);
   cobDesenharPeriodo(d);
   cobDesenharExpirados(d);
@@ -17353,8 +17358,10 @@ function anotFechar() {
   anotEls.receber.classList.remove("vendo-anot");
   anotEls.pagina.classList.add("hidden");
 }
-function anotAbrir(deRecebidos) {
-  const mesVolta = recMes;
+function anotAbrir(deRecebidos, mes) {
+  const mesVolta = mes || recMes;
+  // Lembrado para o Voltar/Avançar do aparelho (30/11/2026): reabrir com o mesmo "voltar para Recebidos".
+  anotEls.volta = deRecebidos ? mesVolta || hojeISO().slice(0, 7) : "";
   recFechar();
   extFechar();
   tudoFechar();
@@ -17492,12 +17499,16 @@ function recDesenhar(r) {
   // Entradas anotadas (29/11/2026, dono): atalho pequeno, em cor própria. Só conta no recebido o que ele marca
   // "Contou"; o resto (ex.: saldo de conta antiga) fica só anotado, fora do recebido e do gráfico.
   const anot = (cobDados && cobDados.anotadas) || [];
-  if (anot.length) {
+  // (30/11/2026) Também aparece quando só há regras "Sempre tratar assim": é o único caminho até o "Parar" delas.
+  const regrasAnot = (cobDados && cobDados.regras) || [];
+  if (anot.length || regrasAnot.length) {
     const contou = anot.filter((x) => x.contou).length;
     const atalho = cobBotao("", () => anotAbrir(true), "rec-anot");
     atalho.title = "Entradas no Asaas sem cobrança: ver e escolher se contam no recebido";
     atalho.append(cobEl("span", "rec-anot-nome", "Entradas anotadas"),
-      cobEl("span", "rec-anot-valor", `${anot.length} · ${dinheiro(cobSoma(anot))}${contou ? ` · ${contou} contou` : ""} ›`));
+      cobEl("span", "rec-anot-valor", anot.length
+        ? `${anot.length} · ${dinheiro(cobSoma(anot))}${contou ? ` · ${contou} contou` : ""} ›`
+        : `${regrasAnot.length} ${regrasAnot.length === 1 ? "regra" : "regras"} ›`));
     filtro.append(atalho);
   }
   p.append(filtro);
@@ -17718,6 +17729,13 @@ function extDesenhar(r) {
     const nome = cobEl("span", "rec-cliente-nome");
     nome.append(cobEl("strong", "", x.cliente || x.descricao || "Movimentação"), cobEl("span", "cob-tag", x.conta));
     meio.append(nome);
+    // Dia em que o cliente pagou (30/11/2026, pedido do dono): o boleto entra no Asaas ~1 dia útil depois do pagamento.
+    // Só aparece quando é outro dia que não o da entrada (PIX cai no mesmo dia: nada muda).
+    if (x.pagoEm && x.pagoEm !== x.data) {
+      const pago = cobEl("small", "ext-pago", `Pago em ${cobDiaCurto(x.pagoEm)}`);
+      pago.title = `O cliente pagou em ${dataBonita(x.pagoEm)}; o dinheiro entrou no Asaas em ${dataBonita(x.data)}.`;
+      meio.append(pago);
+    }
     if (x.cliente && x.descricao) meio.append(cobEl("small", "", x.descricao));
     const valor = cobEl("span", "ext-valor " + (x.valor < 0 ? "ext-debito" : "ext-credito"), (x.valor < 0 ? "− " : "+ ") + dinheiro(Math.abs(x.valor)));
     linha.classList.add("ext-com-obs");
@@ -17750,8 +17768,17 @@ function saidaTamanho(bytes) {
 }
 // Foto grande da câmera (3 a 8 MB) fica com no máximo 1600 px e em JPEG antes de subir: chega rápido pelo celular e
 // continua legível. Se o aparelho não conseguir (formato que o navegador não abre), vai o arquivo original.
-async function saidaComprimirFoto(arquivo) {
-  if (!/^image\/(jpeg|png|webp)$/i.test(arquivo.type) || arquivo.size <= 1.5 * 1024 * 1024 || typeof createImageBitmap !== "function") return arquivo;
+// Fotos que o servidor aceita (o mesmo filtro do fluxo "App - Cobrancas"). 30/11/2026: outro formato (GIF, BMP, AVIF...)
+// vira JPEG aqui; se não der para converter, devolve null e a foto fica de fora antes de enviar.
+const SAIDA_FOTO_OK = /^image\/(jpeg|png|webp|heic|heif)$/;
+async function saidaComprimirFoto(original) {
+  let tipo = (original.type || "").toLowerCase();
+  if (tipo === "image/jpg" || (!tipo && /\.jpe?g$/i.test(original.name || ""))) tipo = "image/jpeg";
+  const aceito = SAIDA_FOTO_OK.test(tipo);
+  const arquivo = aceito && tipo !== original.type ? new File([original], original.name || "foto.jpg", { type: tipo }) : original;
+  const grande = /^image\/(jpeg|png|webp)$/.test(tipo) && arquivo.size > 1.5 * 1024 * 1024;
+  if (aceito && !grande) return arquivo;
+  if (typeof createImageBitmap !== "function") return aceito ? arquivo : null;
   try {
     const img = await createImageBitmap(arquivo, { imageOrientation: "from-image" });
     const escala = Math.min(1, 1600 / Math.max(img.width, img.height));
@@ -17761,10 +17788,11 @@ async function saidaComprimirFoto(arquivo) {
     tela.getContext("2d").drawImage(img, 0, 0, tela.width, tela.height);
     if (img.close) img.close();
     const blob = await new Promise((ok) => tela.toBlob(ok, "image/jpeg", 0.82));
-    if (!blob || blob.size >= arquivo.size) return arquivo;
+    if (!blob) return aceito ? arquivo : null;
+    if (aceito && blob.size >= arquivo.size) return arquivo;
     return new File([blob], (arquivo.name || "foto").replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
   } catch (err) {
-    return arquivo;
+    return aceito ? arquivo : null;
   }
 }
 async function saidaAdicionarArquivos(s, input, avisar) {
@@ -17772,8 +17800,10 @@ async function saidaAdicionarArquivos(s, input, avisar) {
   for (const original of Array.from(input.files || [])) {
     if (r.anexos.length >= SAIDA_MAX_ANEXOS) { avisar(`No máximo ${SAIDA_MAX_ANEXOS} anexos por saída.`); break; }
     const ehPdf = original.type === "application/pdf" || /\.pdf$/i.test(original.name);
-    if (!ehPdf && !/^image\//i.test(original.type)) { avisar(`"${original.name}" não é foto nem PDF.`); continue; }
+    const ehFoto = /^image\//i.test(original.type) || (!original.type && /\.(jpe?g|png|webp|heic|heif)$/i.test(original.name || ""));
+    if (!ehPdf && !ehFoto) { avisar(`"${original.name}" não é foto nem PDF.`); continue; }
     const arquivo = ehPdf ? original : await saidaComprimirFoto(original);
+    if (!arquivo) { avisar(`"${original.name}": formato de foto não aceito. Use JPG, PNG, WEBP ou HEIC.`); continue; }
     if (arquivo.size > SAIDA_MAX_ARQUIVO) { avisar(`"${original.name}" passa de 5 MB e não foi adicionado.`); continue; }
     if (r.anexos.reduce((t, a) => t + a.tamanho, 0) + arquivo.size > SAIDA_MAX_TOTAL) { avisar("Os anexos juntos passariam de 9 MB: este ficou de fora."); continue; }
     try {
@@ -17954,10 +17984,15 @@ function cobFilaItens(d) {
 }
 
 // Sininho do menu Financeiro (dono, 24/11/2026): aparece quando o "Precisa de você" tem algo e some quando zera.
-function cobSinoDoMenu(n) {
+// Desde 29/11/2026 conta também os boletos pagos que o dono ainda não marcou como vistos.
+function cobSinoDoMenu(n, pagos = 0) {
+  const total = n + pagos;
+  const partes = [];
+  if (n) partes.push(`${n === 1 ? "1 coisa precisa" : n + " coisas precisam"} de você`);
+  if (pagos) partes.push(pagos === 1 ? "1 boleto pago para ver" : `${pagos} boletos pagos para ver`);
   document.querySelectorAll("[data-sino-financeiro]").forEach((el) => {
-    el.classList.toggle("hidden", !n);
-    el.title = n ? `${n === 1 ? "1 coisa precisa" : n + " coisas precisam"} de você no Financeiro` : "";
+    el.classList.toggle("hidden", !total);
+    el.title = total ? `${partes.join(" e ")} no Financeiro` : "";
   });
 }
 // O dono vê o sininho sem abrir o Financeiro: lê as cobranças ao entrar e de 5 em 5 minutos (só a leitura do banco;
@@ -17982,7 +18017,7 @@ function cobDesenharFila(d) {
   const fila = cobFilaItens(d);
   // Saída que já sumiu da fila (respondida em outro aparelho ou direto no extrato): o rascunho dela sai também.
   for (const id of [...saidaRascunhos.keys()]) if (!(d.saidas || []).some((s) => s.id === id)) saidaEsquecer(id);
-  cobSinoDoMenu(fila.length);
+  cobSinoDoMenu(fila.length, (d.pagosNaoVistos || []).length);
   destino.classList.toggle("hidden", !fila.length);
   if (!fila.length) return;
   destino.className = "painel-cartao cob-fila";
@@ -18018,6 +18053,92 @@ function cobDesenharFila(d) {
   if (fila.length > 6) destino.append(cobBotao(cobFilaTudo ? "Mostrar menos" : `Mostrar todos (${fila.length})`, () => { cobFilaTudo = !cobFilaTudo; cobDesenharFila(cobDados); }, "cob-link"));
   const campo = voltarPara && document.getElementById(voltarPara.id);
   if (campo) { campo.focus(); try { campo.setSelectionRange(voltarPara.ini, voltarPara.fim); } catch (err) { /* campo sem seleção */ } }
+}
+
+// --- Boletos pagos (29/11/2026, pedido do dono) ---
+// Bloco verde próprio, logo abaixo dos cartões e separado do "Precisa de você": cada boleto do Asaas que o cliente
+// pagou (no boleto ou no PIX do próprio boleto; ou entrada no Asaas ligada a ele), do pagamento mais recente para o
+// mais antigo, até o dono tocar "Visto ✓". Baixa feita à mão, PIX avulso e transferência não entram (o banco decide:
+// cob_pagos_nao_vistos). Sem nenhum, o bloco some.
+const COB_IC_PAGO = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16 9.6"/></svg>';
+function cobPagoPrazo(x) {
+  if (x.atrasoDias == null) return null;
+  if (!x.atrasoDias) return { texto: "pago no prazo", classe: "ok" };
+  return { texto: `pago com ${cobPlural(x.atrasoDias, "dia", "dias")} de atraso`, classe: "atraso" };
+}
+function cobLinhaPago(x) {
+  const linha = cobEl("div", "cob-pago-item");
+  linha.tabIndex = 0;
+  linha.setAttribute("role", "button");
+  linha.title = "Ver os detalhes e o histórico";
+  // Data do pagamento, como na página Recebidos.
+  const data = cobEl("span", "rec-data cob-pago-data");
+  if (x.dataRecebimento) data.append(cobEl("strong", "", dataBonita(x.dataRecebimento).slice(0, 5)), cobEl("small", "", COB_SEMANA[cobData(x.dataRecebimento).getDay()]));
+  // Quem pagou e do quê.
+  const meio = cobEl("span", "cob-pago-meio");
+  const nome = cobEl("span", "rec-cliente-nome");
+  nome.append(cobEl("strong", "", x.cliente || "Cliente"));
+  if (x.emissor) nome.append(cobEl("span", "cob-tag", x.emissor));
+  if (x.parcelas > 1) nome.append(cobEl("span", "cob-pago-parcela", `${x.parcela} de ${x.parcelas}`));
+  meio.append(nome);
+  const partes = [cobOrigemTexto(x)];
+  const servico = cobDescricaoCurta(x);
+  if (servico) partes.push(servico);
+  meio.append(cobEl("small", "cob-pago-servico", partes.join(" · ")));
+  // Vencimento e se foi no prazo (com multa e juros recebidos, quando houver).
+  const prazo = cobEl("span", "cob-pago-prazo");
+  if (x.vencimento) prazo.append(cobEl("span", "cob-pago-venc", `${x.vencimento < hojeISO() ? "Venceu" : "Vence"} em ${dataBonita(x.vencimento).slice(0, 5)}`));
+  const p = cobPagoPrazo(x);
+  if (p) prazo.append(cobEl("span", "cob-pago-selo " + p.classe, p.texto));
+  if (Number(x.multaJuros) > 0) prazo.append(cobEl("span", "cob-pago-multa", `+ ${dinheiro(x.multaJuros)} de multa e juros`));
+  if (prazo.childElementCount) meio.append(prazo);
+  // Como pagou e quando a baixa entrou no sistema.
+  const como = cobEl("small", "cob-pago-como", recComoPagou(x));
+  const marcou = recQuandoMarcou(x);
+  if (marcou) como.append(" · " + marcou);
+  meio.append(como);
+  // Valor pago, o que ficou depois da taxa e o "Visto ✓".
+  const lado = cobEl("span", "cob-pago-lado");
+  const valor = cobEl("span", "rec-valor cob-pago-valor");
+  valor.append(cobEl("strong", "", dinheiro(x.valorPago ?? x.valor)));
+  const liq = x.valorLiquido ?? x.valorPago ?? x.valor;
+  if (Number(liq) !== Number(x.valorPago ?? x.valor)) valor.append(cobEl("small", "", `ficou ${dinheiro(liq)}`));
+  const visto = cobBotao("Visto ✓", (b) => cobMarcarPago({ id: x.id }, b), "cob-pago-visto");
+  visto.setAttribute("aria-label", `Marcar como visto o pagamento de ${x.cliente || "cliente"}`);
+  lado.append(valor, visto);
+  linha.append(data, meio, lado);
+  linha.addEventListener("click", () => cobAbrir(x));
+  linha.addEventListener("keydown", (ev) => { if (ev.target === linha && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); cobAbrir(x); } });
+  return linha;
+}
+function cobDesenharPagos(d) {
+  const destino = cobEls.pagos;
+  if (!destino) return;
+  destino.innerHTML = "";
+  const lista = d.pagosNaoVistos || [];
+  destino.className = "painel-cartao cob-pagos" + (lista.length ? "" : " hidden");
+  if (!lista.length) return;
+  const lado = cobEl("span", "cob-fila-lado");
+  lado.append(cobEl("span", "cob-contagem cob-pagos-contagem", String(lista.length)));
+  cobCab(destino, "Boletos pagos", "62, 207, 142", COB_IC_PAGO, lado);
+  const topo = cobEl("div", "cob-pagos-topo");
+  topo.append(cobEl("span", "cob-pagos-total", `${cobPlural(lista.length, "boleto pago", "boletos pagos")} · ${dinheiro(cobSoma(lista, (x) => x.valorPago ?? x.valor))}`));
+  // Com um só, o "Visto ✓" da linha já resolve.
+  if (lista.length > 1) topo.append(cobBotao("Marcar todos como vistos", (b) => cobMarcarPago({ todos: "sim" }, b), "cob-pagos-todos"));
+  destino.append(topo);
+  const caixa = cobEl("div", "cob-pagos-lista");
+  for (const x of lista) caixa.append(cobLinhaPago(x));
+  destino.append(caixa);
+}
+// Some na hora da tela (e do sininho); se o servidor não aceitar, a lista volta como estava no banco.
+async function cobMarcarPago(dados, botao) {
+  if (cobDados) {
+    cobDados.pagosNaoVistos = dados.todos ? [] : (cobDados.pagosNaoVistos || []).filter((x) => x.id !== dados.id);
+    cobDesenharPagos(cobDados);
+    cobSinoDoMenu(cobFilaItens(cobDados).length, cobDados.pagosNaoVistos.length);
+  }
+  const r = await cobPedir({ acao: "marcar-visto-pago", ...dados }, botao, null);
+  if (!r) cobCarregar({ sincronizar: false }).catch(() => {});
 }
 
 // --- Se foi por e-mail (25/11/2026): o último envio pelo sistema, automático ou manual ---
@@ -19126,8 +19247,9 @@ document.querySelectorAll("[data-aprimorar-lista]").forEach((botao) => {
 // Voltar ao app depois de 1 minuto fora (ex.: mexeu pelo celular) faz o mesmo, para pegar o que mudou em outro aparelho.
 // "gerar-recorrentes" grava, mas roda sozinho toda vez que o Financeiro carrega: contar ele faria as telas recarregarem sem parar.
 const AUTO_LEITURA_CAMINHO = /^(listar-|detalhe-|consultar-|aprimorar-|asaas-extrato|gerar-recorrentes)/;
+// (30/11/2026: "recebido-ano", do gráfico do Início, é só leitura; antes recarregava todas as telas a cada abertura.)
 const AUTO_LEITURA_ACAO = new Set(["listar", "painel", "historico", "cliente", "carregar", "preparar", "faturamento",
-  "conferir", "recebidos", "preparar-email", "resumo", "sincronizar"]);
+  "conferir", "recebidos", "recebido-ano", "preparar-email", "resumo", "sincronizar"]);
 function autoMudaDados(caminho, dados) {
   if (AUTO_LEITURA_CAMINHO.test(caminho)) return false;
   const acao = dados && typeof dados.acao === "string" ? dados.acao : "";

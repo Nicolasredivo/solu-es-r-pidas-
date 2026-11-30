@@ -489,6 +489,8 @@
 
     function enquadrar([cx, cy, w, h, ancora]) {
       const escala = Math.min(livre.w / w, livre.h / h);
+      // Aba ainda sem tamanho (aberta escondida): não mexe na cena (evita viewBox "NaN NaN..." no console). 30/11/2026.
+      if (!(escala > 0) || !isFinite(escala) || !(largura > 0) || !(altura > 0)) return;
       const x0 = cx - (livre.x + livre.w / 2) / escala;
       const yCentro = cy - (livre.y + livre.h / 2) / escala;
       const yPe = cy + h / 2 - (livre.y + livre.h) / escala;
