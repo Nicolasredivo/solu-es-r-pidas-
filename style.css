@@ -6789,6 +6789,18 @@ kbd {
   font-size: 0.9rem;
 }
 
+/* Reloginho ao lado do título "Recentes" (os itens ficam sem ícone). */
+.busca-grupo svg {
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
 /* X do campo: apaga o texto e fecha a lista. */
 .busca-limpar {
   flex: none;

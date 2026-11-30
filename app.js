@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.11.30g";
+const APP_VERSION = "2026.11.30h";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -16732,10 +16732,10 @@ function buscaMontar() {
   } else {
     if (!termo) {
       const recentes = buscaRecentes().map((t) => ({
-        titulo: t, detalhe: "", ic: BUSCA_IC_RELOGIO, cor: "148, 163, 184", segue: true, recente: true,
+        titulo: t, detalhe: "", semIcone: true, cor: "148, 163, 184", segue: true, recente: true,
         executar: () => { buscaRapidaCampo.value = t; buscaAtualizar(); },
       }));
-      if (recentes.length) grupos.push({ titulo: "Recentes", itens: recentes });
+      if (recentes.length) grupos.push({ titulo: "Recentes", ic: BUSCA_IC_RELOGIO, itens: recentes });
     }
     // Campo vazio: só os recentes (as telas e ações já estão no menu; aparecem quando digita). Pedido do dono, 30/11/2026.
     const acoes = !termo ? [] : BUSCA_ACOES.filter((a) => (dono || !a.dono) && casa(`${a.nome} ${a.chaves}`))
@@ -16796,10 +16796,10 @@ function buscaAtualizar() {
   buscaRapidaLista.classList.toggle("hidden", !buscaRapida.aberta || (!buscaRapida.itens.length && !buscaRapidaCampo.value.trim()));
   let n = 0;
   buscaRapidaLista.innerHTML = buscaRapida.itens.length
-    ? grupos.map((g) => (g.itens.length ? `<div class="busca-grupo">${escapeHtml(g.titulo)}</div>${g.itens.map((item) => {
+    ? grupos.map((g) => (g.itens.length ? `<div class="busca-grupo">${g.ic ? `<svg viewBox="0 0 24 24" aria-hidden="true">${g.ic}</svg>` : ""}${escapeHtml(g.titulo)}</div>${g.itens.map((item) => {
       const i = n++;
       return `<button type="button" class="busca-item${i === buscaRapida.indice ? " ativo" : ""}" data-busca-i="${i}" role="option" aria-selected="${i === buscaRapida.indice}" style="--cor: ${item.cor || "91, 141, 239"}">
-          <span class="busca-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${item.ic || ""}</svg></span>
+          ${item.semIcone ? "" : `<span class="busca-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${item.ic || ""}</svg></span>`}
           <span class="busca-texto"><b>${escapeHtml(item.titulo)}</b>${item.detalhe ? `<small>${escapeHtml(item.detalhe)}</small>` : ""}</span>
           ${item.segue ? painelSvg("seta") : ""}
         </button>`;
