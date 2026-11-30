@@ -6834,9 +6834,10 @@ kbd {
   max-height: 60vh;
   margin-top: 6px;
   padding: 4px;
-  border: 1px solid var(--borda-suave);
+  border: 1px solid rgba(91, 141, 239, 0.35);
   border-radius: 10px;
-  background: #171b30;
+  background: #242b4d; /* azul-ardósia, um tom acima do menu: destaca a lista (escolha do dono, 30/11/2026) */
+  box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.7);
 }
 
 .busca-menu .busca-item {
