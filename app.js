@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.11.30b";
+const APP_VERSION = "2026.11.30c";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -16870,6 +16870,8 @@ buscaRapidaEl.addEventListener("click", (evento) => {
   if (evento.target === buscaRapidaEl) buscaFechar();
 });
 document.querySelectorAll("[data-abrir-busca]").forEach((botao) => botao.addEventListener("click", buscaAbrir));
+// Busca no menu: no celular o menu é gaveta, então fecha antes de abrir a janela da busca.
+document.getElementById("menu-buscar").addEventListener("click", () => closeSidebar());
 
 // Na fase de captura: com a busca aberta, as teclas são dela (Esc não fecha outra janela por baixo).
 document.addEventListener("keydown", (evento) => {

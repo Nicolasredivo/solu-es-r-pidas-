@@ -6762,13 +6762,16 @@ kbd {
   white-space: nowrap;
 }
 
-.busca-gatilho-topo {
-  margin-left: auto;
-  padding: 7px 10px;
+/* Busca no menu da esquerda (30/11/2026): ocupa a largura do menu, acima do Início. */
+.busca-gatilho-menu {
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 9px 12px;
 }
 
-.busca-gatilho-topo + .conexao {
-  margin-left: 14px;
+/* Sem a busca na barra de cima, o "conectado" vai para a direita sozinho. */
+.topbar .conexao {
+  margin-left: auto;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -6776,18 +6779,6 @@ kbd {
     filter: none;
     border-color: var(--accent);
     color: var(--text);
-  }
-}
-
-/* Celular: na barra de cima fica só a lupa; sem teclado, as dicas de tecla somem. */
-@media (max-width: 767px) {
-  .busca-gatilho-topo span,
-  .busca-gatilho-topo kbd {
-    display: none;
-  }
-
-  .busca-gatilho-topo {
-    padding: 8px 9px;
   }
 }
 
@@ -6958,15 +6949,6 @@ kbd {
   gap: 12px;
   align-content: start;
   min-width: 0;
-}
-
-/* No Início a busca já está no topo da página: a da barra de cima sai, para não ficarem duas lado a lado. */
-body:has(#page-inicio:not(.hidden)) .busca-gatilho-topo {
-  display: none;
-}
-
-body:has(#page-inicio:not(.hidden)) .busca-gatilho-topo + .conexao {
-  margin-left: auto;
 }
 
 .painel-cartao {

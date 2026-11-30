@@ -24,10 +24,6 @@
     <div class="topbar">
       <button type="button" id="menu-button" class="menu-button" aria-label="Abrir menu" aria-expanded="false">☰</button>
       <span class="topbar-title">Soluções Rápidas</span>
-      <!-- Busca rápida (16/11/2026): abre de qualquer tela, por aqui ou com Ctrl+K. -->
-      <button type="button" class="busca-gatilho busca-gatilho-topo" id="topbar-buscar" data-abrir-busca aria-label="Buscar cliente, chamado ou tela">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Buscar</span><kbd>Ctrl K</kbd>
-      </button>
       <span id="conexao" class="conexao" title="Conexão com o n8n">
         <span class="conexao-ponto"></span>
         <span class="conexao-texto">conectado</span>
@@ -88,6 +84,10 @@
         <span class="sidebar-marca-simbolo"><img src="imagens/logo.png" alt="" width="397" height="247" /></span>
         <span class="sidebar-marca-texto"><strong>Soluções <em>Rápidas</em></strong><small>Manutenção predial</small></span>
       </div>
+      <!-- Busca rápida (30/11/2026, pedido do dono): no menu, acima do Início; saiu da barra de cima e do Início. Ctrl+K continua. -->
+      <button type="button" class="busca-gatilho busca-gatilho-menu" id="menu-buscar" data-abrir-busca aria-label="Buscar cliente, chamado ou tela">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Buscar</span><kbd>Ctrl K</kbd>
+      </button>
       <button type="button" class="sidebar-item active" data-page="inicio">
         <svg class="sidebar-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>
         <span class="sidebar-texto">Início</span>
@@ -179,9 +179,6 @@
             <p class="inicio-sauda" id="inicio-sauda">Bem-vindo</p>
             <p class="inicio-data" id="inicio-data"></p>
           </div>
-          <button type="button" class="busca-gatilho" data-abrir-busca>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Buscar cliente, chamado ou tela</span><kbd>Ctrl K</kbd>
-          </button>
         </div>
 
         <div class="painel-acoes">
