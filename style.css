@@ -6789,6 +6789,35 @@ kbd {
   font-size: 0.9rem;
 }
 
+/* X do campo: apaga o texto e fecha a lista. */
+.busca-limpar {
+  flex: none;
+  width: auto;
+  display: inline-flex;
+  padding: 3px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.busca-limpar svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .busca-limpar:not(:disabled):hover {
+    filter: none;
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+
 .busca-menu .busca-resultados {
   max-height: 60vh;
   margin-top: 6px;

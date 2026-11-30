@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.11.30f";
+const APP_VERSION = "2026.11.30g";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -16700,7 +16700,7 @@ async function buscaAbrirCadastro(c) {
 // sem repetir (a mesma pesquisa, mesmo com outra caixa ou acento, sobe para o topo). Ficam só neste aparelho e
 // saem ao "Sair". Tocar numa delas escreve a pesquisa de novo no campo.
 const CHAVE_BUSCA_RECENTES = "sr_busca_recentes";
-const BUSCA_MAX_RECENTES = 3;
+const BUSCA_MAX_RECENTES = 3; // só os 3 últimos (pedido do dono, 30/11/2026)
 
 function buscaRecentes() {
   try {
@@ -16858,6 +16858,9 @@ function buscaFechar() {
   buscaRapidaCampo.placeholder = "Buscar";
   if (document.activeElement === buscaRapidaCampo) buscaRapidaCampo.blur();
 }
+
+// X do campo: apaga o que foi digitado e fecha a lista.
+document.getElementById("busca-limpar").addEventListener("click", buscaFechar);
 
 // Tocar no campo abre a lista; tocar fora dela fecha.
 buscaRapidaCampo.addEventListener("focus", buscaAbrir);
