@@ -6873,9 +6873,27 @@ kbd {
   gap: 10px;
 }
 
-/* Sem a busca na barra de cima, o "conectado" vai para a direita sozinho. */
-.topbar .conexao {
-  margin-left: auto;
+/* Conexão ao lado do Sair, no rodapé do menu (30/11/2026). */
+.sidebar-sair-linha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sidebar-sair-linha .sair {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.sidebar-sair-linha .conexao {
+  flex: none;
+  margin: 0 12px 0 0;
+}
+
+/* No menu o texto cabe sempre (a regra de tela estreita era para a barra de cima). */
+.sidebar-sair-linha .conexao-texto {
+  display: inline;
 }
 
 @media (hover: hover) and (pointer: fine) {

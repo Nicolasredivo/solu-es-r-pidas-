@@ -24,10 +24,6 @@
     <div class="topbar">
       <button type="button" id="menu-button" class="menu-button" aria-label="Abrir menu" aria-expanded="false">☰</button>
       <span class="topbar-title">Soluções Rápidas</span>
-      <span id="conexao" class="conexao" title="Conexão com o n8n">
-        <span class="conexao-ponto"></span>
-        <span class="conexao-texto">conectado</span>
-      </span>
       <!-- Servidor fora (22/11/2026): aviso claro, em qualquer tela, do que fazer. Some sozinho quando volta. -->
       <div id="aviso-servidor" class="aviso-servidor hidden" role="status">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg>
@@ -141,10 +137,17 @@
 
       <div class="sidebar-rodape">
         <p id="usuario-conectado" class="usuario-conectado hidden"></p>
-        <button type="button" id="sair" class="sidebar-item sair">
-          <svg class="sidebar-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="m10 16-4-4 4-4M6 12h10"/></svg>
-          <span class="sidebar-texto" id="sair-texto">Sair</span>
-        </button>
+        <!-- Conexão (30/11/2026, pedido do dono): saiu da barra de cima e fica aqui, ao lado do Sair. -->
+        <div class="sidebar-sair-linha">
+          <button type="button" id="sair" class="sidebar-item sair">
+            <svg class="sidebar-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="m10 16-4-4 4-4M6 12h10"/></svg>
+            <span class="sidebar-texto" id="sair-texto">Sair</span>
+          </button>
+          <span id="conexao" class="conexao" title="Conexão com o n8n">
+            <span class="conexao-ponto"></span>
+            <span class="conexao-texto">conectado</span>
+          </span>
+        </div>
         <p id="versao-app" class="versao-app"></p>
       </div>
     </nav>
