@@ -13,13 +13,29 @@ function confere(nome, cond, detalhe) {
   if (cond) { ok++; console.log('ok    ', nome); } else { falhas++; console.log('FALHOU', nome, detalhe === undefined ? '' : JSON.stringify(detalhe).slice(0, 600)); }
 }
 const q = async (sql, params) => (await db.query(sql, params)).rows;
-const fn = async (nome, p) => (await q(`select ${nome}($1::jsonb) as r`, [JSON.stringify(p)]))[0].r;
+const fn = async (nome, p) => {
+  const r = (await q(`select ${nome}($1::jsonb) as r`, [JSON.stringify(p)]))[0].r;
+  // Tudo roda numa transação só (30/11/2026), então now() fica parado: depois do "final" (que solta a trava em now()),
+  // a próxima sincronização é tratada como "um segundo depois", como na vida real.
+  if (nome === 'cob_sinc_final') {
+    await q(`update "Cobranca_Estado" set "Valor" = jsonb_build_object('ate', now() - interval '1 second')
+              where id = 'sinc:trava' and ("Valor" ->> 'ate')::timestamptz = now()`);
+  }
+  return r;
+};
 const iso = (d) => d.toISOString().slice(0, 10);
 const somaDias = (base, n) => { const d = new Date(base + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
 const respostaPay = (id, extra = {}) => ({ id, status: 'PENDING', invoiceUrl: 'https://www.asaas.com/i/' + id.slice(4), bankSlipUrl: 'https://www.asaas.com/b/pdf/' + id.slice(4), customer: 'cus_teste_cob_1', value: 0, ...extra });
 
 (async () => {
+  // 30/11/2026: a sincronização real roda às :00 e :30; o teste segura algumas linhas por alguns segundos. Fora da janela.
+  const minuto = new Date().getMinutes() % 30;
+  if (minuto >= 25 || minuto < 3) { console.log('Espere: rode entre :03-:24 ou :33-:54 (a sincronização real roda às :00 e :30).'); process.exit(1); }
   await db.connect();
+  // 30/11/2026: o teste INTEIRO roda numa transação desfeita no fim (rollback). As funções da sincronização olham a
+  // tabela toda (em 30/11 o plano com hora 10 reservou o lembrete de véspera REAL de um cliente e o e-mail atrasou);
+  // com o rollback nada do que o teste faz, nem sem querer em linha real, fica gravado.
+  await q('begin');
   const estadoAntes = await q(`select id, "Valor" from "Cobranca_Estado"`);
   const ids = { clientes: [], notas: [] };
   try {
@@ -450,6 +466,44 @@ const respostaPay = (id, extra = {}) => ({ id, status: 'PENDING', invoiceUrl: 'h
     const fe = await fn('cob_email_feito', { evento: env.email.evento, ok: false, erro: 'teste de falha', anexos: 2, esperados: 2 });
     confere('falha no envio: avisa e deixa tentar de novo', fe.resposta.ok === false && /não saiu/.test(fe.resposta.mensagem), fe);
 
+    // ---------- bloco "Boletos pagos" (29/11/2026) ----------
+    // Só linhas de TESTE: p2 (boleto pago pela conferência com o Asaas), ext99 (boleto do Asaas baixado por uma entrada
+    // de PIX ligada a ele), p1 (boleto com "Recebi por fora"), rn (nota sem boleto conciliada) e rAv (PIX avulso).
+    // O "Marcar todos" roda dentro de begin/rollback: nenhuma linha real fica marcada.
+    const pagosTeste = async () => (await fn('cob_painel', {})).pagosNaoVistos.filter((x) => [p1.id, p2.id, ext99.id, rn.resposta.id, rAv.id].includes(x.id));
+    await q(`update "Recebimentos" set "Data_Recebimento" = $2 where id = $1`, [p2.id, somaDias(hoje, -1)]);
+    await q(`update "Recebimentos" set "Vencimento" = $2, "Multa_Juros" = 3.5 where id = $1`, [ext99.id, somaDias(hoje, -10)]);
+    const pg1 = await pagosTeste();
+    confere('boletos pagos: boleto pago pelo Asaas entra', pg1.some((x) => x.id === p2.id && x.baixaPor === 'asaas'), pg1.map((x) => x.id));
+    confere('boletos pagos: boleto do Asaas baixado por PIX ligado a ele entra', pg1.some((x) => x.id === ext99.id && x.baixaPor === 'conciliacao'), pg1.map((x) => x.id));
+    confere('boletos pagos: baixa à mão ("Recebi por fora") não entra', !pg1.some((x) => x.id === p1.id), pg1.map((x) => x.id));
+    confere('boletos pagos: PIX avulso e nota sem boleto não entram', !pg1.some((x) => x.id === rAv.id || x.id === rn.resposta.id), pg1.map((x) => x.id));
+    await q(`update "Recebimentos" set "Baixa_Por" = 'asaas' where id = $1`, [p1.id]);
+    const pgCash = await pagosTeste();
+    await q(`update "Recebimentos" set "Baixa_Por" = 'manual' where id = $1`, [p1.id]);
+    confere('boletos pagos: baixa feita direto no painel do Asaas (RECEIVED_IN_CASH) não entra', !pgCash.some((x) => x.id === p1.id), pgCash.map((x) => x.id));
+    confere('boletos pagos: pagamento mais recente primeiro', pg1.findIndex((x) => x.id === ext99.id) < pg1.findIndex((x) => x.id === p2.id), pg1.map((x) => [x.id, x.dataRecebimento]));
+    const pgP2 = pg1.find((x) => x.id === p2.id), pgE = pg1.find((x) => x.id === ext99.id);
+    confere('boletos pagos: no prazo = 0 dias; atrasado = dias de atraso, com multa e juros', pgP2 && pgP2.atrasoDias === 0 && pgE && pgE.atrasoDias === 10 && Number(pgE.multaJuros) === 3.5
+      && pgP2.notaNumero === '9001' && pgP2.parcelas === 3 && pgP2.registradoEm, { pgP2, pgE });
+    const vi1 = await fn('cob_acao', { acao: 'marcar-visto-pago', id: p2.id });
+    const pg2 = await pagosTeste();
+    confere('boletos pagos: "Visto ✓" tira só aquele da lista', vi1.resposta.ok && vi1.resposta.marcados === 1 && !pg2.some((x) => x.id === p2.id) && pg2.some((x) => x.id === ext99.id), { vi1, pg2: pg2.map((x) => x.id) });
+    const viFora = await fn('cob_acao', { acao: 'marcar-visto-pago', id: rAv.id });
+    const rAvV = (await q(`select "Visto_Pago_Em" from "Recebimentos" where id = $1`, [rAv.id]))[0];
+    confere('boletos pagos: marcar algo que não está na lista não grava nada', viFora.resposta.ok && viFora.resposta.marcados === 0 && rAvV.Visto_Pago_Em === null, viFora);
+    let pgTodos = null, vTodos = null;
+    await q('savepoint marcar_todos');
+    try {
+      vTodos = await fn('cob_acao', { acao: 'marcar-visto-pago', todos: 'sim' });
+      pgTodos = (await fn('cob_painel', {})).pagosNaoVistos;
+    } finally { await q('rollback to savepoint marcar_todos'); }
+    const pg3 = await pagosTeste();
+    confere('boletos pagos: "Marcar todos" esvazia a lista (desfeito no fim do teste)', vTodos.resposta.ok && pgTodos.length === 0 && pg3.some((x) => x.id === ext99.id), { vTodos, pgTodos });
+    await q(`update "Cobranca_Eventos" set "Quando" = '2026-11-28 12:00:00-03' where "Recebimento_Ref" = $1 and "Tipo" = 'pago'`, [ext99.id]);
+    const pg4 = await pagosTeste();
+    confere('boletos pagos: baixa registrada antes do corte (29/11/2026) não entra', !pg4.some((x) => x.id === ext99.id), pg4.map((x) => x.id));
+
     // ---------- saídas do Asaas sem explicação (29/11/2026) ----------
     // Movimentações de TESTE (ids ft_teste_saida_...), nunca uma transação real do extrato.
     const marca = Date.now();
@@ -529,22 +583,11 @@ const respostaPay = (id, extra = {}) => ({ id, status: 'PENDING', invoiceUrl: 'h
     falhas++;
     console.log('ERRO', e.message);
   } finally {
-    // Limpeza: tudo o que é de teste sai; o estado real volta como estava.
+    // Limpeza (30/11/2026): desfaz a transação inteira. Some tudo o que é de teste, e o que as funções tenham mexido sem
+    // querer em linha real também. Nada de apagar por padrão nem de regravar o estado (isso podia passar por cima do real).
     try {
-      await q(`delete from "Recebimentos" where "Origem" in ('pix-avulso', 'transferencia') and "Cliente_Nome" like '%TESTE PAGADOR AVULSO'`);
-      await q(`delete from "Conciliacao" where "Transacao_Id" like 'pay:pay_teste%' or "Transacao_Id" like 'ft:ft_teste%'`);
-      await q(`delete from "Extrato_Saidas" where "Transacao_Id" like 'ft_teste_saida_%'`);
-      await q(`delete from "Extrato_Observacoes" where "Transacao_Id" like 'ft_teste_saida_%'`);
-      await q(`delete from "Despesas" where "Categoria" = 'Taxas do Asaas' and "Servico_Ref" in (select id from "Recebimentos" where "Cliente_Ref" = any($1) or "Nota_Ref" = any($2) or "Asaas_Cobranca_Id" like 'pay_teste%')`, [ids.clientes, ids.notas]);
-      await q(`delete from "Recebimentos" where "Cliente_Ref" = any($1) or "Nota_Ref" = any($2) or "Asaas_Cobranca_Id" like 'pay_teste%'`, [ids.clientes, ids.notas]);
-      await q(`delete from "Despesas" where "Categoria" = 'Taxas do Asaas' and "Descricao" like 'Taxa do boleto · TESTE %' and "Servico_Ref" is null`);
-      if (ids.notas.length) await q(`delete from "Notas_Fiscais" where id = any($1)`, [ids.notas]);
-      if (ids.arquivos) await q(`delete from "Arquivos_Cliente" where id = any($1)`, [ids.arquivos]);
-      if (ids.clientes.length) await q(`delete from "Entidades_Cadastradas" where id = any($1)`, [ids.clientes]);
-      // O estado real volta como estava, menos o registro de uma troca de banco de verdade (se a chave PIX do CNPJ 1
-      // chegar ao Asaas bem durante o teste, a troca vale e a cópia dos dados de antes não pode sumir).
-      await q(`delete from "Cobranca_Estado" where id not like 'banco-antes:CNPJ %' and id not like 'banco-trocado:CNPJ %'`);
-      for (const e of estadoAntes) await q(`insert into "Cobranca_Estado" (id, "Valor") values ($1, $2) on conflict (id) do nothing`, [e.id, JSON.stringify(e.Valor)]);
+      await q('rollback');
+      void estadoAntes;
       const sobrou = await q(`select (select count(*) from "Entidades_Cadastradas" where "CPF_CNPJ" like '999999990%')::int as c, (select count(*) from "Recebimentos" where "Descricao" like '%TESTE%' or "Cliente_Nome" like 'TESTE%' or "Cliente_Nome" like '%TESTE PAGADOR%')::int as r,
         (select count(*) from "Despesas" where "Descricao" like 'Taxa do boleto · TESTE %')::int as d,
         (select count(*) from "Extrato_Saidas" where "Transacao_Id" like 'ft_teste_saida_%')::int + (select count(*) from "Extrato_Observacoes" where "Transacao_Id" like 'ft_teste_saida_%')::int as s`);

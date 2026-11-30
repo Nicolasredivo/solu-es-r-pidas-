@@ -16,6 +16,9 @@ const pdfDe = (texto) => Buffer.from(`%PDF-1.4\n% ${texto}\n1 0 obj<</Type/Catal
 const hashDe = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 
 (async () => {
+  // A sincronização real (:00 e :30) transforma recibo gerado com valor em "A receber" de verdade: não rodar perto dela.
+  const minuto = new Date().getMinutes() % 30;
+  if (minuto >= 25 || minuto < 3) { console.log('Espere: a sincronização real das cobranças roda às :00 e :30. Rode entre :03 e :24 ou :33 e :54.'); process.exit(1); }
   const inicio = new Date().toISOString();
   const antes = await t.contarTudo();
   const reaisAntes = JSON.stringify(await lista(CAD, T));
@@ -229,11 +232,20 @@ const hashDe = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
     confere('editar: a leitura diz que o gerado é gerado', lerAEd.itens.find((i) => i.id === r1.id).origem === 'gerado', lerAEd.itens.find((i) => i.id === r1.id));
   } finally {
     // apaga os registros de teste e os PDFs que eles deixaram na pasta de anexos
-    for (const r of (await lista(CAD, T))) {
-      if (apagar.some(([tab, id]) => tab === 'Entidades_Cadastradas' && id === r.fields.Cliente_Ref)) {
-        (r.fields.Arquivo || []).forEach((a) => anexos.add(a.id));
-        await local('DELETE', `/v0/${CAD}/${T}/${r.id}`).catch((e) => console.log('não apagou', r.id, e.message));
-      }
+    const deTeste = (await lista(CAD, T)).filter((r) => apagar.some(([tab, id]) => tab === 'Entidades_Cadastradas' && id === r.fields.Cliente_Ref));
+    // Antes dos arquivos (30/11/2026): se a sincronização tiver feito um "A receber" do recibo/nota de teste, ele sai
+    // junto, com o histórico. Tem de ser antes: apagar o arquivo deixaria o Arquivo_Ref vazio e o A receber órfão.
+    const idsTeste = deTeste.map((r) => r.id);
+    if (idsTeste.length) {
+      await t.sql(`delete from "Cobranca_Eventos" where "Recebimento_Ref" in (select id from "Recebimentos" where "Arquivo_Ref" = any($1::text[]))`, [idsTeste])
+        .catch((e) => console.log('não apagou o histórico do A receber de teste', e.message));
+      const rec = await t.sql(`delete from "Recebimentos" where "Arquivo_Ref" = any($1::text[]) returning id`, [idsTeste])
+        .catch((e) => { console.log('não apagou o A receber de teste', e.message); return []; });
+      if (rec.length) console.log('       A receber de teste apagados:', rec.length);
+    }
+    for (const r of deTeste) {
+      (r.fields.Arquivo || []).forEach((a) => anexos.add(a.id));
+      await local('DELETE', `/v0/${CAD}/${T}/${r.id}`).catch((e) => console.log('não apagou', r.id, e.message));
     }
     for (const [tabela, id] of apagar) await local('DELETE', `/v0/${CAD}/${tabela}/${id}`).catch((e) => console.log('não apagou', tabela, id, e.message));
     for (const id of anexos) for (const sufixo of ['', '.json']) { try { fs.unlinkSync(path.join(PASTA_ANEXOS, id + sufixo)); } catch (e) { /* já não existe */ } }

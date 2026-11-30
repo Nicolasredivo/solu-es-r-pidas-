@@ -1,5 +1,5 @@
 // Testa o fluxo "App - Asaas Extrato" (webhook asaas-extrato). SÓ LEITURA no Asaas: o fluxo faz apenas GET em
-// /v3/financialTransactions das duas contas. Entra com o usuário de teste de sempre (criado e apagado no fim).
+// /v3/financialTransactions das duas contas (e GET /v3/payments para o dia em que o cliente pagou). Entra com o usuário de teste de sempre (criado e apagado no fim).
 // Imprime só formato, contagens e totais: nada de nome de cliente nem documento.
 // Uso: node banco/testes/testar-asaas-extrato.js [inicio fim]   (datas AAAA-MM-DD para o teste do período longo)
 const t = require('./comum');
@@ -22,6 +22,9 @@ function confereLista(nome, r) {
   confere(`${nome}: sem repetidos`, new Set(it.map((x) => x.conta + x.id)).size === it.length);
   confere(`${nome}: tudo dentro do período`, it.every((x) => x.data >= r.inicio && x.data <= r.fim));
   confere(`${nome}: cada linha com conta, data e valor`, it.every((x) => ['CNPJ 1', 'CNPJ 2'].includes(x.conta) && /^\d{4}-\d{2}-\d{2}$/.test(x.data) && typeof x.valor === 'number'));
+  // Dia em que o cliente pagou (30/11/2026): só em entrada, data válida, nunca depois do dia em que o dinheiro entrou.
+  confere(`${nome}: pagoEm vazio ou data de pagamento de uma entrada`, it.every((x) => x.pagoEm === '' || (x.valor > 0 && /^\d{4}-\d{2}-\d{2}$/.test(x.pagoEm) && x.pagoEm <= x.data)),
+    it.filter((x) => x.pagoEm).map((x) => [x.data, x.pagoEm]));
   const entrou = it.filter((x) => x.valor > 0).reduce((s, x) => s + c(x.valor), 0);
   const saiu = it.filter((x) => x.valor < 0).reduce((s, x) => s - c(x.valor), 0);
   confere(`${nome}: totais batem com as linhas`, entrou === c(r.totais.entrou) && saiu === c(r.totais.saiu) && entrou - saiu === c(r.totais.saldo) && r.totais.quantidade === it.length, r.totais);

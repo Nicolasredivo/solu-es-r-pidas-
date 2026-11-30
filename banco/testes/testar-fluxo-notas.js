@@ -55,20 +55,45 @@ const SERV = 'Instalação de teste. TESTE SEM VALIDADE JURIDICA. Valor total = 
     // Cópia do fluxo ligada ao serviço de teste (5699). A 2ª copia faz de conta que o serviço é o antigo
     // (sem a lista de emissores) para provar a trava do CNPJ 2.
     const wf = (await t.n8n('GET', '/workflows?limit=250')).data.find((w) => w.name === 'App - Notas fiscais');
-    const paraTeste = (nodes) => nodes.map((n) => {
-      const j = JSON.stringify(n.parameters || {});
-      return j.includes('127.0.0.1:5691') ? { ...n, parameters: JSON.parse(j.replace(/127\.0\.0\.1:5691/g, `127.0.0.1:${PORTA_TESTE}`)) } : n;
-    });
+    // Qualquer endereço do serviço de PRODUÇÃO (5691, com qualquer nome de máquina) vai para o de teste (5699).
+    const PRODUCAO = /(127\.0\.0\.1|localhost|\[::1\]|0\.0\.0\.0):5691(?!\d)/i; // sem "g": o .test não guarda posição
+    const nosDoServico = wf.nodes.filter((n) => /:5691(?!\d)/.test(JSON.stringify(n.parameters || {}))).map((n) => n.name);
+    const paraTeste = (nodes) => {
+      const novos = nodes.map((n) => {
+        const j = JSON.stringify(n.parameters || {});
+        return PRODUCAO.test(j) ? { ...n, parameters: JSON.parse(j.replace(new RegExp(PRODUCAO.source, 'gi'), `127.0.0.1:${PORTA_TESTE}`)) } : n;
+      });
+      if (novos.some((n) => /:5691(?!\d)/.test(JSON.stringify(n.parameters || {})))) throw new Error('PARADO: sobrou o serviço de notas de produção (5691) na cópia');
+      return novos;
+    };
+    // Trava (30/11/2026): confere a cópia já gravada no n8n. Nada de 5691, e todo nó que chamava o serviço
+    // (e não foi simulado) chama o de teste. Senão PARA antes de qualquer emissão.
+    const conferirCopia = async (c, simulados = []) => {
+      const gravada = await t.n8n('GET', '/workflows/' + c.id);
+      if (/:5691(?!\d)/.test(JSON.stringify(gravada.nodes))) throw new Error('PARADO: a cópia gravada ainda tem o serviço de notas de produção (5691)');
+      const errados = nosDoServico.filter((nome) => !simulados.includes(nome)).filter((nome) => {
+        const n = gravada.nodes.find((x) => x.name === nome);
+        return !n || !JSON.stringify(n.parameters || {}).includes(`127.0.0.1:${PORTA_TESTE}`);
+      });
+      if (errados.length) throw new Error('PARADO: na cópia, estes nós não apontam para o serviço de teste: ' + errados.join(', '));
+    };
     const copia = await t.copiaDeTeste(wf.id, { ajustar: paraTeste });
     copias.push(copia);
+    await conferirCopia(copia);
     const copiaVelha = await t.copiaDeTeste(wf.id, {
       ajustar: paraTeste,
       simulacoes: { 'Status do servico': "return [{ json: { ok: true, ambiente: 'restrita', serie: 1 } }];" },
     });
     copias.push(copiaVelha);
+    await conferirCopia(copiaVelha, ['Status do servico']);
     await t.esperar(1500);
     const app = (dados) => chamar(copia.caminho, dados);
     const appVelho = (dados) => chamar(copiaVelha.caminho, dados);
+    // Trava: as duas cópias têm de dizer "Testes" antes de qualquer pedido de emissão.
+    for (const [nome, chamada] of [['cópia', app], ['cópia do serviço antigo', appVelho]]) {
+      const amb = await chamada({ acao: 'listar' });
+      if (amb.ok !== true || amb.ambiente !== 'Testes') throw new Error(`PARADO: a ${nome} não está no ambiente de testes (${JSON.stringify({ ok: amb.ok, ambiente: amb.ambiente })})`);
+    }
 
     const cli = await criar('Entidades_Cadastradas', { Razao_Social_Nome: 'TESTE NFSE CLIENTE FICTICIO', CPF_CNPJ: '11222333000181', Tipo_Documento: 'CNPJ - Condomínio', Status: 'Ativo', Exigencia_Fiscal: 'Exige Nota Fiscal' });
     const lCnpj = await criar('Locais_Atendimento', { Nome_do_Local: 'Endereço do CNPJ', Endereco_Completo: 'RUA DE TESTE, 1, CEP 89201-000', Bairro_Cidade: 'CENTRO / JOINVILLE - SC', Cliente_Vinculado: [cli.id], Status: 'Ativo' });
@@ -131,7 +156,7 @@ const SERV = 'Instalação de teste. TESTE SEM VALIDADE JURIDICA. Valor total = 
     confere('emitir fora de Joinville é recusado e nada é gravado', eFora.ok === false && (await lista(CAD, T)).length === qtd, eFora);
 
     const n1 = await app(pedido({ acao: 'emitir', confirmar: '1' }));
-    guardarNota(n1.nota && n1.nota.id);
+    guardarNota((n1.nota && n1.nota.id) || n1.notaId); // recusada também sai no fim
     confere('emitir: nota aceita no ambiente de testes', n1.ok === true && n1.ambiente === 'Testes' && n1.nota && /^\d{50}$/.test(n1.nota.chave) && n1.nota.situacao === '107', n1);
     const reg = await local('GET', `/v0/${CAD}/${T}/${n1.nota.id}`);
     confere('emitir: linha registrada como Emitida, ambiente Testes', reg.fields.Status === 'Emitida' && reg.fields.Ambiente === 'Testes' && reg.fields.Chave_Acesso === n1.nota.chave, { ...reg.fields, Xml_Nota: undefined });
@@ -152,10 +177,10 @@ const SERV = 'Instalação de teste. TESTE SEM VALIDADE JURIDICA. Valor total = 
     const pRep = await app(pedido({ acao: 'preparar' }));
     confere('preparar avisa da nota igual', pRep.repetida && pRep.repetida.id === n1.nota.id, pRep);
     const n2 = await app(pedido({ acao: 'emitir', confirmar: '1', confirmarRepetida: '1' }));
-    guardarNota(n2.nota && n2.nota.id);
+    guardarNota((n2.nota && n2.nota.id) || n2.notaId); // recusada também sai no fim
     confere('com confirmação explícita, emite com outro número', n2.ok === true && n2.nota.numeroDps > n1.nota.numeroDps, n2);
     const dif = await app(pedido({ acao: 'emitir', confirmar: '1', descricao: SERV + ' Outra.' }));
-    guardarNota(dif.nota && dif.nota.id);
+    guardarNota((dif.nota && dif.nota.id) || dif.notaId); // recusada também sai no fim
     confere('descrição diferente não conta como repetida', dif.ok === true, dif);
 
     // ---- recusa do governo: CPF fictício não existe na Receita ----
@@ -180,7 +205,9 @@ const SERV = 'Instalação de teste. TESTE SEM VALIDADE JURIDICA. Valor total = 
     confere('conferir: nota já emitida é recusada', (await app({ acao: 'conferir', notaId: n1.nota.id })).ok === false);
     const real = (await lista(CAD, T)).find((n) => n.fields.Ambiente === 'Producao');
     confere('conferir: nota real emitida é recusada', (await app({ acao: 'conferir', notaId: real.id })).ok === false);
-    await local('PATCH', `/v0/${CAD}/${T}/${nunca.id}`, { fields: { Status: 'Sem resposta', Ambiente: 'Producao' } });
+    // Outro ambiente = qualquer um diferente do da cópia ("Testes"). Não usa "Producao" (30/11/2026): com o DPS 999999
+    // marcado como produção, uma nota real emitida nesse instante (ou depois, se o teste morresse aqui) pularia para 1000000.
+    await local('PATCH', `/v0/${CAD}/${T}/${nunca.id}`, { fields: { Status: 'Sem resposta', Ambiente: 'Outro' } });
     confere('conferir: nota de outro ambiente é recusada', (await app({ acao: 'conferir', notaId: nunca.id })).ok === false);
     await local('PATCH', `/v0/${CAD}/${T}/${nunca.id}`, { fields: { Ambiente: 'Testes' } });
 
@@ -197,7 +224,7 @@ const SERV = 'Instalação de teste. TESTE SEM VALIDADE JURIDICA. Valor total = 
     const eV = await appVelho(pedido({ acao: 'emitir', confirmar: '1', clienteId: cli2.id }));
     confere('trava: serviço antigo não emite nota do CNPJ 2 e nada é gravado', eV.ok === false && eV.servicoFora === true && !(await lista(CAD, T)).some((n) => n.fields.Emissor === 'CNPJ 2' && n.fields.Ambiente === 'Testes'), eV);
     const m1 = await app(pedido({ acao: 'emitir', confirmar: '1', clienteId: cli2.id }));
-    guardarNota(m1.nota && m1.nota.id);
+    guardarNota((m1.nota && m1.nota.id) || m1.notaId); // recusada também sai no fim
     confere('CNPJ 2: nota aceita no ambiente de testes', m1.ok === true && m1.ambiente === 'Testes' && m1.nota && /^\d{50}$/.test(m1.nota.chave) && m1.nota.situacao === '107', m1);
     const regM1 = await local('GET', `/v0/${CAD}/${T}/${m1.nota.id}`);
     const cfg = JSON.parse(require('fs').readFileSync('C:/Users/rediv/nfse-config.json', 'utf8').replace(/^\uFEFF/, ''));
@@ -206,7 +233,7 @@ const SERV = 'Instalação de teste. TESTE SEM VALIDADE JURIDICA. Valor total = 
     confere('CNPJ 2: o identificador não leva o CNPJ 1', !String(regM1.fields.Id_DPS).includes(cfg.emissores['CNPJ 1'].cnpj), regM1.fields.Id_DPS);
     // Numeração própria: a série do CNPJ 2 anda sozinha, sem olhar as notas do CNPJ 1.
     const m2 = await app(pedido({ acao: 'emitir', confirmar: '1', confirmarRepetida: '1', clienteId: cli2.id }));
-    guardarNota(m2.nota && m2.nota.id);
+    guardarNota((m2.nota && m2.nota.id) || m2.notaId); // recusada também sai no fim
     confere('CNPJ 2: segunda nota usa o número seguinte do CNPJ 2', m2.ok === true && m2.nota.numeroDps > m1.nota.numeroDps, { a: m1.nota && m1.nota.numeroDps, b: m2.nota && m2.nota.numeroDps });
     const lm = await app({ acao: 'listar', clienteId: cli2.id });
     confere('listar: cada nota traz o emissor', lm.notas.length === 2 && lm.notas.every((n) => n.emissor === 'CNPJ 2'), lm.notas.map((n) => n.emissor));

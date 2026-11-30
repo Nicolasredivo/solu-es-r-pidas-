@@ -92,7 +92,38 @@ async function idsDosSubsDoAsaas() {
 const alvoDoSub = (n) => n.type === 'n8n-nodes-base.executeWorkflow' && n.parameters && n.parameters.workflowId
   ? String(n.parameters.workflowId.value || n.parameters.workflowId) : '';
 
-async function copiaDeTeste(workflowId, { simulacoes = {}, ajustar, sincroniza } = {}) {
+// Serviço de notas de PRODUÇÃO (porta 5691, emite NFS-e de verdade). Uma cópia de teste nunca pode chamá-lo,
+// nem direto nem por sub-fluxo (30/11/2026). Só passa com { permiteNotasProducao: true }, que teste nenhum usa.
+const NOTAS_PRODUCAO = /:5691(?!\d)/;
+// Gatilho de horário (o fluxo roda sozinho): na cópia vira um nó de código que não faz nada (30/11/2026).
+const GATILHO_DE_HORARIO = /^n8n-nodes-base\.(scheduleTrigger|cron|interval)$/;
+const GATILHO_DESLIGADO = 'return []; // gatilho de horário desligado na cópia de teste';
+const subChamaNotas = {};
+async function subFluxoChamaNotas(id) {
+  if (!(id in subChamaNotas)) {
+    const sub = await n8n('GET', '/workflows/' + id).catch(() => null);
+    // sem conseguir ler o sub-fluxo, trata como perigoso
+    subChamaNotas[id] = !sub || NOTAS_PRODUCAO.test(JSON.stringify(sub.nodes || []));
+  }
+  return subChamaNotas[id];
+}
+
+// Sobras de teste que morreu no meio (30/11/2026): fluxos "TMP teste..." criados há mais de 1 h ficam com webhook
+// ativo e sem login. Apaga só esses nomes. Roda uma vez por processo, no começo da primeira cópia.
+let sobrasLimpas = false;
+async function limparSobrasDeTeste() {
+  if (sobrasLimpas) return;
+  sobrasLimpas = true;
+  const limite = Date.now() - 3600 * 1000;
+  const velhas = (await n8n('GET', '/workflows?limit=250')).data
+    .filter((w) => /^TMP teste/.test(w.name || '') && w.createdAt && new Date(w.createdAt).getTime() < limite);
+  if (!velhas.length) return;
+  console.log('       apagando sobras de teste antigas no n8n:', velhas.map((w) => w.name).join(' | '));
+  await apagarCopias(velhas.map((w) => ({ id: w.id })));
+}
+
+async function copiaDeTeste(workflowId, { simulacoes = {}, ajustar, sincroniza, permiteNotasProducao = false } = {}) {
+  await limparSobrasDeTeste();
   const wf = await n8n('GET', '/workflows/' + workflowId);
   const caminho = 'teste-migracao-' + crypto.randomBytes(4).toString('hex');
   const subsDoAsaas = await idsDosSubsDoAsaas();
@@ -118,7 +149,13 @@ async function copiaDeTeste(workflowId, { simulacoes = {}, ajustar, sincroniza }
     const r = ajustar(nodes, connections);
     if (Array.isArray(r)) nodes = r; else ({ nodes, connections } = r);
   }
+  // A cópia nunca roda sozinha por horário (sobre dado real): o gatilho vira um nó que não faz nada.
+  nodes = nodes.map((n) => (GATILHO_DE_HORARIO.test(n.type)
+    ? { id: n.id, name: n.name, type: 'n8n-nodes-base.code', typeVersion: 2, position: n.position, parameters: { jsCode: GATILHO_DESLIGADO } } : n));
   for (const n of nodes) {
+    if (GATILHO_DE_HORARIO.test(n.type)) throw new Error('a cópia ainda rodaria sozinha por horário: ' + n.name);
+    if (!permiteNotasProducao && NOTAS_PRODUCAO.test(JSON.stringify(n.parameters || {}))) throw new Error('a cópia ainda chamaria o serviço de notas de PRODUÇÃO (5691): ' + n.name);
+    if (!permiteNotasProducao && alvoDoSub(n) && await subFluxoChamaNotas(alvoDoSub(n))) throw new Error('a cópia chamaria um sub-fluxo que usa o serviço de notas de PRODUÇÃO (5691): ' + n.name);
     const p = JSON.stringify(n.parameters || {});
     if (n.type === 'n8n-nodes-base.httpRequest' && /asaas\.com/i.test(p)) throw new Error('a cópia ainda chamaria o Asaas: ' + n.name);
     if (n.credentials && n.credentials.httpHeaderAuth) throw new Error('a cópia ainda tem a credencial do Asaas: ' + n.name);
@@ -145,7 +182,9 @@ async function apagarCopias(copias) {
 }
 
 // Troca parâmetros de busca de um nó HTTP (os que eram nós de busca do Airtable).
+// Para (throw) se o nó não existir: sem isso a cópia buscaria as linhas reais em silêncio (30/11/2026).
 function trocarBusca(nodes, nomeNo, formula) {
+  if (!nodes.some((n) => n.name === nomeNo)) throw new Error(`o nó "${nomeNo}" não existe mais no fluxo: a cópia buscaria dado real (PARADO)`);
   return nodes.map((n) => {
     if (n.name !== nomeNo) return n;
     const params = ((n.parameters.queryParameters || {}).parameters || []).filter((q) => q.name !== 'filterByFormula');
@@ -158,15 +197,20 @@ function trocarBusca(nodes, nomeNo, formula) {
 // (@exemplo.invalid). Sem isso, rodar um teste de novo logo em seguida cairia no "60 s entre pedidos de código"
 // ou no limite por hora. Nunca mexe em e-mail de verdade.
 async function limparTentativasDeTeste() {
+  await sql(`delete from "Login_Tentativas" where "Email" like '%@exemplo.invalid'`);
+}
+
+// Um comando SQL direto no banco do PC (abre e fecha a conexão). Devolve as linhas.
+async function sql(texto, params) {
   const { Client } = require('C:/Users/rediv/AppData/Roaming/npm/node_modules/n8n/node_modules/pg');
   const seg = fs.readFileSync('C:/Users/rediv/senha-banco.txt', 'utf8');
   const pega = (rot) => (seg.match(new RegExp('^' + rot + ':\\s*(\\S+)', 'm')) || [])[1];
   const cli = new Client({ host: '127.0.0.1', port: Number(pega('porta') || 5432), database: pega('banco') || 'solucoes', user: pega('usuario'), password: pega('senha') });
   await cli.connect();
-  try { await cli.query(`delete from "Login_Tentativas" where "Email" like '%@exemplo.invalid'`); } finally { await cli.end(); }
+  try { return (await cli.query(texto, params)).rows; } finally { await cli.end(); }
 }
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 const hojeISO = () => new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
 
-module.exports = { CAD, FIN, local, lista, n8n, chamar, sessao, entrarComUsuarioDeTeste, sairEApagarUsuarioDeTeste, confere, placar, contarTudo, errosDesde, esperar, hojeISO, copiaDeTeste, apagarCopias, trocarBusca, limparTentativasDeTeste };
+module.exports = { CAD, FIN, local, lista, n8n, chamar, sessao, entrarComUsuarioDeTeste, sairEApagarUsuarioDeTeste, confere, placar, contarTudo, errosDesde, esperar, hojeISO, copiaDeTeste, apagarCopias, trocarBusca, limparTentativasDeTeste, limparSobrasDeTeste, sql };

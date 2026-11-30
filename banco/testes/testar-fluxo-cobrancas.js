@@ -19,6 +19,10 @@ const SIMULADOR = `return $input.all().map((i) => {
   const c = String(p.url || '').replace('https://api.asaas.com/v3', '');
   const b = p.corpo || {};
   const rnd = () => Math.random().toString(36).slice(2, 10);
+  // 30/11/2026: só cobrança criada por este simulador (pay_simflx...) é atendida; cobrança REAL vira erro e nada muda.
+  const doTeste = /^\\/payments\\/pay_simflx/.test(c);
+  const real = { json: { error: { message: 'simulador: cobrança real não pode ser usada no teste: ' + m + ' ' + c } } };
+  if (/^\\/payments\\/[^?]/.test(c) && !doTeste) return real;
   if (m === 'POST' && c === '/payments') return { json: { id: 'pay_simflx' + rnd(), status: 'PENDING', customer: b.customer, value: b.value, dueDate: b.dueDate,
     invoiceUrl: 'https://www.asaas.com/i/sim' + rnd(), bankSlipUrl: 'https://www.asaas.com/b/pdf/sim' + rnd(), fine: b.fine, interest: b.interest } };
   if (m === 'GET' && /^\\/payments\\?externalReference=/.test(c)) return { json: { data: [] } };
@@ -51,8 +55,18 @@ async function criarSimulador() {
 
 (async () => {
   const inicio = new Date().toISOString();
+  // 30/11/2026: a sincronização real roda de 30 em 30 minutos (:00 e :30). O teste mexe na trava e no estado da conta
+  // por alguns segundos; perto desse horário as duas podiam se cruzar. Fora da janela, segue.
+  const minuto = new Date().getMinutes() % 30;
+  if (minuto >= 25 || minuto < 3) { console.log('Espere: rode entre :03-:24 ou :33-:54 (a sincronização real roda às :00 e :30).'); process.exit(1); }
   await db.connect();
   const estadoAntes = await q(`select id, "Valor" from "Cobranca_Estado"`);
+  // 30/11/2026: o teste SEGURA a trava da sincronização real do começo ao fim: a real (de 30 em 30 min ou pelo botão
+  // Atualizar) fica de fora e não pega as cobranças de teste. Se a real estiver rodando agora, o teste nem começa.
+  const pegarTrava = async () => (await q(`insert into "Cobranca_Estado" (id, "Valor") values ('sinc:trava', jsonb_build_object('ate', now() + interval '10 minutes', 'teste', true))
+      on conflict (id) do update set "Valor" = excluded."Valor" where ("Cobranca_Estado"."Valor" ->> 'ate')::timestamptz < now() returning 1`)).length > 0;
+  const soltarTrava = () => q(`update "Cobranca_Estado" set "Valor" = jsonb_build_object('ate', now() - interval '1 second') where id = 'sinc:trava'`);
+  if (!(await pegarTrava())) { console.log('A sincronização real está rodando agora: rode o teste daqui a alguns minutos.'); await db.end(); process.exit(1); }
   const copias = [];
   let idSimulador = null;
   const ids = { clientes: [], notas: [] };
@@ -71,6 +85,18 @@ async function criarSimulador() {
       simulacoes: { 'Manda lembrete': 'return $input.all().map(() => ({ json: { enviado: true } }));', 'A cada 30 minutos': 'return [{ json: {} }];',
         'Baixa anexos': 'return $input.all().map((i) => ({ json: { ...i.json, anexosOk: (i.json.anexos || []).length } }));' },
       ajustar: (nodes, con) => {
+        // 30/11/2026: a cópia SÓ olha as cobranças de teste. O plano recebe os ids no corpo do pedido (sem ids = nenhuma)
+        // e a gravação recebe a mesma lista (so). Em 29/11 a cópia olhou as cobranças reais e deu 4 boletos como pagos.
+        const plano = nodes.find((n) => n.name === 'Plano');
+        const grava = nodes.find((n) => n.name === 'Grava');
+        if (!plano || !grava || plano.parameters.query !== "select cob_sinc_plano('{}'::jsonb) as r"
+            || grava.parameters.query !== 'select cob_sinc_gravar($1::jsonb) as r' || (grava.parameters.options || {}).queryReplacement !== '={{ [ $json.p ] }}') {
+          throw new Error('o fluxo "Cobrancas - Sincronizar" mudou: não dá para limitar a cópia às cobranças de teste (PARADO)');
+        }
+        plano.parameters = { ...plano.parameters, query: 'select cob_sinc_plano($1::jsonb) as r', options: { ...(plano.parameters.options || {}),
+          queryReplacement: "={{ [ { ids: ($json.body && Array.isArray($json.body.ids) && $json.body.ids.length) ? $json.body.ids : ['nenhum'] } ] }}" } };
+        grava.parameters = { ...grava.parameters, options: { ...(grava.parameters.options || {}),
+          queryReplacement: "={{ [ Object.assign({}, $json.p, { so: (($('Plano').first().json.r || {}).so) || ['nenhum'] }) ] }}" } };
         nodes.push({ id: crypto.randomUUID(), name: 'Recebe teste', type: 'n8n-nodes-base.webhook', typeVersion: 2, position: [0, 700], webhookId: crypto.randomUUID(),
           parameters: { httpMethod: 'POST', path: caminhoSinc, responseMode: 'lastNode', options: {} } });
         return { nodes, connections: { ...con, 'Recebe teste': { main: [[{ node: 'Plano', type: 'main', index: 0 }]] } } };
@@ -115,21 +141,50 @@ async function criarSimulador() {
     confere('histórico pelo fluxo', hi.ok === true && hi.eventos.length >= 3, hi);
 
     // ---------- sincronização (cópia, Asaas simulado): o boleto aberto foi pago ----------
-    await q(`delete from "Cobranca_Estado" where id = 'sinc:trava'`);
-    // Taxas e agência/conta só são pedidas 1x por dia: o teste força pedir (o estado real volta no fim).
-    await q(`update "Cobranca_Estado" set "Valor" = "Valor" - 'taxasEm' - 'numeroEm' where id like 'conta:%'`);
+    // (30/11/2026: em modo teste o plano sempre pede taxas e agência/conta, e grava em 'conta-teste:*', nunca em 'conta:*'.)
+    const contaRealAntes = (await q(`select "Valor" from "Cobranca_Estado" where id = 'conta:CNPJ 2'`))[0];
     const empAntes = await q(`select "Codigo", "Banco", "Conta", "Chave_PIX" from "Empresas_Emissoras" order by 1`);
-    const sr = await fetch('http://localhost:5678/webhook/' + caminhoSinc, { method: 'POST' }).then((r) => r.json()).catch((e) => ({ erro: e.message }));
+    // 30/11/2026: só as cobranças de teste entram. Antes de rodar, o plano é conferido sem gravar nada (begin/rollback):
+    // se olhar qualquer cobrança real ou reservar lembrete de cliente real, o teste PARA aqui.
+    const idsTeste = cr.cobrancas.map((x) => x.id);
+    let planoTeste;
+    await db.query('begin');
+    try {
+      await soltarTrava(); // só dentro desta transação desfeita: a trava do teste continua valendo
+      planoTeste = (await q(`select cob_sinc_plano($1::jsonb) as r`, [JSON.stringify({ ids: idsTeste })]))[0].r;
+    } finally { await db.query('rollback'); }
+    const olhaReal = [...(planoTeste.chamadas || []).filter((c) => c.ref && c.ref.id).map((c) => c.ref.id), ...(planoTeste.lembretes || []).map((l) => l.id)]
+      .filter((id) => !idsTeste.includes(id));
+    if (planoTeste.ocupado || olhaReal.length) throw new Error('PARADO antes da sincronização de teste: ela olharia cobranças reais ' + JSON.stringify(olhaReal.slice(0, 5)));
+    confere('sincronizar: o plano de teste só olha as cobranças de teste', JSON.stringify(planoTeste.so) === JSON.stringify(idsTeste), planoTeste.so);
+    // Foto do que é real (cobranças, histórico, conciliação, despesas): tem que estar igual depois da sincronização de teste.
+    const fotoReal = async () => JSON.stringify([
+      await q(`select id, "Status", "Asaas_Status", "Valor", "Vencimento", "Data_Recebimento", "Valor_Pago", "Valor_Liquido", "Taxa", "Visto_Em", "Aviso", "Baixa_Por", "Baixa_Ref"
+        from "Recebimentos" where not (id = any($1)) and coalesce("Cliente_Ref", '') <> all($2) order by id`, [idsTeste, ids.clientes]),
+      await q(`select count(*)::int as n, max("Quando") as m from "Cobranca_Eventos" where not ("Recebimento_Ref" = any($1))`, [idsTeste]),
+      await q(`select id, "Status", "Recebimento_Ref" from "Conciliacao" order by id`),
+      await q(`select count(*)::int as n from "Despesas" where coalesce("Servico_Ref", '') <> all($1)`, [idsTeste]),
+    ]);
+    const fotoAntes = await fotoReal();
+    // A trava passa para a cópia só durante a chamada (ela pega e solta) e volta para o teste logo depois.
+    await soltarTrava();
+    const sr = await fetch('http://localhost:5678/webhook/' + caminhoSinc, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: idsTeste }) })
+      .then((r) => r.json()).catch((e) => ({ erro: e.message }));
+    const trava = (await q(`select "Valor" from "Cobranca_Estado" where id = 'sinc:trava'`))[0];
+    const travaDeNovo = await pegarTrava();
+    confere('sincronizar: o teste volta a segurar a trava (a sincronização real não entrou no meio)', travaDeNovo, trava);
+    confere('sincronizar: NADA real mudou (cobranças, histórico, conciliação, despesas)', fotoAntes === await fotoReal(), 'compare as fotos antes/depois');
+    const contaRealDepois = (await q(`select "Valor" from "Cobranca_Estado" where id = 'conta:CNPJ 2'`))[0];
+    confere('sincronizar: saldo/conta REAIS do Asaas não mudam (o simulado vai para conta-teste)', JSON.stringify(contaRealAntes) === JSON.stringify(contaRealDepois), contaRealDepois);
     const b2d = (await q(`select * from "Recebimentos" where id = $1`, [b2.id]))[0];
     confere('sincronizar: boleto pago vira Recebido com taxa', b2d.Status === 'Recebido' && Number(b2d.Taxa) === 1.99 && b2d.Visto_Em !== null, { sr, b2d });
-    const est = (await q(`select "Valor" from "Cobranca_Estado" where id = 'conta:CNPJ 2'`))[0];
+    const est = (await q(`select "Valor" from "Cobranca_Estado" where id = 'conta-teste:CNPJ 2'`))[0];
     confere('sincronizar: saldo, PIX e taxa da conta', est && Number(est.Valor.saldo) === 10 && est.Valor.pix === true && Number(est.Valor.taxaBoleto) === 1.99, est);
     confere('sincronizar: guarda agência/conta do Asaas e as chaves PIX', est && est.Valor.conta === '9999999-9' && est.Valor.agencia === '0001'
       && Array.isArray(est.Valor.pixChaves) && est.Valor.pixChaves[0].tipo === 'CNPJ', est);
-    // O simulador não tem a chave do CNPJ 1: a sincronização de teste não pode mexer nos dados de pagamento reais.
+    // A sincronização de teste nunca mexe nos dados de pagamento reais (desde 30/11/2026 ela nem chama cob_banco_asaas).
     const empDepois = await q(`select "Codigo", "Banco", "Conta", "Chave_PIX" from "Empresas_Emissoras" order by 1`);
     confere('sincronizar: dados de pagamento das empresas não mudam sem a chave do próprio CNPJ', JSON.stringify(empAntes) === JSON.stringify(empDepois), empDepois);
-    const trava = (await q(`select "Valor" from "Cobranca_Estado" where id = 'sinc:trava'`))[0];
     confere('sincronizar: trava solta no fim', trava && new Date(trava.Valor.ate) <= new Date(Date.now() + 2000), trava);
 
     // ---------- nota por e-mail ao financeiro (22/11/2026) ----------
@@ -208,9 +263,23 @@ async function criarSimulador() {
       }
       await q(`delete from "Extrato_Saidas" where "Transacao_Id" like 'ft_teste_saida_flx%'`);
       await q(`delete from "Extrato_Observacoes" where "Transacao_Id" like 'ft_teste_saida_flx%'`);
-      // Volta o estado real, menos um registro de troca de banco de verdade (banco-antes / banco-trocado).
-      await q(`delete from "Cobranca_Estado" where id not like 'banco-antes:CNPJ %' and id not like 'banco-trocado:CNPJ %'`);
-      for (const e of estadoAntes) await q(`insert into "Cobranca_Estado" (id, "Valor") values ($1, $2) on conflict (id) do nothing`, [e.id, JSON.stringify(e.Valor)]);
+      // Volta SÓ o que o teste mexe (30/11/2026): a trava e o "sinc" como estavam, e some o 'conta-teste:*'. O resto do
+      // estado real não é regravado (antes apagava tudo e regravava o retrato antigo, por cima do que mudasse no meio).
+      await db.query('begin');
+      try {
+        await q(`delete from "Cobranca_Estado" where id like 'conta-teste:%'`);
+        for (const k of ['sinc', 'sinc:trava']) {
+          const e = estadoAntes.find((x) => x.id === k);
+          if (e) await q(`insert into "Cobranca_Estado" (id, "Valor") values ($1, $2) on conflict (id) do update set "Valor" = excluded."Valor"`, [k, JSON.stringify(e.Valor)]);
+          else await q(`delete from "Cobranca_Estado" where id = $1`, [k]);
+        }
+        await db.query('commit');
+      } catch (e) { await db.query('rollback'); throw e; }
+      const estadoDepois = await q(`select id, "Valor" from "Cobranca_Estado"`);
+      const mapaE = (l) => Object.fromEntries(l.map((x) => [x.id, JSON.stringify(x.Valor)]));
+      const ea = mapaE(estadoAntes), ed = mapaE(estadoDepois);
+      const mudou = Object.keys({ ...ea, ...ed }).filter((k) => ea[k] !== ed[k]);
+      confere('limpeza: o estado real das cobranças ficou igual ao de antes', !mudou.length, mudou);
     } catch (e) { console.log('ERRO na limpeza do banco', e.message); }
     await db.end();
     await t.sairEApagarUsuarioDeTeste().catch(() => {});

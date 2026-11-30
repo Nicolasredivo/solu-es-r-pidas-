@@ -80,6 +80,10 @@ alter table "Conciliacao" add column if not exists "Anotacao" text;
 alter table "Recebimentos" add column if not exists "Chamado_Ref" text references "Chamados"(id) on delete set null;
 -- Quando o serviço avulso foi feito (o dono escolhe; a data de pagamento continua a do PIX). 28/11/2026.
 alter table "Recebimentos" add column if not exists "Data_Servico" date;
+-- Bloco "Boletos pagos" do Financeiro (29/11/2026, pedido do dono): quando ele tocou "Visto ✓" num boleto pago.
+-- Vazio = ainda aparece no bloco (se for boleto pago pelo Asaas registrado depois do corte 'pagos-inicio').
+-- (Não confundir com "Visto_Em": é quando o CLIENTE abriu a fatura.)
+alter table "Recebimentos" add column if not exists "Visto_Pago_Em" timestamptz;
 -- Observação do dono em cada movimentação do extrato do Asaas, entrada ou saída (28/11/2026). id = conta:transação.
 create table if not exists "Extrato_Observacoes" (
   id text primary key,
@@ -121,6 +125,9 @@ create table if not exists "Cobranca_Estado" (
 insert into "Cobranca_Estado" (id, "Valor") values ('inicio', jsonb_build_object('quando', now())) on conflict (id) do nothing;
 -- Corte: saídas de antes desta data não perguntam (não encher a fila com o passado).
 insert into "Cobranca_Estado" (id, "Valor") values ('saidas-inicio', '{"data": "2026-11-01"}') on conflict (id) do nothing;
+-- Corte do bloco "Boletos pagos" (29/11/2026): só os boletos com baixa registrada a partir de hoje aparecem; os pagos
+-- antes não entram (nenhuma linha antiga foi mexida).
+insert into "Cobranca_Estado" (id, "Valor") values ('pagos-inicio', '{"quando": "2026-11-29T00:00:00-03:00"}') on conflict (id) do nothing;
 
 grant select, insert, update, delete on "Cobranca_Eventos", "Conciliacao", "Cobranca_Estado" to n8n_app;
 -- A sincronização troca os dados de pagamento do CNPJ para a conta do Asaas quando a chave PIX chega lá (cob_banco_asaas).
@@ -248,6 +255,61 @@ create or replace function cob_item(r "Recebimentos") returns jsonb language sql
     'ultimo', (select jsonb_build_object('tipo', e."Tipo", 'texto', e."Texto", 'quando', e."Quando")
                  from "Cobranca_Eventos" e where e."Recebimento_Ref" = r.id order by e."Quando" desc limit 1))
   from (select 1) x left join "Notas_Fiscais" n on n.id = r."Nota_Ref" $$;
+
+-- Uma conta recebida como a página Recebidos mostra: a cobrança + o PDF da nota (do sistema ou trazida de fora), quem
+-- pagou (entrada do Asaas ligada) e quando a baixa foi registrada. Usada pelos Recebidos e pelo bloco "Boletos pagos".
+create or replace function cob_recebido_item(r "Recebimentos") returns jsonb language sql stable as $$
+  select cob_item(r) || jsonb_build_object(
+    'notaPdf', (select n."Pdf_Nota" -> 0 ->> 'url' from "Notas_Fiscais" n where n.id = r."Nota_Ref"),
+    'arquivoPdf', (select a."Arquivo" -> 0 ->> 'url' from "Arquivos_Cliente" a where a.id = r."Arquivo_Ref"),
+    'arquivoTipo', (select a."Tipo" from "Arquivos_Cliente" a where a.id = r."Arquivo_Ref"),
+    -- A baixa guarda o Transacao_Id da entrada (28/11/2026: antes procurava pelo id e o nome nunca aparecia).
+    'pagador', (select c."Pagador" from "Conciliacao" c where c."Transacao_Id" = r."Baixa_Ref" or c."Recebimento_Ref" = r.id limit 1),
+    'registradoEm', (select max(e."Quando") from "Cobranca_Eventos" e where e."Recebimento_Ref" = r.id and e."Tipo" = 'pago')) $$;
+
+-- ========== Boletos pagos (29/11/2026, pedido do dono) ==========
+-- Bloco verde do Financeiro com cada boleto que o cliente pagou, até o dono tocar "Visto ✓".
+-- Entra: cobrança do Asaas (tem Asaas_Cobranca_Id) que recebeu baixa
+--   - pela conferência com o Asaas (Baixa_Por 'asaas'), pago no boleto ou no PIX do próprio boleto (billingType PIX);
+--   - por conciliação (Baixa_Por 'conciliacao'): uma entrada de PIX no Asaas ligada ao boleto, sozinha (mesmo cliente e
+--     valor) ou confirmada pelo dono. Decisão: entra, porque é o pagamento do boleto.
+-- Fica de fora: baixa à mão (Baixa_Por 'manual', o "Recebi por fora" do sistema; ou RECEIVED_IN_CASH, baixa feita
+-- direto no painel do Asaas), PIX avulso, transferência e entrada anotada (não têm boleto).
+create or replace function cob_boleto_pago(r "Recebimentos") returns boolean language sql stable as $$
+  select coalesce(r."Status" = 'Recebido' and coalesce(r."Asaas_Cobranca_Id", '') <> ''
+     and (r."Baixa_Por" = 'conciliacao' or (r."Baixa_Por" = 'asaas' and coalesce(r."Asaas_Status", '') <> 'RECEIVED_IN_CASH')), false) $$;
+-- Corte: baixa registrada antes disto não aparece (Cobranca_Estado 'pagos-inicio').
+create or replace function cob_pagos_corte() returns timestamptz language sql stable as $$
+  select coalesce((select ("Valor" ->> 'quando')::timestamptz from "Cobranca_Estado" where id = 'pagos-inicio'), timestamptz '2026-11-29 00:00:00-03') $$;
+-- Os pagos que o dono ainda não marcou como vistos, do pagamento mais recente para o mais antigo.
+-- 'atrasoDias': 0 = no prazo (vencimento em fim de semana ou feriado vale até o dia útil seguinte); null = sem vencimento.
+create or replace function cob_pagos_nao_vistos() returns jsonb language sql stable as $$
+  select coalesce(jsonb_agg(x.j order by x.dia desc nulls last, x.reg desc nulls last, x.id), '[]'::jsonb) from (
+    select r.id, r."Data_Recebimento" dia, ev.quando reg,
+           cob_recebido_item(r) || jsonb_build_object('atrasoDias',
+             case when r."Vencimento" is null or r."Data_Recebimento" is null then null
+                  when r."Data_Recebimento" <= cob_dia_util(r."Vencimento") then 0
+                  else r."Data_Recebimento" - r."Vencimento" end) j
+      from "Recebimentos" r
+      left join lateral (select max(e."Quando") quando from "Cobranca_Eventos" e where e."Recebimento_Ref" = r.id and e."Tipo" = 'pago') ev on true
+     where r."Status" = 'Recebido' and r."Visto_Pago_Em" is null and cob_boleto_pago(r)
+       and coalesce(ev.quando, r."Atualizado_Em", r."Data_Recebimento"::timestamptz) >= cob_pagos_corte()) x $$;
+-- "Visto ✓" numa linha (p.id) ou "Marcar todos como vistos" (p.todos = 'sim'). Só marca o que está no bloco.
+create or replace function cob_marcar_visto_pago(p jsonb) returns jsonb language plpgsql as $$
+declare n int; ids text[];
+begin
+  ids := array(select x ->> 'id' from jsonb_array_elements(cob_pagos_nao_vistos()) x);
+  if coalesce(cob_txt(p, 'todos'), '') = 'sim' then
+    update "Recebimentos" set "Visto_Pago_Em" = now() where id = any (ids) and "Visto_Pago_Em" is null;
+  elsif cob_txt(p, 'id') is not null then
+    update "Recebimentos" set "Visto_Pago_Em" = now() where id = cob_txt(p, 'id') and id = any (ids) and "Visto_Pago_Em" is null;
+  else
+    return jsonb_build_object('ok', false, 'mensagem', 'Escolha o boleto.');
+  end if;
+  get diagnostics n = row_count;
+  return jsonb_build_object('ok', true, 'marcados', n,
+    'mensagem', case when n = 0 then 'Já estava visto.' when n = 1 then 'Marcado como visto.' else n || ' boletos marcados como vistos.' end);
+end $$;
 
 -- Divide em parcelas, em centavos: as primeiras arredondadas e a última com a sobra (soma sempre exata).
 create or replace function cob_parcela(total numeric, n int, i int) returns numeric language sql immutable as $$
@@ -418,6 +480,8 @@ begin
         exists (select 1 from "Empresas_Emissoras" x where x."Codigo" = substr(e.id, 7) and coalesce(x."Banco", '') ~ '^\s*461\M')))
       from "Cobranca_Estado" e where e.id like 'conta:%'), '{}'::jsonb),
     'sinc', (select "Valor" from "Cobranca_Estado" where id = 'sinc'),
+    -- Boletos pagos que o dono ainda não marcou como vistos (29/11/2026): bloco verde próprio no Financeiro.
+    'pagosNaoVistos', cob_pagos_nao_vistos(),
     -- Saídas do Asaas sem explicação (29/11/2026): o "Precisa de você" pergunta do que se trata.
     'saidas', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'conta', x."Conta", 'transacaoId', x."Transacao_Id", 'data', x."Data",
           'valor', x."Valor", 'tipo', x."Tipo", 'descricao', x."Descricao") order by x."Data" desc, x."Criado_Em" desc)
@@ -441,13 +505,8 @@ begin
   fim := (ini + interval '1 month')::date;
   return jsonb_build_object('ok', true, 'mes', mes, 'hoje', hoje,
     'primeiroMes', (select to_char(min("Data_Recebimento"), 'YYYY-MM') from "Recebimentos" where "Status" = 'Recebido'),
-    'itens', coalesce((select jsonb_agg(cob_item(r) || jsonb_build_object(
-        'notaPdf', (select n."Pdf_Nota" -> 0 ->> 'url' from "Notas_Fiscais" n where n.id = r."Nota_Ref"),
-        'arquivoPdf', (select a."Arquivo" -> 0 ->> 'url' from "Arquivos_Cliente" a where a.id = r."Arquivo_Ref"),
-        'arquivoTipo', (select a."Tipo" from "Arquivos_Cliente" a where a.id = r."Arquivo_Ref"),
-        -- A baixa guarda o Transacao_Id da entrada (28/11/2026: antes procurava pelo id e o nome nunca aparecia).
-        'pagador', (select c."Pagador" from "Conciliacao" c where c."Transacao_Id" = r."Baixa_Ref" or c."Recebimento_Ref" = r.id limit 1),
-        'registradoEm', (select max(e."Quando") from "Cobranca_Eventos" e where e."Recebimento_Ref" = r.id and e."Tipo" = 'pago'))
+    -- (29/11/2026: as peças a mais de cada linha foram para cob_recebido_item, usada também pelo bloco "Boletos pagos".)
+    'itens', coalesce((select jsonb_agg(cob_recebido_item(r)
       order by r."Data_Recebimento" desc, r."Cliente_Nome")
       from "Recebimentos" r
      where r."Status" = 'Recebido' and r."Data_Recebimento" >= ini and r."Data_Recebimento" < fim), '[]'::jsonb));
@@ -556,6 +615,8 @@ begin
   if acao = 'recebidos' then return jsonb_build_object('resposta', cob_recebidos(p)); end if;
   if acao = 'recebido-ano' then return jsonb_build_object('resposta', cob_recebido_ano(p)); end if;
   if acao = 'preparar' then return jsonb_build_object('resposta', cob_preparar(p)); end if;
+  -- "Visto ✓" no bloco "Boletos pagos" (29/11/2026): p.id de uma linha, ou p.todos = 'sim'.
+  if acao = 'marcar-visto-pago' then return jsonb_build_object('resposta', cob_marcar_visto_pago(p)); end if;
 
   if acao = 'criar' then
     if grupo is null or grupo !~ '^[A-Za-z0-9-]{8,64}$' then
@@ -1312,9 +1373,13 @@ end $$;
 -- Passo 1: trava (uma sincronização por vez), lista o que perguntar ao Asaas e reserva os lembretes da véspera.
 create or replace function cob_sinc_plano(p jsonb) returns jsonb language plpgsql as $$
 -- (p.hora só existe para o teste conferir o lembrete fora do horário; o fluxo nunca manda.)
+-- p.ids (SÓ TESTE, 30/11/2026): a cópia de teste com o Asaas simulado passa os ids das cobranças de teste e o plano
+-- olha só para elas (pagamentos, faturas vistas, e-mails, avisos). O fluxo real manda '{}' (ids nulo = tudo).
+-- Motivo: em 29/11/2026 o teste rodou sobre as cobranças reais e o simulador deu 4 boletos reais como pagos.
 declare ok int; hoje date := cob_hoje(); hora int := coalesce(cob_num(p, 'hora')::int, extract(hour from now() at time zone 'America/Sao_Paulo')::int);
   chamadas jsonb := '[]'; r record; conta text; desde date := cob_hoje() - 3; lembretes jsonb := '[]'; taxas boolean; reservado text;
   emails_desde timestamptz; g record; base "Recebimentos"; dias int; busca jsonb;
+  so text[] := case when jsonb_typeof(p -> 'ids') = 'array' then array(select jsonb_array_elements_text(p -> 'ids')) end;
 begin
   insert into "Cobranca_Estado" (id, "Valor") values ('sinc:trava', jsonb_build_object('ate', now() + interval '10 minutes'))
   on conflict (id) do update set "Valor" = excluded."Valor" where ("Cobranca_Estado"."Valor" ->> 'ate')::timestamptz < now()
@@ -1322,6 +1387,10 @@ begin
   if ok is null then return jsonb_build_object('ok', true, 'ocupado', true); end if;
   -- Lembrete reservado numa volta que parou no meio (PC desligou, erro): libera para tentar de novo.
   delete from "Cobranca_Eventos" where "Tipo" = 'lembrete-reservado' and "Quando" < now() - interval '30 minutes';
+  -- PC desligado mais de 3 dias (30/11/2026): lê desde a véspera da última sincronização (no máximo 30 dias atrás),
+  -- para nenhuma entrada ou saída do período ficar de fora. No dia a dia continua "últimos 3 dias".
+  desde := greatest(hoje - 30, least(hoje - 3, coalesce((select (coalesce("Valor" ->> 'fim', "Valor" ->> 'quando'))::timestamptz::date
+             from "Cobranca_Estado" where id = 'sinc'), hoje - 3) - 1));
   foreach conta in array array['CNPJ 1', 'CNPJ 2'] loop
     chamadas := chamadas
       || jsonb_build_object('conta', conta, 'metodo', 'GET', 'url', 'https://api.asaas.com/v3/finance/balance', 'ref', jsonb_build_object('tipo', 'saldo', 'conta', conta))
@@ -1341,19 +1410,20 @@ begin
     -- Taxas: uma vez por dia basta.
     taxas := null;
     select coalesce(("Valor" ->> 'taxasEm')::date, '2000-01-01') < hoje into taxas from "Cobranca_Estado" where id = 'conta:' || conta;
-    if coalesce(taxas, true) then
+    if coalesce(taxas, true) or so is not null then
       chamadas := chamadas || jsonb_build_object('conta', conta, 'metodo', 'GET', 'url', 'https://api.asaas.com/v3/myAccount/fees', 'ref', jsonb_build_object('tipo', 'taxas', 'conta', conta));
     end if;
     -- Agência e conta no Asaas (vão nos dados de pagamento das notas e recibos quando o PIX do CNPJ estiver lá): 1x/dia.
     taxas := null;
     select coalesce(("Valor" ->> 'numeroEm')::date, '2000-01-01') < hoje into taxas from "Cobranca_Estado" where id = 'conta:' || conta;
-    if coalesce(taxas, true) then
+    if coalesce(taxas, true) or so is not null then
       chamadas := chamadas || jsonb_build_object('conta', conta, 'metodo', 'GET', 'url', 'https://api.asaas.com/v3/myAccount/accountNumber', 'ref', jsonb_build_object('tipo', 'numero-conta', 'conta', conta));
     end if;
   end loop;
   -- Cada boleto aberto: como está no Asaas e se o cliente já abriu a fatura.
   for r in select id, "Asaas_Cobranca_Id" as pid, "Asaas_Conta" as aconta, "Visto_Em" as visto from "Recebimentos"
             where coalesce("Asaas_Cobranca_Id", '') <> '' and ("Status" = 'Pendente' or ("Status" = 'Recebido' and "Asaas_Status" = 'CONFIRMED'))
+              and (so is null or id = any (so))
             order by "Vencimento" limit 150 loop
     chamadas := chamadas || jsonb_build_object('conta', r.aconta, 'metodo', 'GET', 'url', 'https://api.asaas.com/v3/payments/' || r.pid, 'ref', jsonb_build_object('tipo', 'pagamento', 'id', r.id));
     if r.visto is null then
@@ -1369,6 +1439,7 @@ begin
     for g in select coalesce(x."Grupo", x.id) as k, min(x.id) as primeiro from "Recebimentos" x
               where x."Status" = 'Pendente' and coalesce(x."Asaas_Cobranca_Id", '') <> ''
                 and x."Asaas_Status" in ('PENDING', 'AWAITING_RISK_ANALYSIS') and x."Cliente_Ref" is not null
+                and (so is null or x.id = any (so))
                 -- Boleto criado depois de ligar os e-mails (a conta pode ser mais antiga: "Gerar boleto" numa nota de antes),
                 -- ou feito direto no painel do Asaas depois disso (os avisos do Asaas estão desligados: só o sistema avisa).
                 and (exists (select 1 from "Cobranca_Eventos" ce where ce."Chave" = 'criado:' || x.id and ce."Quando" >= emails_desde)
@@ -1400,7 +1471,7 @@ begin
     end loop;
     -- (b) Aviso dos 30 dias: o boleto não pode mais ser pago; quem resolve é o dono (só um aviso, no sistema).
     for r in select x.* from "Recebimentos" x where x."Status" = 'Pendente' and coalesce(x."Asaas_Cobranca_Id", '') <> ''
-              and x."Vencimento" is not null and hoje - x."Vencimento" >= 30 loop
+              and x."Vencimento" is not null and hoje - x."Vencimento" >= 30 and (so is null or x.id = any (so)) loop
       update "Recebimentos" set "Aviso" = 'Venceu há mais de 30 dias e o boleto não pode mais ser pago: dê uma data nova, a baixa (se recebeu por fora) ou cancele.'
        where id = r.id and coalesce("Aviso", '') not like 'Venceu há mais de 30 dias%';
       perform cob_evento(r.id, 'limite', 'Venceu há mais de 30 dias: o boleto não pode mais ser pago.', 'limite30:' || r."Asaas_Cobranca_Id" || ':' || r."Vencimento");
@@ -1411,7 +1482,7 @@ begin
       with candidatos as (
         select x.* from "Recebimentos" x
          where x."Status" = 'Pendente' and coalesce(x."Asaas_Cobranca_Id", '') <> '' and x."Asaas_Status" in ('PENDING', 'AWAITING_RISK_ANALYSIS')
-           and x."Vencimento" = hoje + 1 and x."Cliente_Ref" is not null)
+           and x."Vencimento" = hoje + 1 and x."Cliente_Ref" is not null and (so is null or x.id = any (so)))
       select c.*, cob_emails(c."Cliente_Ref") as emails from candidatos c
     loop
       if coalesce(array_length(r.emails, 1), 0) = 0 then
@@ -1437,7 +1508,8 @@ begin
         with candidatos as (
           select x.* from "Recebimentos" x
            where x."Status" = 'Pendente' and coalesce(x."Asaas_Cobranca_Id", '') <> '' and x."Asaas_Status" in ('PENDING', 'OVERDUE')
-             and x."Vencimento" < hoje and hoje - x."Vencimento" between 1 and 29 and (hoje - x."Vencimento" - 1) % 3 = 0 and x."Cliente_Ref" is not null)
+             and x."Vencimento" < hoje and hoje - x."Vencimento" between 1 and 29 and (hoje - x."Vencimento" - 1) % 3 = 0 and x."Cliente_Ref" is not null
+             and (so is null or x.id = any (so)))
         select c.*, cob_emails(c."Cliente_Ref") as emails from candidatos c
       loop
         dias := hoje - r."Vencimento";
@@ -1461,7 +1533,7 @@ begin
   end if;
   lembretes := coalesce((select jsonb_agg(l || jsonb_build_object('destinos', cob_destinos(array(select jsonb_array_elements_text(l -> 'emails')))))
                           from jsonb_array_elements(lembretes) l), '[]'::jsonb);
-  return jsonb_build_object('ok', true, 'ocupado', false, 'chamadas', chamadas, 'lembretes', lembretes, 'hoje', hoje,
+  return jsonb_build_object('ok', true, 'ocupado', false, 'chamadas', chamadas, 'lembretes', lembretes, 'hoje', hoje, 'so', to_jsonb(so),
     'clientesConhecidos', coalesce((select jsonb_agg(jsonb_build_object('conta', coalesce(nullif("Asaas_Conta", ''), 'CNPJ 1'), 'asaas', "Asaas_Customer_Id"))
       from "Entidades_Cadastradas" where coalesce("Asaas_Customer_Id", '') <> ''), '[]'::jsonb));
 end $$;
@@ -1474,29 +1546,37 @@ declare x jsonb; ref jsonb; res jsonb; pay jsonb; rid text; r "Recebimentos"; st
   cli text; novo text; tx jsonb; pagos int := 0; importados int := 0; hoje date := cob_hoje(); ini timestamptz; n "Notas_Fiscais";
   a "Arquivos_Cliente"; cand record; ncand int; dinheiro jsonb := '[]'; conc "Conciliacao"; sugeridos int := 0; vinculados int := 0; regra jsonb;
   estado jsonb; taxa numeric; promo date; pdf jsonb;
+  -- p.so (SÓ TESTE, 30/11/2026): ids das cobranças de teste (vêm do plano). Com ele, nada além delas é mexido: sem
+  -- importar lista/extrato do Asaas, sem conciliação, notas, recibos, descrição/PDF de boleto real nem troca de banco.
+  -- Saldo, PIX, agência/conta e taxas do Asaas simulado vão para 'conta-teste:<conta>' (o app nunca lê essa chave).
+  so text[] := case when jsonb_typeof(p -> 'so') = 'array' then array(select jsonb_array_elements_text(p -> 'so')) end;
+  cid text;
 begin
   select ("Valor" ->> 'quando')::timestamptz into ini from "Cobranca_Estado" where id = 'inicio';
   for x in select * from jsonb_array_elements(coalesce(p -> 'respostas', '[]')) loop
     ref := x -> 'ref'; res := x -> 'resposta'; conta := ref ->> 'conta';
+    cid := case when so is null then 'conta:' else 'conta-teste:' end || coalesce(conta, '');
+    if so is not null and (ref ->> 'tipo' in ('lista', 'extrato', 'extrato-saidas')
+        or (ref ->> 'tipo' in ('pagamento', 'visto') and not coalesce(ref ->> 'id' = any (so), false))) then continue; end if;
     if res ? 'error' then
       if ref ->> 'tipo' in ('saldo', 'pix', 'taxas') then
-        insert into "Cobranca_Estado" (id, "Valor") values ('conta:' || conta, jsonb_build_object('erro', left(res -> 'error' ->> 'message', 200), 'erroEm', now()))
+        insert into "Cobranca_Estado" (id, "Valor") values (cid, jsonb_build_object('erro', left(res -> 'error' ->> 'message', 200), 'erroEm', now()))
         on conflict (id) do update set "Valor" = "Cobranca_Estado"."Valor" || excluded."Valor";
       end if;
       continue;
     end if;
     if ref ->> 'tipo' = 'saldo' then
-      insert into "Cobranca_Estado" (id, "Valor") values ('conta:' || conta, jsonb_build_object('saldo', (res ->> 'balance')::numeric, 'saldoEm', now(), 'erro', null))
+      insert into "Cobranca_Estado" (id, "Valor") values (cid, jsonb_build_object('saldo', (res ->> 'balance')::numeric, 'saldoEm', now(), 'erro', null))
       on conflict (id) do update set "Valor" = "Cobranca_Estado"."Valor" || excluded."Valor";
     elsif ref ->> 'tipo' = 'pix' then
       -- Quais chaves (tipo e chave) também ficam guardadas: a do próprio CNPJ ativa = portabilidade concluída.
-      insert into "Cobranca_Estado" (id, "Valor") values ('conta:' || conta, jsonb_build_object('pix', jsonb_array_length(coalesce(res -> 'data', '[]')) > 0,
+      insert into "Cobranca_Estado" (id, "Valor") values (cid, jsonb_build_object('pix', jsonb_array_length(coalesce(res -> 'data', '[]')) > 0,
           'pixChaves', coalesce((select jsonb_agg(jsonb_build_object('tipo', k.v ->> 'type', 'chave', k.v ->> 'key'))
                                    from jsonb_array_elements(coalesce(res -> 'data', '[]')) as k(v) where coalesce(k.v ->> 'status', 'ACTIVE') = 'ACTIVE'), '[]'::jsonb)))
       on conflict (id) do update set "Valor" = "Cobranca_Estado"."Valor" || excluded."Valor";
     elsif ref ->> 'tipo' = 'numero-conta' then
       if coalesce(res ->> 'account', '') ~ '^[0-9]+$' then
-        insert into "Cobranca_Estado" (id, "Valor") values ('conta:' || conta, jsonb_build_object('agencia', coalesce(nullif(res ->> 'agency', ''), '0001'),
+        insert into "Cobranca_Estado" (id, "Valor") values (cid, jsonb_build_object('agencia', coalesce(nullif(res ->> 'agency', ''), '0001'),
             'conta', (res ->> 'account') || case when coalesce(res ->> 'accountDigit', '') ~ '^[0-9A-Za-z]$' then '-' || (res ->> 'accountDigit') else '' end,
             'numeroEm', hoje))
         on conflict (id) do update set "Valor" = "Cobranca_Estado"."Valor" || excluded."Valor";
@@ -1505,7 +1585,7 @@ begin
       promo := cob_data(res -> 'payment' -> 'bankSlip', 'expirationDate');
       taxa := case when promo is not null and promo > hoje then (res -> 'payment' -> 'bankSlip' ->> 'discountValue')::numeric
                    else (res -> 'payment' -> 'bankSlip' ->> 'defaultValue')::numeric end;
-      insert into "Cobranca_Estado" (id, "Valor") values ('conta:' || conta, jsonb_build_object('taxaBoleto', taxa, 'promoAte', promo,
+      insert into "Cobranca_Estado" (id, "Valor") values (cid, jsonb_build_object('taxaBoleto', taxa, 'promoAte', promo,
           'taxaAviso', (res -> 'notification' ->> 'messagingFeeValue')::numeric, 'taxasEm', hoje))
       on conflict (id) do update set "Valor" = "Cobranca_Estado"."Valor" || excluded."Valor";
     elsif ref ->> 'tipo' = 'pagamento' then
@@ -1575,7 +1655,7 @@ begin
 
   -- Entradas novas: de qual cobrança é cada uma? Mesmo valor (ao centavo) e mesma conta. O documento do pagador
   -- igual ao do cliente (ou o próprio cliente no Asaas) dá certeza: baixa sozinha. Sem certeza: vira sugestão.
-  for conc in select * from "Conciliacao" where "Status" = 'novo' order by "Data", "Criado_Em" loop
+  for conc in select * from "Conciliacao" where "Status" = 'novo' and so is null order by "Data", "Criado_Em" loop
     -- "Sempre tratar assim" que o dono marcou para este pagador (28/11/2026).
     select g."Valor" into regra from "Cobranca_Estado" g where g.id = 'regra-pagador:' || cob_chave_pagador(conc."Pagador_Documento", conc."Pagador");
     -- Dinheiro mandado pelo próprio dono (ex.: o saldo do Inter passando para o Asaas, 22/11/2026): não é pagamento de
@@ -1628,7 +1708,7 @@ begin
 
   -- Notas emitidas depois do começo das cobranças: toda nota vira "a receber" (com boleto, liga; sem boleto, cria).
   for n in select * from "Notas_Fiscais" nf where nf."Ambiente" = 'Producao' and nf."Status" = 'Emitida' and ini is not null and nf."Emitida_Em" >= ini
-             and not exists (select 1 from "Recebimentos" x where x."Nota_Ref" = nf.id) loop
+             and so is null and not exists (select 1 from "Recebimentos" x where x."Nota_Ref" = nf.id) loop
     if cob_ligar_por_link(n.id) = 0 then perform cob_registrar_nota(n.id); end if;
   end loop;
   -- Descrição do boleto com o número da nota ("Referente à NFS-e nº X"): pede ao Asaas o que ainda falta (ligado pela
@@ -1636,7 +1716,7 @@ begin
   for r in select x.* from "Recebimentos" x join "Notas_Fiscais" nf on nf.id = x."Nota_Ref"
             where x."Status" = 'Pendente' and coalesce(x."Asaas_Cobranca_Id", '') <> ''
               and coalesce(x."Asaas_Status", '') in ('PENDING', 'OVERDUE', 'AWAITING_RISK_ANALYSIS')
-              and nf."Status" = 'Emitida' and coalesce(nf."Numero_NFSe", '') <> ''
+              and nf."Status" = 'Emitida' and coalesce(nf."Numero_NFSe", '') <> '' and (so is null or x.id = any (so))
               and not exists (select 1 from "Cobranca_Eventos" e
                                where e."Chave" in ('descricao:' || x.id || ':' || btrim(nf."Numero_NFSe"),
                                                    'descricao-erro:' || x.id || ':' || btrim(nf."Numero_NFSe") || ':' || hoje))
@@ -1649,7 +1729,7 @@ begin
   for r in select x.* from "Recebimentos" x join "Notas_Fiscais" nf on nf.id = x."Nota_Ref"
             where x."Status" = 'Pendente' and coalesce(x."Asaas_Cobranca_Id", '') <> ''
               and coalesce(x."Asaas_Status", '') in ('PENDING', 'OVERDUE', 'AWAITING_RISK_ANALYSIS')
-              and nf."Status" = 'Emitida' and jsonb_array_length(nf."Pdf_Nota") > 0
+              and nf."Status" = 'Emitida' and jsonb_array_length(nf."Pdf_Nota") > 0 and (so is null or x.id = any (so))
               and not exists (select 1 from "Cobranca_Eventos" e
                                where e."Chave" in ('nf-pdf:' || x.id || ':' || nf.id, 'nf-pdf-erro:' || x.id || ':' || nf.id || ':' || hoje))
             order by x."Criado_Em" desc limit 20 loop
@@ -1658,7 +1738,7 @@ begin
   end loop;
   -- Nota cancelada: a conta sem boleto é cancelada junto; boleto aberto fica avisado para o dono decidir.
   for r in select x.* from "Recebimentos" x join "Notas_Fiscais" nf on nf.id = x."Nota_Ref"
-            where nf."Status" = 'Cancelada' and x."Status" = 'Pendente' loop
+            where nf."Status" = 'Cancelada' and x."Status" = 'Pendente' and (so is null or x.id = any (so)) loop
     if coalesce(r."Asaas_Cobranca_Id", '') = '' then
       update "Recebimentos" set "Status" = 'Cancelado', "Atualizado_Em" = now() where id = r.id;
       perform cob_evento(r.id, 'cancelado', 'A nota foi cancelada, então esta conta a receber também.', 'cancelado:' || r.id);
@@ -1669,14 +1749,14 @@ begin
   end loop;
   -- Recibos gerados no sistema (o recibo é a cobrança de quem não tem nota): entram no A receber sem previsão.
   for a in select * from "Arquivos_Cliente" ac where ac."Tipo" = 'recibo' and ac."Origem" = 'gerado' and coalesce(ac."Valor", 0) > 0
-             and ini is not null and ac."Criado_Em" >= ini and not exists (select 1 from "Recebimentos" x where x."Arquivo_Ref" = ac.id) loop
+             and ini is not null and ac."Criado_Em" >= ini and so is null and not exists (select 1 from "Recebimentos" x where x."Arquivo_Ref" = ac.id) loop
     perform cob_registrar_recibo(a.id);
   end loop;
 
   -- Chave PIX do CNPJ chegou ao Asaas: notas e recibos daquele CNPJ passam a sair com a conta do Asaas. Um erro aqui
   -- nunca derruba a sincronização (fica anotado em "banco-erro").
   begin
-    perform cob_banco_asaas();
+    if so is null then perform cob_banco_asaas(); end if;
   exception when others then
     insert into "Cobranca_Estado" (id, "Valor") values ('banco-erro', jsonb_build_object('quando', now(), 'erro', left(sqlerrm, 200)))
     on conflict (id) do update set "Valor" = excluded."Valor";

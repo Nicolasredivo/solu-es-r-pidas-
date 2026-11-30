@@ -48,11 +48,14 @@ const SIM_CLIENTE = {
     confere('salvar-entidade (cliente)', se.ok === true && ent && ent.fields.Razao_Social_Nome === 'TESTE MIGRACAO condominio' && ent.fields.Tipo_Documento === 'CNPJ - Condomínio' && ent.fields.Status === 'Ativo', { se, f: ent && ent.fields });
     confere('salvar-entidade (local e contato)', locs.length === 1 && locs[0].fields.Observacoes_Acesso === 'portaria' && cons.length === 1 && cons[0].fields.WhatsApps === '5547911111111\n5547922222222' && cons[0].fields.Cargo_Funcao === 'Síndico', { l: locs.map((x) => x.fields), c: cons.map((x) => x.fields) });
     confere('salvar-entidade (código do Asaas gravado)', ent && ent.fields.Asaas_Customer_Id === 'cus_teste_migracao', ent && ent.fields);
+    const idsAntesDup = new Set((await lista(CAD, 'Entidades_Cadastradas')).map((e) => e.id));
     const dup = await chamar(salvar.caminho, { documento: '00000000000353', tipo: 'CNPJ - Condomínio', razaoSocial: 'duplicado', locais: '[]', contatos: '[]' });
     await t.esperar(800);
-    confere('salvar-entidade de novo com o mesmo CNPJ', (await lista(CAD, 'Entidades_Cadastradas', "{CPF_CNPJ}='00000000000353'")).length >= 1, dup);
-    // apaga já o duplicado: senão o atualizar-cadastro (com razão) recusa o CNPJ repetido
-    for (const extra of (await lista(CAD, 'Entidades_Cadastradas', "{Razao_Social_Nome}='duplicado'"))) await local('DELETE', `/v0/${CAD}/Entidades_Cadastradas/${extra.id}`);
+    const comCnpjDeTeste = await lista(CAD, 'Entidades_Cadastradas', "{CPF_CNPJ}='00000000000353'");
+    confere('salvar-entidade de novo com o mesmo CNPJ', comCnpjDeTeste.length >= 1, dup);
+    // apaga já o duplicado: senão o atualizar-cadastro (com razão) recusa o CNPJ repetido. Pelo id que esta chamada
+    // criou (30/11/2026), nunca pelo nome: um cliente real chamado "duplicado" não pode sair junto.
+    for (const extra of comCnpjDeTeste.filter((e) => !idsAntesDup.has(e.id) && e.id !== (ent && ent.id))) await local('DELETE', `/v0/${CAD}/Entidades_Cadastradas/${extra.id}`);
 
     const atualizar = await t.copiaDeTeste('1UbdhChF8Pfse0of', { simulacoes: { ...SIM_CLIENTE, 'Grava cliente na Asaas': "return [{ json: { id: 'cus_teste_migracao' } }];" } });
     copias.push(atualizar);
@@ -132,9 +135,17 @@ const SIM_CLIENTE = {
     // ================= Configuração do Financeiro (linha de teste) =================
     const linha = await local('POST', `/v0/${FIN}/Config_Financeiro`, { fields: { Chave: 'teste-migracao', Saldo_Inicial: 1, Socio_1_Nome: 'Sócio A teste' } });
     apagar.push([FIN, 'Config_Financeiro', linha.id]);
+    // Se a troca não acontecer, a cópia gravaria na linha "principal" REAL (ou criaria uma): então PARA (30/11/2026).
     const cfg = await t.copiaDeTeste('FwwkYrUdHsBpJUhz', {
-      ajustar: (nodes) => t.trocarBusca(nodes, 'Acha a linha principal', "{Chave} = 'teste-migracao'").map((n) => (n.name !== 'Monta a chamada' ? n
-        : { ...n, parameters: { ...n.parameters, jsCode: n.parameters.jsCode.replace('Chave: "principal"', 'Chave: "teste-migracao"') } })),
+      ajustar: (nodes) => {
+        const monta = nodes.find((n) => n.name === 'Monta a chamada');
+        if (!monta) throw new Error('o nó "Monta a chamada" não existe mais: a cópia gravaria na configuração real (PARADO)');
+        const antesCod = monta.parameters.jsCode || '';
+        const depoisCod = antesCod.replace('Chave: "principal"', 'Chave: "teste-migracao"');
+        if (depoisCod === antesCod || /Chave:\s*["']principal["']/.test(depoisCod)) throw new Error('o "Monta a chamada" mudou: a troca para a linha de teste não pegou (PARADO, nada gravado)');
+        return t.trocarBusca(nodes, 'Acha a linha principal', "{Chave} = 'teste-migracao'")
+          .map((n) => (n.name !== 'Monta a chamada' ? n : { ...n, parameters: { ...n.parameters, jsCode: depoisCod } }));
+      },
     });
     copias.push(cfg);
     const sc = await chamar(cfg.caminho, { id: '', saldoInicial: '123.45', socio2Nome: 'Sócio B teste', aliquotaImposto: '6' });

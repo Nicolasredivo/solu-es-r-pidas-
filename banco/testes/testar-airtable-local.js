@@ -31,18 +31,21 @@ function confere(nome, cond, detalhe) {
     return q;
   };
   const antes = await contar();
+  let deTeste = [];
 
   try {
     // ---- fórmulas usadas pelos fluxos ----
     // Chamados de teste (o sistema pode não ter nenhum): um de cada situação, longe da agenda real.
+    // Sem Numero_Chamado (30/11/2026): o próximo chamado real é o maior número + 1, e um nº alto de teste existindo
+    // nesse instante (ou sobrando) faria o real nascer com esse número + 1. Saem pelo id no fim.
     const daqui = (dias) => new Date(Date.now() + dias * 86400000).toISOString();
-    const deTeste = (await api('POST', `/v0/${CAD}/Chamados`, { records: [
-      { fields: { Numero_Chamado: 990001, Status: 'Agendado', Reservado_Inicio: daqui(400), Reservado_Fim: daqui(400.1), Descricao_Solicitacao: 'TESTE MIGRACAO' } },
-      { fields: { Numero_Chamado: 990002, Status: 'Em andamento', Reservado_Inicio: daqui(-3), Descricao_Solicitacao: 'TESTE MIGRACAO' } },
-      { fields: { Numero_Chamado: 990003, Status: 'Concluído', Reservado_Inicio: daqui(401), Descricao_Solicitacao: 'TESTE MIGRACAO' } },
-      { fields: { Numero_Chamado: 990004, Status: 'Cancelado', Descricao_Solicitacao: 'TESTE MIGRACAO' } },
-      { fields: { Numero_Chamado: 990005, Descricao_Solicitacao: 'TESTE MIGRACAO' } },
-    ] })).json.records;
+    deTeste = (await api('POST', `/v0/${CAD}/Chamados`, { records: [
+      { fields: { Status: 'Agendado', Reservado_Inicio: daqui(400), Reservado_Fim: daqui(400.1), Descricao_Solicitacao: 'TESTE MIGRACAO' } },
+      { fields: { Status: 'Em andamento', Reservado_Inicio: daqui(-3), Descricao_Solicitacao: 'TESTE MIGRACAO' } },
+      { fields: { Status: 'Concluído', Reservado_Inicio: daqui(401), Descricao_Solicitacao: 'TESTE MIGRACAO' } },
+      { fields: { Status: 'Cancelado', Descricao_Solicitacao: 'TESTE MIGRACAO' } },
+      { fields: { Descricao_Solicitacao: 'TESTE MIGRACAO' } },
+    ] })).json.records || [];
     const chamados = await lista(CAD, 'Chamados');
     const st = (c) => c.fields.Status || '';
     confere('OR Agendado/Em andamento', (await lista(CAD, 'Chamados', f("OR({Status}='Agendado', {Status}='Em andamento')"))).length === chamados.filter((c) => ['Agendado', 'Em andamento'].includes(st(c))).length);
@@ -138,8 +141,9 @@ function confere(nome, cond, detalhe) {
     await api('DELETE', `/v0/${FIN}/Despesas?records%5B%5D=${desp1.records[0].id}`);
     confere('apagar de novo = 404', (await api('DELETE', `/v0/${CAD}/Usuarios/${u.id}`)).status === 404);
   } finally {
-    // os chamados de teste (nº 990001 a 990005) somem mesmo se algo acima quebrar: senão o
-    // próximo chamado real nasceria com número 990006
+    // os chamados de teste somem pelo id mesmo se algo acima quebrar
+    for (const c of deTeste) if (c && c.id) await api('DELETE', `/v0/${CAD}/Chamados/${c.id}`);
+    // sobra de versões antigas deste teste (nº 990001 a 990005), se existir: senão o próximo real nasceria com 990006
     for (const c of await lista(CAD, 'Chamados', f('AND({Numero_Chamado} >= 990001, {Numero_Chamado} <= 990005)'))) {
       await api('DELETE', `/v0/${CAD}/Chamados/${c.id}`);
     }

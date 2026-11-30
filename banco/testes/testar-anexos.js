@@ -11,8 +11,10 @@ const { CAD, local, chamar, confere } = t;
   let ent, ch, attId;
   await t.entrarComUsuarioDeTeste();
   try {
+    // Sem Numero_Chamado (30/11/2026): o próximo chamado real é o maior número + 1, e um 999999 de teste que sobrasse
+    // (ou existisse no instante em que o dono abre um chamado) faria o real nascer com 1000000.
     ent = await local('POST', `/v0/${CAD}/Entidades_Cadastradas`, { fields: { Razao_Social_Nome: 'TESTE MIGRACAO anexo' } });
-    ch = await local('POST', `/v0/${CAD}/Chamados`, { fields: { Numero_Chamado: 999999, Cliente_Ref: [ent.id], Cliente_Nome: 'TESTE MIGRACAO anexo', Status: 'Agendado', Descricao_Solicitacao: 'TESTE MIGRACAO anexo' } });
+    ch = await local('POST', `/v0/${CAD}/Chamados`, { fields: { Cliente_Ref: [ent.id], Cliente_Nome: 'TESTE MIGRACAO anexo', Status: 'Agendado', Descricao_Solicitacao: 'TESTE MIGRACAO anexo' } });
     const bytes = Buffer.from('foto de teste ' + Date.now());
     const up = await local('POST', `/v0/${CAD}/${ch.id}/Anexos/uploadAttachment`, { contentType: 'image/jpeg', file: bytes.toString('base64'), filename: 'foto teste.jpg' });
     attId = up.fields && up.fields.Anexos && up.fields.Anexos[0].id;

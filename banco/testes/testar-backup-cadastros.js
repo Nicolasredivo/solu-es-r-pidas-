@@ -20,6 +20,12 @@ const refazerBackup = async () => (await fetch('http://127.0.0.1:5690/backup-cad
   const original = fs.readFileSync(ARQ);
   const feitoAntes = lerBackup().feito_em;
   let copia, entId;
+  // Contatos que o teste criar saem pelo id (30/11/2026), nunca pelo nome: um contato real "Fulana Teste" ficaria.
+  const contatosAntes = new Set((await lista(CAD, 'Contatos_Solicitantes')).map((c) => c.id));
+  const contatosCriados = new Set();
+  const acharContatosCriados = async () => {
+    for (const c of await lista(CAD, 'Contatos_Solicitantes')) if (!contatosAntes.has(c.id) && c.fields.Nome_Contato === 'Fulana Teste') contatosCriados.add(c.id);
+  };
   await t.entrarComUsuarioDeTeste();
   try {
     copia = await t.copiaDeTeste('dFV53YYjsktzuEWw', { simulacoes: {
@@ -36,6 +42,7 @@ const refazerBackup = async () => (await fetch('http://127.0.0.1:5690/backup-cad
     for (let i = 0; i < 20; i++) { await t.esperar(500); b = lerBackup(); if (b.feito_em !== feitoAntes) break; }
     const [ent] = await lista(CAD, 'Entidades_Cadastradas', "{CPF_CNPJ}='00000000000434'");
     entId = ent && ent.id;
+    await acharContatosCriados();
     confere('cliente novo dispara o backup', se.ok === true && b.feito_em !== feitoAntes, { se, feito: b.feito_em });
     confere('backup novo já tem o cliente, o endereço e o contato', b.tabelas.Entidades_Cadastradas.some((r) => r.id === entId)
       && b.tabelas.Locais_Atendimento.some((r) => (r.fields.Cliente_Vinculado || [])[0] === entId)
@@ -71,7 +78,11 @@ const refazerBackup = async () => (await fetch('http://127.0.0.1:5690/backup-cad
     const erros = await t.errosDesde(inicio);
     if (copia) await copia.apagar().catch((e) => console.log('não apagou a cópia', e.message));
     for (const c of await lista(CAD, 'Entidades_Cadastradas', "{CPF_CNPJ}='00000000000434'")) await local('DELETE', `/v0/${CAD}/Entidades_Cadastradas/${c.id}`);
-    for (const c of await lista(CAD, 'Contatos_Solicitantes', "{Nome_Contato}='Fulana Teste'")) await local('DELETE', `/v0/${CAD}/Contatos_Solicitantes/${c.id}`);
+    await acharContatosCriados().catch(() => {});
+    for (const id of contatosCriados) {
+      const c = await local('GET', `/v0/${CAD}/Contatos_Solicitantes/${id}`);
+      if (c && c.id) await local('DELETE', `/v0/${CAD}/Contatos_Solicitantes/${id}`); // pode já ter saído no meio do teste
+    }
     fs.writeFileSync(ARQ, original); // o arquivo volta exatamente ao que era antes do teste
     await t.sairEApagarUsuarioDeTeste();
     await t.esperar(800);
