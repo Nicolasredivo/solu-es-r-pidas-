@@ -9380,3 +9380,11 @@ button.botao-microfone.hidden { display: none; }
   margin-left: 10px;
   opacity: 0.7;
 }
+
+/* Barra do topo (dono, 30/11/2026): no computador ela ficou vazia (busca e conexão foram para o menu).
+   Some de vez; só volta quando há aviso de servidor fora. No celular continua (tem o botão ☰). */
+@media (min-width: 768px) {
+  .topbar:not(:has(.aviso-servidor:not(.hidden))) {
+    display: none;
+  }
+}
