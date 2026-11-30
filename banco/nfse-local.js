@@ -104,13 +104,32 @@ function idDaDps(numero, emissor) {
   return 'DPS' + CONFIG.municipioIbge + '2' + em.cnpj + String(em.serie).padStart(5, '0') + String(numero).padStart(15, '0');
 }
 
-// Os layouts mudam pouco: o de testes (esquema de 20/10/2026) exige finNFSe e põe cNBS antes da
-// descrição; o de produção é o das notas reais aceitas em 04/11/2026, sem finNFSe e com cNBS depois.
+// ---------- Qual leiaute da DPS usar: a regra fica SÓ aqui (30/11/2026) ----------
+// Leiaute NOVO = o da Nota Técnica 009 (reforma tributária), que o governo já cobra na Produção Restrita:
+//   - finNFSe (0 = nota regular) logo depois de tpEmit (Release 1, restrita desde 20/10/2026);
+//   - cNBS ANTES da descrição do serviço (Release 1);
+//   - indDest logo depois do tomador e antes de <serv> (Release 2, item 2.11, restrita desde 24/11/2026).
+//     indDest 0 = o destinatário do serviço é o próprio tomador (é sempre o caso aqui: o condomínio/empresa que
+//     contrata é quem recebe o serviço); com 0 o grupo <dest> NÃO pode ir (regra E0908). Sem indDest a restrita
+//     recusa com E1235 (falha de esquema), visto em 30/11/2026.
+// Leiaute ANTIGO = o da produção hoje (esquemas v1.01 de 09/02/2026, notas reais aceitas até 26/11/2026): sem
+//   finNFSe, cNBS depois da descrição e SEM indDest na raiz (lá ele só existe dentro do grupo IBSCBS, que não
+//   mandamos). Elemento a mais fora de ordem dá E1235 na produção: por isso o novo não vai antes da hora.
+// Quando a produção muda: o cronograma do governo (notícia de 25/11/2026, "inicial/proposto") põe os Releases
+// 1 e 2 em produção em 07/12/2026. Para não depender de mexer no código se a data mudar, o nfse-config.json
+// aceita "leiauteNovoProducaoDesde": "AAAA-MM-DD" (outra data) ou false (nunca, até alguém trocar).
+const LEIAUTE_NOVO_PRODUCAO_DESDE = CONFIG.leiauteNovoProducaoDesde === undefined ? '2026-12-07' : CONFIG.leiauteNovoProducaoDesde;
+function usaLeiauteNovo(ambiente, dia) {
+  if (ambiente !== 'producao') return true; // Produção Restrita: sempre o leiaute novo
+  return typeof LEIAUTE_NOVO_PRODUCAO_DESDE === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(LEIAUTE_NOVO_PRODUCAO_DESDE) && dia >= LEIAUTE_NOVO_PRODUCAO_DESDE;
+}
+
 function montarDps(p, ambiente = AMBIENTE) {
   const producao = ambiente === 'producao';
   const em = emissorDe(p.emissor);
   const id = idDaDps(p.numero, p.emissor);
   const { dhEmi, dCompet } = agoraBrasilia();
+  const novo = usaLeiauteNovo(ambiente, dCompet);
   const toma = p.tomador
     ? `<toma>${p.tomador.cpf ? `<CPF>${so(p.tomador.cpf)}</CPF>` : `<CNPJ>${so(p.tomador.cnpj)}</CNPJ>`}<xNome>${escapar(p.tomador.nome)}</xNome><end><endNac><cMun>${so(p.tomador.endereco.municipioIbge)}</cMun><CEP>${so(p.tomador.endereco.cep)}</CEP></endNac>${enderecoXml(p.tomador.endereco)}</end></toma>`
     : '';
@@ -118,10 +137,10 @@ function montarDps(p, ambiente = AMBIENTE) {
   const descricao = `<xDescServ>${escapar(p.descricao)}</xDescServ>`;
   const xml = `<?xml version="1.0" encoding="UTF-8"?><DPS versao="1.01" xmlns="${NS}"><infDPS Id="${id}">`
     + `<tpAmb>${producao ? 1 : 2}</tpAmb><dhEmi>${dhEmi}</dhEmi><verAplic>SolRapidas_1.0</verAplic><serie>${em.serie}</serie><nDPS>${p.numero}</nDPS>`
-    + `<dCompet>${dCompet}</dCompet><tpEmit>1</tpEmit>${producao ? '' : '<finNFSe>0</finNFSe>'}<cLocEmi>${CONFIG.municipioIbge}</cLocEmi>`
-    + `<prest><CNPJ>${em.cnpj}</CNPJ>${contato}<regTrib><opSimpNac>2</opSimpNac><regEspTrib>0</regEspTrib></regTrib></prest>${toma}`
+    + `<dCompet>${dCompet}</dCompet><tpEmit>1</tpEmit>${novo ? '<finNFSe>0</finNFSe>' : ''}<cLocEmi>${CONFIG.municipioIbge}</cLocEmi>`
+    + `<prest><CNPJ>${em.cnpj}</CNPJ>${contato}<regTrib><opSimpNac>2</opSimpNac><regEspTrib>0</regEspTrib></regTrib></prest>${toma}${novo ? '<indDest>0</indDest>' : ''}`
     + `<serv><locPrest><cLocPrestacao>${CONFIG.municipioIbge}</cLocPrestacao></locPrest>`
-    + `<cServ><cTribNac>070501</cTribNac>${producao ? `${descricao}<cNBS>101011200</cNBS>` : `<cNBS>101011200</cNBS>${descricao}`}</cServ>`
+    + `<cServ><cTribNac>070501</cTribNac>${novo ? `<cNBS>101011200</cNBS>${descricao}` : `${descricao}<cNBS>101011200</cNBS>`}</cServ>`
     + `<obra><end><CEP>${so(p.obra.cep)}</CEP>${enderecoXml(p.obra)}</end></obra></serv>`
     + `<valores><vServPrest><vServ>${p.valor}</vServ></vServPrest><trib><tribMun><tribISSQN>1</tribISSQN><tpRetISSQN>1</tpRetISSQN></tribMun><totTrib><indTotTrib>0</indTotTrib></totTrib></trib></valores>`
     + '</infDPS></DPS>';
@@ -443,4 +462,4 @@ if (require.main === module) {
   });
   servidor.listen(PORTA, '127.0.0.1', () => console.log(new Date().toISOString(), `NFS-e local ouvindo em http://127.0.0.1:${PORTA} (ambiente: ${AMBIENTE})`));
 }
-module.exports = { montarDps, conferirPedido, montarCancelamento, conferirCancelamento, fatProcessar, fatResumo };
+module.exports = { montarDps, usaLeiauteNovo,conferirPedido, montarCancelamento, conferirCancelamento, fatProcessar, fatResumo };

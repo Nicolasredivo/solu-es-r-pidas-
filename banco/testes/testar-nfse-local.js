@@ -174,8 +174,25 @@ const pedido = (extra) => ({
       const montado = montarDps({ numero: t('nDPS'), descricao: t('xDescServ'), valor: t('vServ'),
         tomador: { cnpj: x.match(/<toma><CNPJ>(\d+)/)[1], nome: x.match(/<toma><CNPJ>\d+<\/CNPJ><xNome>([^<]*)/)[1], endereco: { ...end, municipioIbge: t('cMun') } }, obra: end }, 'producao');
       const semData = (s) => s.replace(/<dhEmi>[^<]*/, '<dhEmi>').replace(/<dCompet>[^<]*/, '<dCompet>');
-      confere('XML de produção é igual ao da nota real aceita', semData(montado.xml) === semData(x), montado.xml.slice(0, 400));
+      // Depois da virada da produção para o leiaute novo (NT 009) o XML muda de propósito: a comparação deixa de valer.
+      if (!require('../nfse-local.js').usaLeiauteNovo('producao', new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10))) {
+        confere('XML de produção é igual ao da nota real aceita', semData(montado.xml) === semData(x), montado.xml.slice(0, 400));
+      } else console.log('(produção já no leiaute novo: comparação com a nota real de 04/11 pulada)');
     } else console.log('(sem o arquivo da nota real: comparação de produção pulada)');
+
+    // ---- leiaute novo (NT 009, 30/11/2026): indDest depois do tomador, só onde o governo já cobra ----
+    const { usaLeiauteNovo } = require('../nfse-local.js');
+    const xr = montarDps(pedido(), 'restrita').xml;
+    confere('leiaute novo: indDest = 0 logo depois do tomador e antes de <serv>', /<\/toma><indDest>0<\/indDest><serv>/.test(xr), xr.slice(0, 900));
+    confere('leiaute novo: sem o grupo <dest> (proibido com indDest 0, E0908)', !/<dest>/.test(xr));
+    const xs = montarDps(pedido({ tomador: null }), 'restrita').xml;
+    confere('leiaute novo: sem tomador, indDest vem logo depois do prestador', /<\/prest><indDest>0<\/indDest><serv>/.test(xs));
+    confere('a regra do leiaute: restrita sempre nova; produção só a partir de 07/12/2026',
+      usaLeiauteNovo('restrita', '2026-11-30') && !usaLeiauteNovo('producao', '2026-11-30') && !usaLeiauteNovo('producao', '2026-12-06') && usaLeiauteNovo('producao', '2026-12-07'));
+    if (!usaLeiauteNovo('producao', new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10))) {
+      const xp = montarDps(pedido(), 'producao').xml;
+      confere('produção de hoje: sem indDest e sem finNFSe (o esquema de produção recusaria)', !/indDest|finNFSe/.test(xp) && /<\/toma><serv>/.test(xp));
+    }
     const padrao = montarDps(pedido());
     confere('sem pedir produção, o XML sai como teste', padrao.xml.includes('<tpAmb>2</tpAmb>') && padrao.xml.includes('<finNFSe>0</finNFSe>'));
     const assinador = (entrada) => JSON.parse(spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, '..', 'nfse-assinar.ps1')], { input: JSON.stringify(entrada) }).stdout.toString('utf8'));
