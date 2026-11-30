@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.11.30d";
+const APP_VERSION = "2026.11.30e";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -16737,7 +16737,8 @@ function buscaMontar() {
       }));
       if (recentes.length) grupos.push({ titulo: "Recentes", itens: recentes });
     }
-    const acoes = BUSCA_ACOES.filter((a) => (dono || !a.dono) && casa(`${a.nome} ${a.chaves}`))
+    // Campo vazio: só os recentes (as telas e ações já estão no menu; aparecem quando digita). Pedido do dono, 30/11/2026.
+    const acoes = !termo ? [] : BUSCA_ACOES.filter((a) => (dono || !a.dono) && casa(`${a.nome} ${a.chaves}`))
       .map((a) => ({ titulo: a.nome, detalhe: a.detalhe || "", ic: PAINEL_IC[a.ic], cor: a.cor, executar: () => painelAcao(a.acao) }));
     if (acoes.length) grupos.push({ titulo: "Ações", itens: acoes });
 
@@ -16776,7 +16777,7 @@ function buscaMontar() {
       if (notasAchadas.length) grupos.push({ titulo: "Notas fiscais", itens: notasAchadas });
     }
 
-    const telas = BUSCA_TELAS.filter((t) => (dono || !t.dono) && casa(`${t.nome} ${t.chaves}`))
+    const telas = !termo ? [] : BUSCA_TELAS.filter((t) => (dono || !t.dono) && casa(`${t.nome} ${t.chaves}`))
       .map((t) => ({ titulo: t.nome, detalhe: "", ...buscaIconeDaTela(t.pagina), executar: () => painelIr(t.pagina, t.aba || "") }));
     if (telas.length) grupos.push({ titulo: "Ir para", itens: telas });
   }
@@ -16791,6 +16792,8 @@ function buscaAtualizar() {
   buscaRapidaContexto.textContent = c ? c.nomeFantasia || c.razaoSocial || "Cliente" : "";
   buscaRapidaContexto.classList.toggle("hidden", !c);
   buscaRapidaCampo.placeholder = c ? "O que fazer?" : "Buscar";
+  // Nada para mostrar com o campo vazio (sem recentes): a lista nem aparece.
+  buscaRapidaLista.classList.toggle("hidden", !buscaRapida.aberta || (!buscaRapida.itens.length && !buscaRapidaCampo.value.trim()));
   let n = 0;
   buscaRapidaLista.innerHTML = buscaRapida.itens.length
     ? grupos.map((g) => (g.itens.length ? `<div class="busca-grupo">${escapeHtml(g.titulo)}</div>${g.itens.map((item) => {
