@@ -6762,11 +6762,44 @@ kbd {
   white-space: nowrap;
 }
 
-/* Busca no menu da esquerda (30/11/2026): ocupa a largura do menu, acima do Início. */
-.busca-gatilho-menu {
-  width: 100%;
+/* Busca no menu da esquerda (30/11/2026): o campo mora no menu, acima do Início; a lista abre logo abaixo dele. */
+.busca-menu {
   margin: 0 0 10px;
-  padding: 9px 12px;
+}
+
+.busca-menu .busca-topo {
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: rgba(10, 13, 26, 0.55);
+  transition: border-color var(--transicao);
+}
+
+.busca-menu .busca-topo:focus-within {
+  border-color: var(--accent);
+}
+
+.busca-menu .busca-topo > svg {
+  width: 16px;
+  height: 16px;
+}
+
+.busca-menu .busca-topo input[type="text"] {
+  font-size: 0.9rem;
+}
+
+.busca-menu .busca-resultados {
+  max-height: 60vh;
+  margin-top: 6px;
+  padding: 4px;
+  border: 1px solid var(--borda-suave);
+  border-radius: 10px;
+  background: #171b30;
+}
+
+.busca-menu .busca-item {
+  gap: 10px;
 }
 
 /* Sem a busca na barra de cima, o "conectado" vai para a direita sozinho. */

@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.11.30c";
+const APP_VERSION = "2026.11.30d";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -16790,7 +16790,7 @@ function buscaAtualizar() {
   const c = buscaRapida.cliente;
   buscaRapidaContexto.textContent = c ? c.nomeFantasia || c.razaoSocial || "Cliente" : "";
   buscaRapidaContexto.classList.toggle("hidden", !c);
-  buscaRapidaCampo.placeholder = c ? "O que fazer? (Backspace volta)" : "Buscar cliente, chamado, nota, tela ou ação…";
+  buscaRapidaCampo.placeholder = c ? "O que fazer?" : "Buscar";
   let n = 0;
   buscaRapidaLista.innerHTML = buscaRapida.itens.length
     ? grupos.map((g) => (g.itens.length ? `<div class="busca-grupo">${escapeHtml(g.titulo)}</div>${g.itens.map((item) => {
@@ -16836,11 +16836,11 @@ function buscaAbrir() {
   buscaRapida.aberta = true;
   buscaRapida.cliente = null;
   buscaRapida.indice = 0;
-  buscaRapida.focoAntes = document.activeElement;
-  buscaRapidaCampo.value = "";
-  buscaRapidaEl.classList.remove("hidden");
+  buscaRapidaLista.classList.remove("hidden");
+  // No celular o menu é gaveta: o Ctrl+K (teclado ligado ao celular) abre a gaveta para mostrar o campo.
+  if (window.matchMedia("(max-width: 767px)").matches && !sidebar.classList.contains("open")) openSidebar();
   buscaAtualizar();
-  buscaRapidaCampo.focus();
+  if (document.activeElement !== buscaRapidaCampo) buscaRapidaCampo.focus();
   // A lista de clientes pode ainda não ter vindo nesta sessão: busca e refaz o resultado quando chegar.
   garantirCadastrosCarregados().then(() => { if (buscaRapida.aberta) buscaAtualizar(); }).catch(() => {});
 }
@@ -16848,13 +16848,23 @@ function buscaAbrir() {
 function buscaFechar() {
   if (!buscaRapida.aberta) return;
   buscaRapida.aberta = false;
-  buscaRapidaEl.classList.add("hidden");
-  const antes = buscaRapida.focoAntes;
-  buscaRapida.focoAntes = null;
-  if (antes && typeof antes.focus === "function" && document.contains(antes)) antes.focus({ preventScroll: true });
+  buscaRapida.cliente = null;
+  buscaRapidaCampo.value = "";
+  buscaRapidaLista.classList.add("hidden");
+  buscaRapidaContexto.classList.add("hidden");
+  buscaRapidaCampo.placeholder = "Buscar";
+  if (document.activeElement === buscaRapidaCampo) buscaRapidaCampo.blur();
 }
 
+// Tocar no campo abre a lista; tocar fora dela fecha.
+buscaRapidaCampo.addEventListener("focus", buscaAbrir);
+buscaRapidaCampo.addEventListener("click", buscaAbrir);
+document.addEventListener("pointerdown", (evento) => {
+  if (buscaRapida.aberta && !buscaRapidaEl.contains(evento.target)) buscaFechar();
+});
+
 buscaRapidaCampo.addEventListener("input", () => {
+  if (!buscaRapida.aberta) buscaAbrir();
   buscaRapida.indice = 0;
   buscaAtualizar();
 });
@@ -16866,12 +16876,6 @@ buscaRapidaLista.addEventListener("pointermove", (evento) => {
   const item = evento.target.closest && evento.target.closest("[data-busca-i]");
   if (item && Number(item.dataset.buscaI) !== buscaRapida.indice) buscaMarcar(Number(item.dataset.buscaI));
 });
-buscaRapidaEl.addEventListener("click", (evento) => {
-  if (evento.target === buscaRapidaEl) buscaFechar();
-});
-document.querySelectorAll("[data-abrir-busca]").forEach((botao) => botao.addEventListener("click", buscaAbrir));
-// Busca no menu: no celular o menu é gaveta, então fecha antes de abrir a janela da busca.
-document.getElementById("menu-buscar").addEventListener("click", () => closeSidebar());
 
 // Na fase de captura: com a busca aberta, as teclas são dela (Esc não fecha outra janela por baixo).
 document.addEventListener("keydown", (evento) => {
@@ -16904,9 +16908,8 @@ document.addEventListener("keydown", (evento) => {
     buscaRapida.indice = 0;
     buscaAtualizar();
   } else if (evento.key === "Tab") {
-    // O foco não sai da janela enquanto ela está aberta.
-    evento.preventDefault();
-    buscaMarcar(buscaRapida.indice + (evento.shiftKey ? -1 : 1));
+    // Sair do campo com Tab fecha a lista.
+    buscaFechar();
   }
 }, true);
 
