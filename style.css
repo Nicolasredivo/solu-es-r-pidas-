@@ -6804,6 +6804,32 @@ kbd {
   stroke-linecap: round;
 }
 
+/* X de cada recente: tira ele do histórico. */
+.busca-remover {
+  flex: none;
+  display: inline-flex;
+  margin-left: auto;
+  padding: 4px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+.busca-remover svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .busca-remover:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.08);
+  }
+}
+
 /* X do campo: apaga o texto e fecha a lista. */
 .busca-limpar {
   flex: none;

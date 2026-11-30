@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.11.30j";
+const APP_VERSION = "2026.11.30k";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -16801,7 +16801,7 @@ function buscaAtualizar() {
       return `<button type="button" class="busca-item${i === buscaRapida.indice ? " ativo" : ""}" data-busca-i="${i}" role="option" aria-selected="${i === buscaRapida.indice}" style="--cor: ${item.cor || "91, 141, 239"}">
           ${item.semIcone ? "" : `<span class="busca-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${item.ic || ""}</svg></span>`}
           <span class="busca-texto"><b>${escapeHtml(item.titulo)}</b>${item.detalhe ? `<small>${escapeHtml(item.detalhe)}</small>` : ""}</span>
-          ${item.segue ? painelSvg("seta") : ""}
+          ${item.recente ? `<span class="busca-remover" data-busca-remover="${escapeHtml(item.titulo)}" role="button" aria-label="Tirar dos recentes" title="Tirar dos recentes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></span>` : item.segue ? painelSvg("seta") : ""}
         </button>`;
     }).join("")}` : "")).join("")
     : `<div class="busca-nada">Nada encontrado para “${escapeHtml(buscaRapidaCampo.value.trim())}”.</div>`;
@@ -16875,6 +16875,16 @@ buscaRapidaCampo.addEventListener("input", () => {
   buscaAtualizar();
 });
 buscaRapidaLista.addEventListener("click", (evento) => {
+  // X de um recente: tira só ele do histórico, sem abrir nada.
+  const remover = evento.target.closest && evento.target.closest("[data-busca-remover]");
+  if (remover) {
+    const alvo = normalizarTexto(remover.dataset.buscaRemover);
+    try { localStorage.setItem(CHAVE_BUSCA_RECENTES, JSON.stringify(buscaRecentes().filter((t) => normalizarTexto(t) !== alvo))); } catch (e) { /* segue */ }
+    buscaRapida.indice = 0;
+    buscaAtualizar();
+    buscaRapidaCampo.focus();
+    return;
+  }
   const item = evento.target.closest && evento.target.closest("[data-busca-i]");
   if (item) buscaExecutar(Number(item.dataset.buscaI));
 });
