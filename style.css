@@ -9211,10 +9211,6 @@ button.cob-abre-lista.aberta svg { transform: rotate(180deg); }
 }
 
 /* Voltar e Avançar lado a lado no alto da página (23/11/2026). */
-.nav-setas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
-.nav-setas.hidden { display: none; }
-.nav-setas .nav-voltar { margin: 0; }
-.nav-setas .nav-avancar { padding: 6px 8px 6px 12px; }
 
 /* "Aprimorar descrição" (23/11/2026): botãozinho na linha do nome do campo, sem roubar largura do campo. */
 .rotulo-com-acao { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
@@ -9381,14 +9377,6 @@ button.botao-microfone.hidden { display: none; }
   opacity: 0.7;
 }
 
-/* Barra do topo (dono, 30/11/2026): no computador ela ficou vazia (busca e conexão foram para o menu).
-   Some de vez; só volta quando há aviso de servidor fora. No celular continua (tem o botão ☰). */
-@media (min-width: 768px) {
-  .topbar:not(:has(.aviso-servidor:not(.hidden))) {
-    display: none;
-  }
-}
-
 /* X que fecha o aviso de servidor fora (dono, 30/11/2026). */
 .aviso-servidor button.aviso-servidor-fechar {
   flex: none;
@@ -9407,4 +9395,62 @@ button.botao-microfone.hidden { display: none; }
 }
 @media (hover: hover) and (pointer: fine) {
   .aviso-servidor button.aviso-servidor-fechar:hover { background: rgba(229, 72, 77, 0.18); color: var(--text); }
+}
+
+/* Voltar / Avançar / Atualizar no topo (dono, 30/11/2026): três botõezinhos só com o desenho, como no navegador.
+   No computador a barra é fininha e sem moldura (o aviso de servidor fora aparece na linha de baixo dela).
+   No celular ficam à direita, na mesma barra do ☰. Os "Atualizar" antigos de cada tela saem: o ↻ faz o mesmo. */
+.nav-setas {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+button.nav-icone {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background var(--transicao), color var(--transicao);
+}
+button.nav-icone svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+button.nav-icone:disabled { opacity: 0.35; cursor: default; }
+button.nav-icone.girando { opacity: 1; color: var(--accent); }
+button.nav-icone.girando svg { animation: v2-gira 0.9s linear infinite; }
+@media (hover: hover) and (pointer: fine) {
+  button.nav-icone:not(:disabled):hover { background: rgba(255, 255, 255, 0.07); color: var(--text); }
+}
+@media (min-width: 768px) {
+  .topbar {
+    padding: 8px 20px;
+    gap: 0;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-bottom: none;
+    box-shadow: none;
+  }
+  .topbar-title { display: none; }
+  .nav-setas { margin-left: 0; }
+  .main-content { padding-top: 4px; }
+}
+.botao-atualizar-tudo,
+#ct-atualizar, #recarregar-lista, #adm-atualizar, #sind-atualizar, #em-atualizar,
+#recarregar-despesas, #recarregar-receitas, #recarregar-chamados, #agenda-atualizar, #usuarios-atualizar {
+  display: none !important;
 }

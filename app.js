@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.11.30n";
+const APP_VERSION = "2026.11.30o";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -15427,13 +15427,11 @@ function navFoto() {
 // Trocar o mês dentro de Recebidos não conta como outra tela (o Voltar sai de Recebidos de uma vez).
 const navChave = (f) => JSON.stringify({ ...f, rec: Boolean(f.rec) });
 
-// O botão mora no alto do bloco da página aberta, logo acima do título.
 function navAtualizarBotao() {
   const pagina = [...document.querySelectorAll(".page")].find((p) => !p.classList.contains("hidden"));
-  if (pagina && navSetas.parentElement !== pagina) pagina.prepend(navSetas);
-  navBotaoVoltar.classList.toggle("hidden", !navPilha.length || !pagina);
-  navBotaoAvancar.classList.toggle("hidden", !navFrente.length || !pagina);
-  navSetas.classList.toggle("hidden", !pagina || (!navPilha.length && !navFrente.length));
+  // 30/11/2026: as setas moram fixas na barra do topo; ficam apagadas quando não há para onde ir.
+  navBotaoVoltar.disabled = !navPilha.length || !pagina;
+  navBotaoAvancar.disabled = !navFrente.length || !pagina;
 }
 
 function navConferir() {
@@ -15551,6 +15549,29 @@ navBotaoAvancar.addEventListener("click", () => {
   else navAvancar();
 });
 setTimeout(() => { navAtual = navFoto(); }, 1500);
+
+// Botão ↻ do topo (30/11/2026): faz o mesmo que o "Atualizar" que a tela aberta tinha. Início e Financeiro: confere
+// com o Asaas e recarrega tudo. Telas com lista: busca a lista de novo. Tela sem nada para buscar: igual ao Início.
+const NAV_ATUALIZAR_LISTAS = ["ct-atualizar", "recarregar-lista", "adm-atualizar", "sind-atualizar", "em-atualizar",
+  "recarregar-despesas", "recarregar-receitas", "recarregar-chamados", "agenda-atualizar", "usuarios-atualizar"];
+const navBotaoAtualizar = document.getElementById("nav-atualizar");
+navBotaoAtualizar.addEventListener("click", async () => {
+  if (navBotaoAtualizar.disabled) return;
+  const pagina = [...document.querySelectorAll(".page")].find((p) => !p.classList.contains("hidden"));
+  const daLista = pagina && !pagina.querySelector(".botao-atualizar-tudo")
+    ? NAV_ATUALIZAR_LISTAS.map((id) => document.getElementById(id))
+      .find((b) => b && pagina.contains(b) && !(b.parentElement && b.parentElement.closest(".hidden")))
+    : null;
+  navBotaoAtualizar.disabled = true;
+  navBotaoAtualizar.classList.add("girando");
+  try {
+    if (daLista) { daLista.click(); await navEsperar(900); }
+    else await atualizarTudo();
+  } finally {
+    navBotaoAtualizar.disabled = false;
+    navBotaoAtualizar.classList.remove("girando");
+  }
+});
 
 // ----- Aviso de e-mail e telefone com jeito de errado -----
 

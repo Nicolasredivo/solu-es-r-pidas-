@@ -24,6 +24,19 @@
     <div class="topbar">
       <button type="button" id="menu-button" class="menu-button" aria-label="Abrir menu" aria-expanded="false">☰</button>
       <span class="topbar-title">Soluções Rápidas</span>
+      <!-- Voltar / Avançar / Atualizar (dono, 30/11/2026): três botõezinhos no alto, como no navegador. Fazem o
+           mesmo que os antigos "Voltar", "Avançar" e "↻ Atualizar" (que saíram da tela). -->
+      <div id="nav-setas" class="nav-setas">
+        <button type="button" id="nav-voltar" class="nav-icone" aria-label="Voltar" title="Voltar para a tela anterior" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg>
+        </button>
+        <button type="button" id="nav-avancar" class="nav-icone" aria-label="Avançar" title="Avançar para a tela seguinte" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+        </button>
+        <button type="button" id="nav-atualizar" class="nav-icone" aria-label="Atualizar" title="Atualizar os dados desta tela">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        </button>
+      </div>
       <!-- Servidor fora (22/11/2026): aviso claro, em qualquer tela, do que fazer. Some sozinho quando volta. -->
       <div id="aviso-servidor" class="aviso-servidor hidden" role="status">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg>
@@ -36,18 +49,6 @@
     <!-- Atendimento em andamento: visível em qualquer aba, um toque volta pra
          ele. Some quando a própria aba Atendimento está aberta. -->
     <button type="button" id="faixa-atendimento" class="faixa-atendimento hidden"></button>
-
-    <!-- Voltar para a tela anterior (página, aba e pasta), em qualquer lugar do sistema (16/11/2026). O app.js
-         põe este botão no alto do bloco da página aberta (pedido do dono: no topo da tela ficava longe). -->
-    <!-- 23/11/2026: e "Avançar" ao lado (refaz o caminho desfeito pelo Voltar), igual às setas do navegador. -->
-    <div id="nav-setas" class="nav-setas hidden">
-      <button type="button" id="nav-voltar" class="nav-voltar hidden" aria-label="Voltar para a tela anterior">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>Voltar</span>
-      </button>
-      <button type="button" id="nav-avancar" class="nav-voltar nav-avancar hidden" aria-label="Avançar para a tela seguinte">
-        <span>Avançar</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
-      </button>
-    </div>
 
     <!-- Busca rápida (16/11/2026): uma caixa só para achar cliente, chamado, nota, tela ou ação, de qualquer
          lugar. Escolher um cliente mostra o que dá para fazer com ele (abrir cadastro, emitir nota, gerar
