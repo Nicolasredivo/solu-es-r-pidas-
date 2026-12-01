@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.01b";
+const APP_VERSION = "2026.12.01c";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -15554,6 +15554,16 @@ setTimeout(() => { navAtual = navFoto(); }, 1500);
 // com o Asaas e recarrega tudo. Telas com lista: busca a lista de novo. Tela sem nada para buscar: igual ao Início.
 const NAV_ATUALIZAR_LISTAS = ["ct-atualizar", "recarregar-lista", "adm-atualizar", "sind-atualizar", "em-atualizar",
   "recarregar-despesas", "recarregar-receitas", "recarregar-chamados", "agenda-atualizar", "usuarios-atualizar"];
+// 01/12/2026 (dono): no computador as setas moram no menu da esquerda (acima da busca); no celular, na barra do topo.
+const navSetasNoMenu = window.matchMedia("(min-width: 768px)");
+function navSetasLugar() {
+  const destino = navSetasNoMenu.matches ? document.getElementById("nav-setas-menu") : document.querySelector(".topbar");
+  if (navSetas.parentElement === destino) return;
+  if (navSetasNoMenu.matches) destino.appendChild(navSetas);
+  else destino.insertBefore(navSetas, document.getElementById("aviso-servidor"));
+}
+navSetasLugar();
+navSetasNoMenu.addEventListener("change", navSetasLugar);
 const navBotaoAtualizar = document.getElementById("nav-atualizar");
 navBotaoAtualizar.addEventListener("click", async () => {
   if (navBotaoAtualizar.disabled) return;

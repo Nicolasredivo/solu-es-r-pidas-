@@ -9462,11 +9462,11 @@ body:has(#page-ideias:not(.hidden))::before { display: none; }
 body:has(#page-ideias:not(.hidden)) .main-content { background: #ffffff; }
 body:has(#page-ideias:not(.hidden)) .topbar { background: #ffffff; border-bottom-color: #e5e7eb; }
 body:has(#page-ideias:not(.hidden)) .topbar-title { color: #111827; }
-body:has(#page-ideias:not(.hidden)) button.nav-icone,
+body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone,
 body:has(#page-ideias:not(.hidden)) .menu-button { color: #111827; border-color: #d1d5db; background: transparent; }
-body:has(#page-ideias:not(.hidden)) button.nav-icone:disabled { opacity: 0.3; }
+body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity: 0.3; }
 @media (hover: hover) and (pointer: fine) {
-  body:has(#page-ideias:not(.hidden)) button.nav-icone:not(:disabled):hover { background: rgba(0, 0, 0, 0.06); color: #000000; }
+  body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:not(:disabled):hover { background: rgba(0, 0, 0, 0.06); color: #000000; }
 }
 /* sem moldura: a Nova página é só o fundo branco (dono, 01/12/2026) */
 #page-ideias.card.page {
@@ -9481,3 +9481,18 @@ body:has(#page-ideias:not(.hidden)) button.nav-icone:disabled { opacity: 0.3; }
 }
 #page-ideias.card.page::before,
 #page-ideias.card.page::after { content: none; display: none; }
+
+/* Setas ← → ↻ dentro do menu no computador (dono, 01/12/2026). A barra do topo fica vazia de novo, então some
+   (só volta com o aviso de servidor fora). No celular nada muda: setas na barra do topo, ao lado do ☰. */
+.sidebar-setas { display: none; }
+@media (min-width: 768px) {
+  .sidebar-setas {
+    display: flex;
+    align-items: center;
+    margin: 0 0 10px;
+    padding: 0 2px;
+  }
+  .sidebar-setas .nav-setas { margin: 0; gap: 4px; }
+  .topbar:not(:has(.aviso-servidor:not(.hidden))) { display: none; }
+  .main-content { padding-top: 24px; }
+}
