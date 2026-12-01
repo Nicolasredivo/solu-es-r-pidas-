@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.11.30m";
+const APP_VERSION = "2026.11.30n";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -5752,6 +5752,7 @@ function encerrarSessaoNoServidor(tokenSessao) {
 
 // ----- Indicador de conexão -----
 
+let avisoServidorFechado = false;
 const conexaoBox = document.getElementById("conexao");
 const conexaoTexto = conexaoBox.querySelector(".conexao-texto");
 
@@ -5763,7 +5764,9 @@ function marcarConexao(ok) {
     ? "O app está falando com o n8n"
     : "Sem resposta do n8n — confira se ele e o túnel estão ligados";
   // Aviso claro do que fazer (22/11/2026): sem internet no aparelho, ou o servidor do PC sem responder.
-  document.getElementById("aviso-servidor").classList.toggle("hidden", online);
+  // X no aviso (dono, 30/11/2026): fechado fica fechado até a conexão voltar; a bolinha do menu continua mostrando "sem conexão".
+  if (online) avisoServidorFechado = false;
+  document.getElementById("aviso-servidor").classList.toggle("hidden", online || avisoServidorFechado);
   if (!online) {
     document.getElementById("aviso-servidor-texto").textContent = !navigator.onLine
       ? "Sem internet neste aparelho. Os números na tela podem estar desatualizados."
@@ -5788,8 +5791,12 @@ async function servidorTentarDeNovo() {
   }
 }
 document.getElementById("aviso-servidor-tentar").addEventListener("click", servidorTentarDeNovo);
+document.getElementById("aviso-servidor-fechar").addEventListener("click", () => {
+  avisoServidorFechado = true;
+  avisoServidor.classList.add("hidden");
+});
 // A internet voltou: tenta sozinho uma vez.
-window.addEventListener("online", () => { if (!avisoServidor.classList.contains("hidden")) servidorTentarDeNovo(); });
+window.addEventListener("online", () => { if (!avisoServidor.classList.contains("hidden") || avisoServidorFechado) servidorTentarDeNovo(); });
 
 // ----- Barra de baixo no celular (22/11/2026) -----
 // Mesmo toque do menu (com o aviso de "salvar antes de sair?" que ele já tem); os ícones são os do próprio menu.

@@ -9388,3 +9388,23 @@ button.botao-microfone.hidden { display: none; }
     display: none;
   }
 }
+
+/* X que fecha o aviso de servidor fora (dono, 30/11/2026). */
+.aviso-servidor button.aviso-servidor-fechar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .aviso-servidor button.aviso-servidor-fechar:hover { background: rgba(229, 72, 77, 0.18); color: var(--text); }
+}
