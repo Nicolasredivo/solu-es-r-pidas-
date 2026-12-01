@@ -9500,3 +9500,6 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
 .sidebar-setas .nav-setas { gap: 2px; }
 .sidebar-setas button.nav-icone { width: 26px; height: 26px; border-radius: 6px; }
 .sidebar-setas button.nav-icone svg { width: 15px; height: 15px; stroke-width: 2.2; }
+/* "Financeiro" novo (antiga Nova página, 01/12/2026): símbolo $ verde, sempre (não só quando aberta). */
+.sidebar-item[data-page="ideias"] { --sec: #22c55e; --sec-rgb: 34, 197, 94; }
+.sidebar-item[data-page="ideias"] .sidebar-icone { stroke: #22c55e; color: #22c55e; }
