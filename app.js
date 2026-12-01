@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.01f";
+const APP_VERSION = "2026.12.01v";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -15556,11 +15556,18 @@ const NAV_ATUALIZAR_LISTAS = ["ct-atualizar", "recarregar-lista", "adm-atualizar
   "recarregar-despesas", "recarregar-receitas", "recarregar-chamados", "agenda-atualizar", "usuarios-atualizar"];
 // 01/12/2026 (dono): no computador as setas moram no menu da esquerda (acima da busca); no celular, na barra do topo.
 const navSetasNoMenu = window.matchMedia("(min-width: 768px)");
+// Aviso do servidor: no computador vai para o menu (perto do Sair); no celular fica na barra de cima (01/12/2026).
+function avisoServidorLugar() {
+  const aviso = document.getElementById("aviso-servidor");
+  if (navSetasNoMenu.matches) document.getElementById("aviso-servidor-menu").appendChild(aviso);
+  else document.querySelector(".topbar").appendChild(aviso);
+}
 function navSetasLugar() {
+  avisoServidorLugar();
   const destino = navSetasNoMenu.matches ? document.getElementById("nav-setas-menu") : document.querySelector(".topbar");
   if (navSetas.parentElement === destino) return;
   if (navSetasNoMenu.matches) destino.appendChild(navSetas);
-  else destino.insertBefore(navSetas, document.getElementById("aviso-servidor"));
+  else destino.insertBefore(navSetas, destino.querySelector("#aviso-servidor"));
 }
 navSetasLugar();
 navSetasNoMenu.addEventListener("change", navSetasLugar);
@@ -17227,6 +17234,7 @@ function cobDesenhar() {
   // O resumo antigo do A receber repetia os mesmos números: a central assume.
   document.getElementById("resumo-receber").classList.add("cob-escondido");
   cobDesenharAsaas(d);
+  finNovoSaldo(d);
   cobDesenharPagos(d);
   cobDesenharFila(d);
   cobDesenharPeriodo(d);
@@ -17256,6 +17264,25 @@ const COB_IC = {
   barras: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
   lista: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
 };
+
+// Financeiro novo (01/12/2026): saldo das duas contas do Asaas ao lado do R$, com os mesmos dados do
+// Financeiro antigo (fluxo "cobrancas", acao "painel" — o mesmo do cartão "Saldo no Asaas").
+function finNovoSaldo(d) {
+  const el = document.getElementById("fin-novo-saldo");
+  if (!el || !d) return;
+  const contas = d.contas || {};
+  const erros = ["CNPJ 1", "CNPJ 2"].filter((k) => contas[k] && contas[k].erro);
+  const saldo = cobSoma(["CNPJ 1", "CNPJ 2"].map((k) => contas[k] || {}), (c) => c.saldo);
+  // Centavos menores e mais apagados, como no modelo que o dono mandou (01/12/2026).
+  const [inteiro, centavos] = saldo.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split(",");
+  el.textContent = inteiro;
+  const c = document.createElement("span");
+  c.className = "fin-novo-centavos";
+  c.textContent = "," + centavos;
+  el.append(c);
+  el.classList.toggle("fin-novo-saldo-aviso", erros.length > 0);
+  el.title = erros.length ? `Sem leitura do ${erros.join(" e ")} agora: o valor pode estar incompleto` : "Saldo somado das duas contas do Asaas (CNPJ 1 + CNPJ 2)";
+}
 
 // --- 1. As duas contas do Asaas como uma só ---
 function cobDesenharAsaas(d) {
@@ -19145,6 +19172,7 @@ document.addEventListener("click", (ev) => {
   }
 }, true);
 document.querySelector('.sidebar-item[data-page="financeiro"]').addEventListener("click", () => cobCarregar());
+document.querySelector('.sidebar-item[data-page="ideias"]').addEventListener("click", () => { if (cobDados) finNovoSaldo(cobDados); cobCarregar({ sincronizar: false }).catch(() => {}); });
 document.querySelectorAll('.subtab-fin[data-subfin="receber"]').forEach((b) => b.addEventListener("click", () => cobCarregar()));
 
 // Toda abertura passa pelo login por e-mail e senha (conta.html). O endereço

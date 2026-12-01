@@ -142,6 +142,8 @@
       </button>
 
       <div class="sidebar-rodape">
+        <!-- Aviso do servidor no computador (01/12/2026, pedido do dono): fica aqui no menu, não em cima das páginas. No celular continua na barra de cima. -->
+        <div id="aviso-servidor-menu" class="aviso-servidor-menu"></div>
         <p id="usuario-conectado" class="usuario-conectado hidden"></p>
         <!-- Conexão (30/11/2026, pedido do dono): saiu da barra de cima e fica aqui, ao lado do Sair. -->
         <div class="sidebar-sair-linha">
@@ -2737,7 +2739,7 @@
       </div>
 
       <!-- Página em branco (30/11/2026): vazia de propósito; o conteúdo vem dos pedidos do dono. -->
-      <div id="page-ideias" class="card page hidden"></div>
+      <div id="page-ideias" class="card page hidden"><div class="fin-novo-topo"><span class="fin-novo-rotulo">Saldo</span><span class="fin-novo-rs">R$</span><span id="fin-novo-saldo" class="fin-novo-saldo" title="Saldo somado das duas contas do Asaas (CNPJ 1 + CNPJ 2)">…</span></div></div>
 
       <!-- Usuários: só aparece no menu pra quem entrou por e-mail com acesso
            total. Toda ação aqui pede a senha da própria conta de novo. -->

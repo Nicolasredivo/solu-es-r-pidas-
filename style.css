@@ -9493,7 +9493,7 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
     padding: 0 2px;
   }
   .sidebar-setas .nav-setas { margin: 0; gap: 4px; }
-  .topbar:not(:has(.aviso-servidor:not(.hidden))) { display: none; }
+  .topbar { display: none; }
   .main-content { padding-top: 24px; }
 }
 /* Setas do menu menores (dono, 01/12/2026). */
@@ -9505,3 +9505,166 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
 .sidebar-item[data-page="ideias"] .sidebar-icone { stroke: #22c55e; color: #22c55e; }
 /* Escrita do "Financeiro" novo não fica verde quando aberta (dono, 01/12/2026): só o $ e o fundo/risquinho são verdes. */
 .sidebar-item.active[data-page="ideias"] { color: var(--text); }
+
+/* Financeiro novo: mão com moeda no canto superior direito (2026.12.01g) */
+#page-ideias { position: relative; min-height: 120px; }
+#page-ideias .fin-novo-topo { position: absolute; top: 0; left: 0; display: flex; align-items: center; gap: 6px; color: #111827; }
+#page-ideias .fin-novo-icone { width: auto; height: 22px; }
+#page-ideias .fin-novo-rs { font-size: 20px; font-weight: 700; line-height: 22px; height: 22px; }
+#page-ideias .fin-novo-saldo { font-size: 20px; font-weight: 700; line-height: 22px; height: 22px; margin-left: -2px; font-variant-numeric: tabular-nums; }
+#page-ideias .fin-novo-saldo.fin-novo-saldo-aviso { color: #b45309; }
+
+/* Aviso do servidor dentro do menu, no computador (2026.12.01h). */
+.aviso-servidor-menu { display: none; }
+@media (min-width: 768px) {
+  .aviso-servidor-menu { display: block; }
+  .aviso-servidor-menu .aviso-servidor {
+    position: relative;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0 0 10px;
+    padding: 10px 30px 10px 10px;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: var(--text);
+    background: rgba(229, 72, 77, 0.14);
+  }
+  .aviso-servidor-menu .aviso-servidor svg { width: 16px; height: 16px; margin-top: 1px; }
+  .aviso-servidor-menu .aviso-servidor span { flex: 1 1 0; min-width: 0; }
+  .aviso-servidor-menu .aviso-servidor #aviso-servidor-tentar { flex: 1 1 100%; padding: 6px 10px; font-size: 0.78rem; }
+  .aviso-servidor-menu .aviso-servidor button.aviso-servidor-fechar { position: absolute; top: 4px; right: 4px; }
+}
+
+/* Menu sem cores (dono, 01/12/2026): ícones e destaque do item aberto em cinza claro, como o texto. O Sair continua vermelho. */
+.sidebar .sidebar-item[data-page],
+.sidebar .sidebar-grupo-cabecalho { --sec: #e5e7eb; --sec-rgb: 229, 231, 235; }
+.sidebar .sidebar-item[data-page] > .sidebar-icone,
+.sidebar .sidebar-grupo-cabecalho > .sidebar-icone,
+.sidebar .sidebar-item[data-page="ideias"] .sidebar-icone { color: currentColor; stroke: currentColor; }
+.sidebar .sidebar-item.active[data-page] { color: var(--text); }
+/* "Saldo" escrito acima do R$, mais apagado (01/12/2026). */
+#page-ideias .fin-novo-topo { flex-wrap: wrap; row-gap: 2px; }
+#page-ideias .fin-novo-rotulo { flex: 1 1 100%; font-size: 13px; font-weight: 500; color: #6b7280; line-height: 1.2; }
+/* Saldo alinhado com o "Soluções Rápidas" do menu, no computador (01/12/2026). */
+@media (min-width: 768px) { #page-ideias .fin-novo-topo { top: -8px; } }
+/* Sombra esfumaçada atrás do Saldo, sem borda (01/12/2026). O texto fica no mesmo lugar: o recuo compensa o espaço interno. */
+#page-ideias .fin-novo-topo {
+  padding: 10px 18px 12px;
+  margin: -10px 0 0 -18px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 8px 32px rgba(15, 23, 42, 0.08), 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+/* Troca a caixa branca com sombra por uma névoa suave atrás do Saldo, sem borda nem fundo marcado (modelo do dono, 01/12/2026). */
+#page-ideias .fin-novo-topo {
+  padding: 18px 40px 20px 26px;
+  margin: -18px 0 0 -26px;
+  border-radius: 0;
+  box-shadow: none;
+  background: radial-gradient(ellipse 85% 95% at 35% 45%, rgba(100, 116, 139, 0.16) 0%, rgba(100, 116, 139, 0.07) 45%, rgba(100, 116, 139, 0) 75%);
+}
+#page-ideias .fin-novo-centavos { font-size: 15px; font-weight: 700; }
+/* Névoa do Saldo mais visível, e o "Saldo" um pouco mais escuro para não sumir nela (01/12/2026). */
+#page-ideias .fin-novo-topo {
+  background: radial-gradient(ellipse 85% 95% at 35% 45%, rgba(71, 85, 105, 0.30) 0%, rgba(71, 85, 105, 0.14) 45%, rgba(71, 85, 105, 0) 75%);
+}
+#page-ideias .fin-novo-rotulo { color: #4b5563; }
+/* Névoa do Saldo (01/12/2026): começa colada no menu sem clarear ali e some bem devagar embaixo e à direita, sem beirada marcada. */
+@media (min-width: 768px) {
+  #page-ideias .fin-novo-topo {
+    top: 0;
+    padding: 16px 130px 56px 24px;
+    margin: -24px 0 0 -24px;
+    background: radial-gradient(ellipse 100% 64% at 0% 34%,
+      rgba(71, 85, 105, 0.30) 0%,
+      rgba(71, 85, 105, 0.20) 30%,
+      rgba(71, 85, 105, 0.09) 60%,
+      rgba(71, 85, 105, 0.03) 82%,
+      rgba(71, 85, 105, 0) 100%);
+  }
+}
+
+/* ===== Saldo do Financeiro novo, versão "designer" (01/12/2026) =====
+   Tipografia faz o trabalho: rótulo pequeno e calmo, número grande, R$ e centavos menores na mesma linha de base.
+   A névoa é uma camada separada atrás (::before), presa ao menu e ao topo da tela, que se apaga para a direita
+   e para baixo com máscara — por isso não existe beirada em lugar nenhum. */
+#page-ideias .fin-novo-topo {
+  isolation: isolate;
+  padding: 0;
+  margin: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  align-items: baseline;
+  column-gap: 5px;
+  row-gap: 4px;
+}
+#page-ideias .fin-novo-rotulo {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748b;
+  line-height: 1;
+}
+#page-ideias .fin-novo-rs {
+  font-size: 15px;
+  font-weight: 600;
+  color: #475569;
+  height: auto;
+  line-height: 1;
+}
+#page-ideias .fin-novo-saldo {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+  height: auto;
+  line-height: 1;
+  margin-left: 0;
+}
+#page-ideias .fin-novo-centavos { font-size: 17px; font-weight: 700; letter-spacing: 0; }
+@media (min-width: 768px) {
+  #page-ideias .fin-novo-topo { top: -6px; left: 0; padding: 0; margin: 0; }
+  #page-ideias .fin-novo-topo::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: -24px;
+    top: -18px;
+    width: 420px;
+    height: 150px;
+    background: linear-gradient(90deg, rgba(51, 65, 85, 0.20) 0%, rgba(51, 65, 85, 0.12) 35%, rgba(51, 65, 85, 0.04) 70%, rgba(51, 65, 85, 0) 100%);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.85) 35%, rgba(0, 0, 0, 0.35) 70%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.85) 35%, rgba(0, 0, 0, 0.35) 70%, transparent 100%);
+    pointer-events: none;
+  }
+}
+/* Névoa verde "nota de dólar" (#85bb65), pedido do dono 01/12/2026. */
+@media (min-width: 768px) {
+  #page-ideias .fin-novo-topo::before {
+    background: linear-gradient(90deg, rgba(133, 187, 101, 0.42) 0%, rgba(133, 187, 101, 0.26) 35%, rgba(133, 187, 101, 0.09) 70%, rgba(133, 187, 101, 0) 100%);
+  }
+}
+/* Névoa: menos para a direita, mais para baixo (01/12/2026). */
+@media (min-width: 768px) {
+  #page-ideias .fin-novo-topo::before { width: 280px; height: 230px; }
+}
+/* Névoa só no espaço do Saldo (do menu até um pouco depois do valor, do topo até um pouco abaixo), 01/12/2026.
+   Acompanha o tamanho do valor; ainda se apaga nas beiradas da direita e de baixo. */
+@media (min-width: 768px) {
+  #page-ideias .fin-novo-topo::before {
+    width: auto;
+    height: auto;
+    left: -24px;
+    right: -34px;
+    top: -18px;
+    bottom: -22px;
+    background: linear-gradient(90deg, rgba(133, 187, 101, 0.42) 0%, rgba(133, 187, 101, 0.32) 55%, rgba(133, 187, 101, 0.12) 85%, rgba(133, 187, 101, 0) 100%);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 60%, rgba(0, 0, 0, 0.4) 85%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 60%, rgba(0, 0, 0, 0.4) 85%, transparent 100%);
+  }
+}
+/* Névoa retirada (dono, 01/12/2026): fica só a tipografia do Saldo. */
+#page-ideias .fin-novo-topo::before { content: none; display: none; }
