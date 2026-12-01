@@ -9454,3 +9454,23 @@ button.nav-icone.girando svg { animation: v2-gira 0.9s linear infinite; }
 #recarregar-despesas, #recarregar-receitas, #recarregar-chamados, #agenda-atualizar, #usuarios-atualizar {
   display: none !important;
 }
+
+/* Nova página com fundo branco (dono, 01/12/2026): a área da direita fica branca e os botõezinhos ← → ↻ (e o ☰ no
+   celular) ficam pretos para contrastar. Só nesta página; o resto do sistema continua escuro. */
+body:has(#page-ideias:not(.hidden)) { background: #ffffff; }
+body:has(#page-ideias:not(.hidden))::before { display: none; }
+body:has(#page-ideias:not(.hidden)) .main-content { background: #ffffff; }
+body:has(#page-ideias:not(.hidden)) .topbar { background: #ffffff; border-bottom-color: #e5e7eb; }
+body:has(#page-ideias:not(.hidden)) .topbar-title { color: #111827; }
+body:has(#page-ideias:not(.hidden)) button.nav-icone,
+body:has(#page-ideias:not(.hidden)) .menu-button { color: #111827; border-color: #d1d5db; background: transparent; }
+body:has(#page-ideias:not(.hidden)) button.nav-icone:disabled { opacity: 0.3; }
+@media (hover: hover) and (pointer: fine) {
+  body:has(#page-ideias:not(.hidden)) button.nav-icone:not(:disabled):hover { background: rgba(0, 0, 0, 0.06); color: #000000; }
+}
+#page-ideias.card.page {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  color: #111827;
+}
