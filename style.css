@@ -9468,9 +9468,16 @@ body:has(#page-ideias:not(.hidden)) button.nav-icone:disabled { opacity: 0.3; }
 @media (hover: hover) and (pointer: fine) {
   body:has(#page-ideias:not(.hidden)) button.nav-icone:not(:disabled):hover { background: rgba(0, 0, 0, 0.06); color: #000000; }
 }
+/* sem moldura: a Nova página é só o fundo branco (dono, 01/12/2026) */
 #page-ideias.card.page {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  min-height: 0;
+  animation: none;
   color: #111827;
 }
+#page-ideias.card.page::before,
+#page-ideias.card.page::after { content: none; display: none; }
