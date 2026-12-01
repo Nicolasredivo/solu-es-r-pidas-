@@ -9496,3 +9496,7 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
   .topbar:not(:has(.aviso-servidor:not(.hidden))) { display: none; }
   .main-content { padding-top: 24px; }
 }
+/* Setas do menu menores (dono, 01/12/2026). */
+.sidebar-setas .nav-setas { gap: 2px; }
+.sidebar-setas button.nav-icone { width: 26px; height: 26px; border-radius: 6px; }
+.sidebar-setas button.nav-icone svg { width: 15px; height: 15px; stroke-width: 2.2; }
