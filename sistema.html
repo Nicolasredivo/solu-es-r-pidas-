@@ -159,6 +159,8 @@
         <p id="versao-app" class="versao-app"></p>
       </div>
     </nav>
+    <!-- Alça para mudar a largura do menu (dono, 02/12/2026): só no computador; arrastar muda, duplo clique volta ao padrão. -->
+    <div id="sidebar-alca" class="sidebar-alca" role="separator" aria-orientation="vertical" aria-label="Largura do menu" title="Arraste para mudar a largura do menu (duplo clique volta ao padrão)"></div>
 
     <!-- Barra de baixo no celular (22/11/2026): as telas mais usadas a um toque e o "+" de novo chamado no meio.
          Só faz o mesmo toque do menu; no computador não aparece. Os ícones vêm do menu (app.js). -->
@@ -2081,8 +2083,6 @@
             </div>
 
             <div class="agenda-botoes">
-              <button type="button" id="agenda-desfazer" class="botao-secundario agenda-botao-icone" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
-              <button type="button" id="agenda-refazer" class="botao-secundario agenda-botao-icone" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer">↷</button>
               <button type="button" id="agenda-atualizar" class="link-button" title="Busca os chamados de novo no servidor.">↻ Atualizar</button>
             </div>
           </div>
@@ -2109,11 +2109,14 @@
 
           <div class="agenda-painel">
             <div class="agenda-legenda" id="agenda-legenda" role="group" aria-label="Filtrar por status">
+              <span class="agenda-historico">
+                <button type="button" id="agenda-desfazer" class="botao-secundario agenda-botao-icone" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
+                <button type="button" id="agenda-refazer" class="botao-secundario agenda-botao-icone" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer">↷</button>
+              </span>
               <button type="button" class="agenda-chip on" data-status="confirmado" aria-pressed="true"><i class="ag-pt ag-pt-azul"></i>Agendado <b>0</b></button>
               <button type="button" class="agenda-chip on" data-status="aguardando" aria-pressed="true"><i class="ag-pt ag-pt-ambar"></i>Aguardando <b>0</b></button>
               <button type="button" class="agenda-chip on" data-status="andamento" aria-pressed="true"><i class="ag-pt ag-pt-roxo"></i>Em andamento <b>0</b></button>
               <button type="button" class="agenda-chip on" data-status="concluido" aria-pressed="true"><i class="ag-pt ag-pt-cinza"></i>Concluído <b>0</b></button>
-              <button type="button" class="agenda-chip-limpar hidden" id="agenda-legenda-limpar">Mostrar tudo</button>
             </div>
             <h2 class="titulo-bloco">Chamados</h2>
             <p class="doc-hint">Arraste um chamado da fila para a linha do tempo pra agendar. Arraste de volta pra cá pra tirar da agenda. Clique num que já está marcado pra pular até ele.</p>

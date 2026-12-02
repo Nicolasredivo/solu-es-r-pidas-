@@ -10182,7 +10182,7 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
 }
 
 #page-agenda .agenda-fila-card:has(.chamado-status-aguardando) { border-left-color: var(--ag-ambar); }
-#page-agenda .agenda-fila-card:has(.chamado-status-agendado) { border-left-color: var(--ag-azul); }
+#page-agenda .agenda-fila-card:has(.chamado-status-agendado) { border-left-color: var(--ok); }
 #page-agenda .agenda-fila-card:has(.chamado-status-andamento) { border-left-color: var(--ag-roxo); }
 
 #page-agenda .agenda-fila-card:hover {
@@ -11338,3 +11338,142 @@ body:has(#page-agenda:not(.hidden)) .topbar {
   margin-top: 8px;
 }
 /* ===== FIM CANCELAR NF ===== */
+
+/* ===== AGENDA: AGENDADO EM VERDE (dono, 02/12/2026): bloco (fundo translúcido + barra forte à esquerda), legenda e cartão
+   do arrasto no mesmo verde da etiqueta "Agendado". Aguardando segue âmbar. Para voltar ao azul: apagar até "FIM AGENDADO VERDE". ===== */
+#page-agenda .agenda-bloco:not(.aguardando):not(.andamento):not(.concluido) {
+  border: 1px solid rgba(62, 207, 142, 0.4);
+  border-left: 4px solid var(--ok);
+  background: rgba(62, 207, 142, 0.16);
+}
+.ag-pt-azul { background: var(--ok); border-color: var(--ok); }
+.agenda-fantasma { border-color: var(--ok); }
+/* ===== FIM AGENDADO VERDE ===== */
+
+/* ===== AGENDA: DESFAZER/REFAZER NA FILEIRA DA LEGENDA + BLOCOS MAIS ARRUMADOS (dono, 02/12/2026). Para desfazer: apagar até
+   "FIM HISTORICO E BLOCOS"; no HTML os dois botões voltam para dentro de ".agenda-botoes". ===== */
+#page-agenda .agenda-historico {
+  display: inline-flex;
+  gap: 4px;
+  margin-right: auto;
+  flex: none;
+}
+#page-agenda .agenda-legenda .agenda-historico .agenda-botao-icone {
+  width: 26px;
+  height: 22px;
+  min-height: 0;
+  padding: 0 !important;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  background: #1b1b1b;
+  color: var(--ag-texto-2);
+  font-size: 0.82rem !important;
+  line-height: 1;
+}
+#page-agenda .agenda-legenda .agenda-historico .agenda-botao-icone:hover:not(:disabled) {
+  border-color: #4a4a4a;
+  color: var(--text);
+}
+#page-agenda .agenda-legenda .agenda-historico button:disabled {
+  opacity: 0.35;
+}
+/* Linhas do bloco mais espaçadas; a do número/local menor e apagada. */
+#page-agenda .as-itens .agenda-bloco-linha {
+  margin-top: 3px;
+}
+#page-agenda .as-itens .agenda-bloco-meta {
+  font-size: 0.62rem;
+  opacity: 0.6;
+}
+/* ===== FIM HISTORICO E BLOCOS ===== */
+
+/* ===== MENU COM LARGURA AJUSTÁVEL (dono, 02/12/2026). Para desfazer: apagar até "FIM MENU AJUSTAVEL", a div #sidebar-alca do
+   sistema.html e o trecho "Largura do menu esquerdo" do app.js. A largura vem de --largura-menu (definida pelo app.js). ===== */
+.sidebar-alca { display: none; }
+@media (min-width: 768px) {
+  .sidebar-alca {
+    display: block;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--largura-menu) - 4px);
+    width: 8px;
+    z-index: 55;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .sidebar-alca::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 3px;
+    width: 2px;
+    background: transparent;
+    transition: background 0.15s;
+  }
+  .sidebar-alca:hover::after,
+  body.menu-redimensionando .sidebar-alca::after {
+    background: rgba(255, 255, 255, 0.28);
+  }
+  body.menu-redimensionando { user-select: none; cursor: col-resize; }
+  body.menu-redimensionando .sidebar { transition: none; }
+
+  /* O menu é um "container": o que está dentro se adapta à largura dele, sem depender da janela. */
+  .sidebar { container-type: inline-size; container-name: menu; overflow-x: hidden; }
+  .sidebar-texto, .sidebar-marca-texto strong, .sidebar-marca-texto small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Médio: o nome pequeno da marca e o texto da conexão saem; o resto segue. */
+  @container menu (max-width: 190px) {
+    .sidebar-marca-texto small { display: none; }
+    .conexao-texto { display: none; }
+    .sidebar-item { font-size: 0.86rem; gap: 9px; padding-left: 9px; padding-right: 9px; }
+    .versao-app { font-size: 0.6rem; }
+    .sidebar-grupo-itens { margin-left: 8px; }
+  }
+  /* Estreito: só os ícones. */
+  @container menu (max-width: 120px) {
+    .sidebar-texto, .sidebar-grupo-seta, .sidebar-marca-texto, .sidebar-grupo-itens, .sidebar-setas,
+    .aviso-servidor-menu, .usuario-conectado, .versao-app, .conexao, #busca-rapida-campo, .busca-limpar, .busca-contexto { display: none !important; }
+    .sidebar-item, .sidebar-grupo-cabecalho { justify-content: center; padding-left: 0; padding-right: 0; gap: 0; }
+    .sidebar-marca { justify-content: center; }
+    .busca-topo { justify-content: center; padding-left: 0; padding-right: 0; }
+    .sidebar-sair-linha { justify-content: center; }
+    /* Avisos (bolinha com número): ao lado direito do ícone, sem empurrar o ícone para fora do centro. */
+    .sidebar-item .menu-contagem { position: absolute; left: calc(50% + 10px); top: 50%; transform: translateY(-50%); margin: 0; min-width: 12px; padding: 0 3px; font-size: 0.52rem; line-height: 12px; }
+  }
+}
+/* ===== FIM MENU AJUSTAVEL ===== */
+
+/* ===== AGENDA: MAIS ESPAÇO ENTRE O NOME E A HORA NO BLOCO (dono, 02/12/2026). Para desfazer: apagar até "FIM ESPACO NOME HORA". ===== */
+#page-agenda .as-itens .agenda-bloco-titulo + .agenda-bloco-linha {
+  margin-top: 6px;
+}
+/* ===== FIM ESPACO NOME HORA ===== */
+
+/* ===== AGENDA: NÚMERO DO CHAMADO NO CANTO DO BLOCO (dono, 02/12/2026). Para desfazer: apagar até "FIM NUMERO NO CANTO" e voltar
+   o número para a linha do local no app.js (agendaSemanaConteudo). ===== */
+#page-agenda .as-itens .agenda-bloco-num {
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  font-size: 0.56rem;
+  line-height: 1;
+  color: var(--ag-texto-2);
+  opacity: 0.55;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+#page-agenda .as-itens .agenda-bloco-titulo {
+  padding-right: 24px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* ===== FIM NUMERO NO CANTO ===== */
+
+/* ===== AGENDA: HORAS MENORES NO BLOCO (dono, 02/12/2026). Para desfazer: apagar até "FIM HORAS MENORES". ===== */
+#page-agenda .as-itens .agenda-bloco-linha {
+  font-size: 0.56rem;
+}
+/* ===== FIM HORAS MENORES ===== */

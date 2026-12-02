@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.02b";
+const APP_VERSION = "2026.12.02c";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -307,6 +307,43 @@ ligarAbasInternas("subtab", "subpage", "subpage-", "subpage");
 ligarAbasInternas("subtab-fin", "subfin", "subfin-", "subpage-fin");
 // Documentos: PDFs e Notas fiscais na mesma página (13/11/2026).
 ligarAbasInternas("subtab-doc", "subdoc", "subdoc-", "subpage-doc");
+
+// ----- Largura do menu esquerdo (dono, 02/12/2026) -----
+// Arrastar a alça na borda do menu muda --largura-menu (o menu e o conteúdo seguem juntos, em tempo real). Os itens do
+// menu se adaptam por container query no CSS. A largura fica guardada neste aparelho; duplo clique volta ao padrão.
+(function () {
+  const alca = document.getElementById("sidebar-alca");
+  if (!alca) return;
+  const CHAVE = "sr_largura_menu", MIN = 72, MAX = 420;
+  const aplicar = (px) => {
+    const v = Math.max(MIN, Math.min(MAX, Math.round(px)));
+    document.documentElement.style.setProperty("--largura-menu", v + "px");
+    return v;
+  };
+  const guardada = Number(localStorage.getItem(CHAVE));
+  if (guardada >= MIN && guardada <= MAX) aplicar(guardada);
+  let arrastando = false;
+  alca.addEventListener("pointerdown", (ev) => {
+    if (ev.button !== 0) return;
+    arrastando = true;
+    alca.setPointerCapture(ev.pointerId);
+    document.body.classList.add("menu-redimensionando");
+    ev.preventDefault();
+  });
+  alca.addEventListener("pointermove", (ev) => { if (arrastando) aplicar(ev.clientX); });
+  const soltar = (ev) => {
+    if (!arrastando) return;
+    arrastando = false;
+    document.body.classList.remove("menu-redimensionando");
+    try { localStorage.setItem(CHAVE, String(aplicar(ev.clientX))); } catch (e) { /* segue sem guardar */ }
+  };
+  alca.addEventListener("pointerup", soltar);
+  alca.addEventListener("pointercancel", () => { arrastando = false; document.body.classList.remove("menu-redimensionando"); });
+  alca.addEventListener("dblclick", () => {
+    document.documentElement.style.removeProperty("--largura-menu");
+    try { localStorage.removeItem(CHAVE); } catch (e) { /* ok */ }
+  });
+})();
 
 // Páginas de cadastro abrem na aba "Consultar" (pedido do dono, 08/11/2026). Vindo de outra tela,
 // volta para ela; tocar no menu já estando na página não troca a aba (não esconde um cadastro
@@ -7217,8 +7254,10 @@ function agendaDesenharGrade() {
 
 // ----- blocos -----
 
-function agendaClasseStatus(status) {
-  if (status === "Agendado") return "confirmado";
+// Quem tem dia e hora na agenda conta como Agendado, mesmo que o status antigo seja "Aguardando" (02/12/2026): o laranja
+// fica só na fila de chamados, sem horário.
+function agendaClasseStatus(status, temHorario) {
+  if (status === "Agendado" || (temHorario && status !== "Em andamento" && status !== "Concluído" && status !== "Cancelado")) return "confirmado";
   if (status === "Em andamento") return "andamento";
   if (status === "Concluído") return "concluido";
   return "aguardando";
@@ -7302,7 +7341,7 @@ function agendaDesenharItens() {
     if (fim < agendaJanelaInicio || ini > agendaJanelaFim) return;
     const topo = agendaPxDoTempo(ini);
     const altura = Math.max(14, agendaPxDoTempo(fim) - topo);
-    const classes = ["agenda-bloco", agendaClasseStatus(c.status)];
+    const classes = ["agenda-bloco", agendaClasseStatus(c.status, Boolean(c.reservadoInicio))];
     if (c.id === idArrastado) classes.push("arrastando");
     if (empurrado) classes.push("empurrado");
     if (arrastando && arrastando.trocaPronta && arrastando.trocaAlvo === c.id) classes.push("alvo-troca");
@@ -7486,7 +7525,8 @@ function agendaEstadoDeIntervalo(ini, fim, status) {
   return {
     reservadoInicio: iso(ini),
     reservadoFim: fim ? iso(fim) : "",
-    status: fim ? (status || "Aguardando confirmação de data") : "Aguardando confirmação de data",
+    // Soltar na agenda já confirma a data (dono, 02/12/2026): só fica "Aguardando" quem está na fila, sem horário.
+    status: fim ? (status && status !== "Aguardando confirmação de data" ? status : "Agendado") : "Aguardando confirmação de data",
   };
 }
 
@@ -8011,9 +8051,6 @@ function agendaFecharMenu() {
 }
 
 function agendaAbrirMenu(c, x, y) {
-  const agendado = Boolean(c.reservadoInicio);
-  const confirmado = c.status === "Agendado";
-
   agendaMenuEl.innerHTML = `<strong>#${escapeHtml(String(c.numero))} — ${escapeHtml(c.clienteNome || "")}</strong>` +
     `<p>${escapeHtml(c.status || "")}</p>`;
 
@@ -8032,10 +8069,6 @@ function agendaAbrirMenu(c, x, y) {
   // encolher pela alça de baixo do bloco.
   if (c.status === "Em andamento") {
     opcao("▶ Abrir atendimento", () => abrirAtendimentoDoChamado(c.id), "agenda-menu-principal");
-    opcao("Editar chamado", () => {
-      irParaConsultarChamados();
-      abrirEdicaoChamado(c);
-    });
     const dica = document.createElement("p");
     dica.className = "doc-hint";
     dica.textContent = "Pra mudar o fim previsto, arraste a borda de baixo do bloco.";
@@ -8044,40 +8077,12 @@ function agendaAbrirMenu(c, x, y) {
   }
   // Concluído já aconteceu, mas continua editável: dá pra corrigir o horário
   // (arrastando o bloco ou as bordas) e os detalhes.
-  if (c.status === "Concluído") {
-    opcao("Editar chamado", () => {
-      irParaConsultarChamados();
-      abrirEdicaoChamado(c);
-    }, "agenda-menu-principal");
-    const dica = document.createElement("p");
-    dica.className = "doc-hint";
-    dica.textContent = "Pra corrigir o horário, arraste o bloco ou as bordas dele.";
-    agendaMenuEl.appendChild(dica);
-    return agendaPosicionarMenu(x, y);
-  }
+  // Sem opções aqui (editar fica só na aba Chamados): o menu nem abre.
+  if (c.status === "Concluído") return agendaFecharMenu();
   if (podeIniciarAtendimento(c)) {
     opcao(rotuloIniciarAtendimento(c), () => iniciarAtendimento(c), "agenda-menu-principal");
   }
 
-  if (agendado && c.reservadoFim) {
-    opcao(confirmado ? "Voltar pra aguardando confirmação" : "Confirmar data", () => {
-      const antes = agendaEstado(c);
-      agendaAplicar([{
-        chamado: c, antes,
-        depois: Object.assign({}, antes, { status: confirmado ? "Aguardando confirmação de data" : "Agendado" }),
-      }], confirmado ? `#${c.numero} voltou pra aguardando` : `Data do #${c.numero} confirmada`);
-    });
-  }
-  if (agendado) {
-    opcao("Tirar da agenda (volta pra fila)", () => {
-      agendaAplicar([{ chamado: c, antes: agendaEstado(c), depois: agendaEstadoDeIntervalo(0) }],
-        `Chamado #${c.numero} voltou pra fila`);
-    });
-  }
-  opcao("Editar chamado", () => {
-    irParaConsultarChamados();
-    abrirEdicaoChamado(c);
-  });
   opcao("Marcar concluído", () => {
     if (!confirm(`Marcar o Chamado #${c.numero} (${c.clienteNome}) como concluído?`)) return;
     concluirChamado(c.id, null);
@@ -8260,7 +8265,7 @@ function agendaSemanaDe(parede) {
 
 // ----- filtros (3 e 6) -----
 
-function agendaStatusEscondido(c) { return !agendaFiltroStatus[agendaClasseStatus(c.status)]; }
+function agendaStatusEscondido(c) { return !agendaFiltroStatus[agendaClasseStatus(c.status, Boolean(c.reservadoInicio))]; }
 
 // "Hoje" e "Esta semana" olham o DIA DO AGENDAMENTO: quem ainda está sem data (fila pura) fica de fora.
 function agendaPeriodoOk(c) {
@@ -8277,23 +8282,19 @@ function agendaPeriodoOk(c) {
 function agendaLegendaAtualizar() {
   const contagem = { confirmado: 0, aguardando: 0, andamento: 0, concluido: 0 };
   chamadosComData.concat(chamadosSemData).forEach((c) => {
-    if (c.status !== "Cancelado") contagem[agendaClasseStatus(c.status)]++;
+    if (c.status !== "Cancelado") contagem[agendaClasseStatus(c.status, Boolean(c.reservadoInicio))]++;
   });
-  let algumDesligado = false;
   document.querySelectorAll("#agenda-legenda .agenda-chip").forEach((b) => {
     const k = b.dataset.status, ligado = Boolean(agendaFiltroStatus[k]);
     b.classList.toggle("on", ligado);
     b.setAttribute("aria-pressed", String(ligado));
     b.querySelector("b").textContent = String(contagem[k]);
-    if (!ligado) algumDesligado = true;
   });
-  document.getElementById("agenda-legenda-limpar").classList.toggle("hidden", !algumDesligado);
 }
 
 document.getElementById("agenda-legenda").addEventListener("click", (ev) => {
   const chip = ev.target.closest(".agenda-chip");
   if (chip) agendaFiltroStatus[chip.dataset.status] = !agendaFiltroStatus[chip.dataset.status];
-  else if (ev.target.closest("#agenda-legenda-limpar")) Object.keys(agendaFiltroStatus).forEach((k) => { agendaFiltroStatus[k] = true; });
   else return;
   agendaRedesenhar();
 });
@@ -8509,10 +8510,11 @@ function agendaSemanaParede(clientY, deslocPx) {
 function agendaSemanaConteudo(c, ini, fim, altura, inicioAqui) {
   const nome = escapeHtml(c.clienteNome || "Sem nome");
   const concluido = c.status === "Concluído";
-  let html = `<div class="agenda-bloco-titulo">${concluido ? "✔ " : ""}${nome}</div>`;
-  if (altura >= 34) html += `<div class="agenda-bloco-linha">${agHoraStr(ini)} → ${agHoraStr(fim)}</div>`;
-  if (altura >= 49) html += `<div class="agenda-bloco-linha">#${escapeHtml(String(c.numero))}${c.localExato ? ` · ${escapeHtml(c.localExato)}` : ""}</div>`;
-  if (altura >= 64 && c.horarioCombinadoCliente) html += `<div class="agenda-bloco-linha agenda-bloco-chegada">⏰ ${escapeHtml(c.horarioCombinadoCliente)}</div>`;
+  // O número do chamado fica pequeno no canto de cima à direita (dono, 02/12/2026); o local exato segue numa linha de baixo.
+  let html = `<span class="agenda-bloco-num">#${escapeHtml(String(c.numero))}</span><div class="agenda-bloco-titulo">${concluido ? "✔ " : ""}${nome}</div>`;
+  if (altura >= 41) html += `<div class="agenda-bloco-linha">${agHoraStr(ini)} → ${agHoraStr(fim)}</div>`;
+  // (O local exato saiu do bloco a pedido do dono, 02/12/2026; para voltar: linha "agenda-bloco-meta" com c.localExato.)
+  if (altura >= 60 && c.horarioCombinadoCliente) html += `<div class="agenda-bloco-linha agenda-bloco-chegada">⏰ ${escapeHtml(c.horarioCombinadoCliente)}</div>`;
   return html;
 }
 
@@ -8574,7 +8576,7 @@ function agendaSemanaDesenhar() {
       const a = Math.max(ini, d0), b = Math.min(fim, d1);
       const topo = (a - d0) / MS_MIN * AS_PX_MIN;
       const altura = Math.max(16, (b - a) / MS_MIN * AS_PX_MIN);
-      const classes = ["agenda-bloco", agendaClasseStatus(c.status)];
+      const classes = ["agenda-bloco", agendaClasseStatus(c.status, Boolean(c.reservadoInicio))];
       if (c.id === idArrastado) classes.push("arrastando");
       if (empurrado) classes.push("empurrado");
       if (arrastando && arrastando.trocaPronta && arrastando.trocaAlvo === c.id) classes.push("alvo-troca");
