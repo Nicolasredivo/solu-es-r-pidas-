@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.02c";
+const APP_VERSION = "2026.12.02d";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -8758,11 +8758,11 @@ function agendaDesenharFila() {
   agendaFilaBuscaLimpar.classList.toggle("hidden", !agendaFilaBuscaInput.value);
 
   const ativos = chamadosSemData.concat(chamadosComData)
-    .filter((c) => c.status !== "Cancelado" && c.status !== "Concluído");
+    .filter((c) => c.status !== "Cancelado"); // concluídos continuam na fila (dono, 02/12/2026)
   const todos = ativos
     .filter((c) => chamadoCombina(c, termos, digitosBusca))
     .filter((c) => !agendaStatusEscondido(c) && agendaPeriodoOk(c)) // AGENDA FUNCOES ROBSON: legenda e "Hoje / Esta semana"
-    .sort((a, b) => new Date(a.criadoEm) - new Date(b.criadoEm));
+    .sort((a, b) => (Number(a.numero) || 0) - (Number(b.numero) || 0)); // pelo número do chamado, do mais antigo (menor) ao mais recente
 
   agendaListaEl.innerHTML = "";
   if (!todos.length) {

@@ -3040,8 +3040,8 @@ input[type="text"].campo-busca-entrada {
 }
 
 .chamado-status-aguardando {
-  background: rgba(245, 166, 35, 0.18);
-  color: var(--aviso);
+  background: rgba(229, 72, 77, 0.18);
+  color: #ff7a7e;
 }
 
 /* Verdinho de propósito: "Agendado" é o estado confirmado/positivo (o dono
@@ -3054,8 +3054,8 @@ input[type="text"].campo-busca-entrada {
 
 /* Roxo: "acontecendo agora" precisa se destacar do verde do Agendado. */
 .chamado-status-andamento {
-  background: rgba(167, 139, 250, 0.2);
-  color: #c4b5fd;
+  background: rgba(245, 166, 35, 0.2);
+  color: #ffc66d;
 }
 
 .chamado-status-cancelado {
@@ -3067,8 +3067,8 @@ input[type="text"].campo-busca-entrada {
    "Agendado"/"Em andamento" (os dois usam --ok) -- senão não dá pra saber de
    relance se o chamado ainda vai acontecer ou já aconteceu. */
 .chamado-status-concluido {
-  background: rgba(91, 141, 239, 0.18);
-  color: var(--accent);
+  background: rgba(138, 138, 138, 0.2);
+  color: #b4b4b4;
 }
 
 .chamado-card-horario {
@@ -3386,8 +3386,8 @@ input[type="text"].campo-busca-entrada {
 }
 
 .agenda-bloco.andamento {
-  border-color: #a78bfa;
-  background: rgba(167, 139, 250, 0.26);
+  border-color: #f5a623;
+  background: rgba(245, 166, 35, 0.26);
   cursor: pointer;
 }
 
@@ -3396,8 +3396,8 @@ input[type="text"].campo-busca-entrada {
    "CONCLUÍDO" em tamanho bem maior que o resto. Fica por baixo dos blocos
    ativos, que continuam clicáveis se algum cair por cima dele. */
 .agenda-bloco.concluido {
-  border-color: #8b94aa;
-  background: rgba(139, 148, 170, 0.22);
+  border-color: #8a8a8a;
+  background: rgba(138, 138, 138, 0.22);
   z-index: 2;
 }
 
@@ -9700,12 +9700,12 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
   --ag-texto-2: #aab1c6;       /* texto secundário (contraste 7:1 no fundo escuro) */
   --ag-azul: #5b8def;
   --ag-azul-fundo: #1f2d54;
-  --ag-ambar: #f5a623;
-  --ag-ambar-fundo: #382e22;
-  --ag-roxo: #a78bfa;
-  --ag-roxo-fundo: #2f2d56;
-  --ag-cinza: #8b94aa;
-  --ag-cinza-fundo: #22283a;
+  --ag-ambar: #e5484d;
+  --ag-ambar-fundo: #3a2326;
+  --ag-roxo: #f5a623;
+  --ag-roxo-fundo: #382e22;
+  --ag-cinza: #8a8a8a;
+  --ag-cinza-fundo: #2a2a2a;
   --ag-bloco-max: none;
 }
 
@@ -9952,19 +9952,19 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
 }
 
 #page-agenda .agenda-bloco.aguardando {
-  border: 1px dashed rgba(245, 166, 35, 0.6);
+  border: 1px dashed rgba(229, 72, 77, 0.6);
   border-left: 4px solid var(--ag-ambar);
   background: var(--ag-ambar-fundo);
 }
 
 #page-agenda .agenda-bloco.andamento {
-  border: 1px solid rgba(167, 139, 250, 0.5);
+  border: 1px solid rgba(245, 166, 35, 0.5);
   border-left: 4px solid var(--ag-roxo);
   background: var(--ag-roxo-fundo);
 }
 
 #page-agenda .agenda-bloco.concluido {
-  border: 1px solid rgba(139, 148, 170, 0.35);
+  border: 1px solid rgba(138, 138, 138, 0.35);
   border-left: 4px solid var(--ag-cinza);
   background: var(--ag-cinza-fundo);
 }
@@ -9985,7 +9985,7 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
   margin-right: 6px;
   border-radius: 50%;
   background: var(--ag-roxo);
-  box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.25);
+  box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.25);
   vertical-align: 1px;
 }
 
@@ -10045,7 +10045,7 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
 #page-agenda .agenda-bloco-semhora {
   height: 22px;
   padding: 2px 10px 2px 8px;
-  border: 1px dashed rgba(245, 166, 35, 0.6);
+  border: 1px dashed rgba(229, 72, 77, 0.6);
   border-left: 4px solid var(--ag-ambar);
   border-radius: 6px;
   background: var(--ag-ambar-fundo);
@@ -10614,9 +10614,9 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
 }
 
 .ag-pt-azul { background: #5b8def; border-color: #5b8def; }
-.ag-pt-ambar { background: #f5a623; border-color: #f5a623; }
-.ag-pt-roxo { background: #a78bfa; border-color: #a78bfa; }
-.ag-pt-cinza { background: #8b94aa; border-color: #8b94aa; }
+.ag-pt-ambar { background: #e5484d; border-color: #e5484d; }
+.ag-pt-roxo { background: #f5a623; border-color: #f5a623; }
+.ag-pt-cinza { background: #8a8a8a; border-color: #8a8a8a; }
 
 #page-agenda .agenda-chip-limpar {
   padding: 4px 8px;
@@ -10778,7 +10778,7 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
   margin-top: 8px;
   padding: 2px 8px;
   overflow: hidden;
-  border: 1px dashed rgba(245, 166, 35, 0.6);
+  border: 1px dashed rgba(229, 72, 77, 0.6);
   border-left: 4px solid var(--ag-ambar);
   border-radius: 6px;
   background: var(--ag-ambar-fundo);
