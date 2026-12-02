@@ -11477,3 +11477,41 @@ body:has(#page-agenda:not(.hidden)) .topbar {
   font-size: 0.56rem;
 }
 /* ===== FIM HORAS MENORES ===== */
+
+/* ===== AGENDA: CAIXA "CRIAR CHAMADO" NA FILA (dono, 02/12/2026). Para desfazer: apagar até "FIM CRIAR CHAMADO" e o botão no sistema.html/app.js. ===== */
+#page-agenda .agenda-criar-chamado {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin: 8px 0 0;
+  padding: 9px 16px;
+  border: 1px dashed #4a4a4a;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ag-texto-2);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+#page-agenda .agenda-criar-chamado.hidden { display: none; }
+#page-agenda .agenda-criar-chamado svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+#page-agenda .agenda-criar-chamado:hover {
+  border-color: #7a7a7a;
+  color: var(--text);
+  filter: none;
+}
+/* Mesmo vão (8px) dos cartões da fila: da busca para a caixa e da caixa para a lista. */
+#page-agenda .agenda-criar-chamado:not(.hidden) + .agenda-lista {
+  margin-top: 8px;
+}
+/* ===== FIM CRIAR CHAMADO ===== */
