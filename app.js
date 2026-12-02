@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.01x";
+const APP_VERSION = "2026.12.01y";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -7054,7 +7054,7 @@ let agendaHistoricoPos = 0;
 const AGENDA_LINHA_LIGADA = false;
 let agendaVista = AGENDA_LINHA_LIGADA ? "linha" : "semana"; // "linha" (a de sempre) | "semana" (colunas seg a dom)
 let agendaSemanaIni = 0;              // segunda-feira 00:00 (relógio de Brasília) da semana mostrada
-let agendaFiltroPeriodo = "todos";    // fila da direita: "todos" | "hoje" | "semana"
+let agendaFiltroPeriodo = "todos";    // fila da direita: "todos" | "hoje" | "semana" | "mes"
 const agendaFiltroStatus = { confirmado: true, aguardando: true, andamento: true, concluido: true };
 
 // Duas camadas dentro do container que rola: a grade (linhas de tempo, só
@@ -7835,6 +7835,7 @@ function agendaDesenharFantasma() {
 function agendaPassoAuto() {
   const a = agArraste;
   if (!a || !a.ativo) return;
+  agendaViraSemanaNoArraste(a); // AGENDA FUNCOES ROBSON: segurar na borda/setas vira a semana
 
   // Mouse parado em cima de um alvo também conta: ver agendaAvaliarAlvoSobPonteiro.
   const mudouAlvo = agendaAvaliarAlvoSobPonteiro();
@@ -7877,6 +7878,7 @@ function agendaLimparArraste() {
   const a = agArraste;
   agArraste = null;
   if (a && a.autoTimer) clearTimeout(a.autoTimer);
+  agendaViraSemanaSinal(0); // AGENDA FUNCOES ROBSON: apaga o brilho das bordas/setas
   window.removeEventListener("pointermove", agendaAoMover);
   window.removeEventListener("pointerup", agendaAoSoltar);
   window.removeEventListener("pointercancel", agendaCancelarArraste);
@@ -8267,6 +8269,7 @@ function agendaPeriodoOk(c) {
   const dia = agDia(agDeIso(c.reservadoInicio));
   const hoje = agDia(agAgora());
   if (agendaFiltroPeriodo === "hoje") return dia === hoje;
+  if (agendaFiltroPeriodo === "mes") { const mesDe = (d) => agFmt(d, { month: "numeric", year: "numeric" }); return mesDe(dia) === mesDe(hoje); }
   const semana = agendaSemanaDe(hoje);
   return dia >= semana && dia < semana + 7 * MS_DIA;
 }
@@ -8537,9 +8540,11 @@ function agendaSemanaDesenhar() {
       `</div>`;
   }
   document.getElementById("as-cab").innerHTML = cab + `</div>`;
-  document.getElementById("agenda-sem-rotulo").textContent =
-    `${agFmt(sem, { day: "2-digit", month: "2-digit" })} a ${agFmt(sem + 6 * MS_DIA, { day: "2-digit", month: "2-digit" })}` +
-    (sem === agendaSemanaDe(agAgora()) ? " · esta semana" : "");
+  const faixaSemana = (ini) => `${agFmt(ini, { day: "2-digit", month: "2-digit" })} a ${agFmt(ini + 6 * MS_DIA, { day: "2-digit", month: "2-digit" })}`;
+  document.getElementById("agenda-sem-rotulo").textContent = faixaSemana(sem) + (sem === agendaSemanaDe(agAgora()) ? " · esta semana" : "");
+  // As setas mostram para onde vão (semana anterior à esquerda, seguinte à direita).
+  document.getElementById("agenda-sem-ant").innerHTML = `<span class="sem-seta">‹</span><span class="sem-txt">${faixaSemana(sem - 7 * MS_DIA)}</span>`;
+  document.getElementById("agenda-sem-prox").innerHTML = `<span class="sem-txt">${faixaSemana(sem + 7 * MS_DIA)}</span><span class="sem-seta">›</span>`;
 
   // Blocos: um pedaço por dia que o chamado toca (quase sempre um só).
   const pos = (i) => `left:calc(${AS_PESOS.slice(0, i).reduce((x, y) => x + y, 0)} * 100% / ${AS_PESO_TOTAL} + 3px);width:calc(${AS_PESOS[i]} * 100% / ${AS_PESO_TOTAL} - 6px)`;
@@ -8609,12 +8614,75 @@ agendaSemanaEl.addEventListener("pointerdown", (evento) => {
 
 // ----- tudo junto -----
 
+// "Ir para o dia" no PC: centralizado em cima do botão "Agora" e na altura do título "Agenda" (no celular fica onde estava).
+function agendaMiniPosicionar() {
+  const wrap = agendaMiniBotao.closest(".agenda-mini-wrap");
+  const cab = wrap && wrap.closest(".agenda-cabecalho");
+  const agora = document.getElementById("agenda-agora");
+  const titulo = cab && cab.querySelector("h1");
+  if (!wrap || !cab || !agora || !titulo) return;
+  if (window.innerWidth < 768 || agendaPaginaEl.classList.contains("hidden")) {
+    wrap.style.left = wrap.style.top = "";
+    wrap.classList.remove("agenda-mini-centrado");
+    return;
+  }
+  const c = cab.getBoundingClientRect(), a = agora.getBoundingClientRect(), t = titulo.getBoundingClientRect();
+  if (!a.width) return;
+  wrap.classList.add("agenda-mini-centrado");
+  wrap.style.left = `${a.left + a.width / 2 - c.left - wrap.offsetWidth / 2}px`;
+  wrap.style.top = `${t.top + t.height / 2 - c.top - wrap.offsetHeight / 2}px`;
+}
+window.addEventListener("resize", agendaMiniPosicionar);
+
 function agendaFuncoesAtualizar() {
+  agendaMiniPosicionar();
   agendaLegendaAtualizar();
   agendaDiaBarraAtualizar();
   if (!agendaMiniEl.classList.contains("hidden")) agendaMiniDesenhar();
 }
 agendaVistaAplicar(); // LINHA DO TEMPO DESLIGADA: já abre na semana (a visão não é guardada em lugar nenhum, então nada antigo volta)
+// ----- arrastar de uma semana para outra -----
+// Com um chamado na mão (mover ou vindo da fila), segurar ~0,5 s perto da borda esquerda/direita da tabela da semana, ou em
+// cima da seta "semana anterior/próxima", vira a semana; segurando, continua virando a cada ~0,7 s. Roda no mesmo tique
+// da rolagem automática (agendaPassoAuto). A borda e a seta acendem de leve enquanto isso.
+const AGENDA_VIRA_ESPERA_MS = 500;
+const AGENDA_VIRA_REPETE_MS = 700;
+const AGENDA_VIRA_BORDA_PX = 40;
+
+function agendaViraSemanaSinal(dir) {
+  agendaSemanaEl.classList.toggle("vira-ant", dir < 0);
+  agendaSemanaEl.classList.toggle("vira-prox", dir > 0);
+  document.getElementById("agenda-sem-ant").classList.toggle("vira-aceso", dir < 0);
+  document.getElementById("agenda-sem-prox").classList.toggle("vira-aceso", dir > 0);
+}
+
+function agendaViraSemanaNoArraste(a) {
+  if (agendaVista !== "semana" || (a.tipo !== "mover" && a.tipo !== "novo")) { agendaViraSemanaSinal(0); return false; }
+  const r = agendaSemanaEl.getBoundingClientRect();
+  const x = a.ponteiro.x, y = a.ponteiro.y;
+  let dir = 0;
+  const sob = document.elementFromPoint(x, y);
+  const seta = sob && sob.closest ? sob.closest("#agenda-sem-ant, #agenda-sem-prox") : null;
+  if (seta) dir = seta.id === "agenda-sem-ant" ? -1 : 1;
+  else if (y >= r.top && y <= r.bottom) {
+    if (x >= r.left && x <= r.left + AGENDA_VIRA_BORDA_PX) dir = -1;
+    else if (x <= r.right && x >= r.right - AGENDA_VIRA_BORDA_PX) dir = 1;
+  }
+  const agora = Date.now();
+  if (dir !== a.viraDir) { a.viraDir = dir; a.viraDesde = agora; a.viraUltima = 0; }
+  agendaViraSemanaSinal(dir);
+  if (!dir) return false;
+  const espera = a.viraUltima ? AGENDA_VIRA_REPETE_MS : AGENDA_VIRA_ESPERA_MS;
+  if (agora - (a.viraUltima || a.viraDesde) < espera) return false;
+  a.viraUltima = agora;
+  agendaSemanaIni += dir * 7 * MS_DIA;
+  agendaSemanaDesenhar();
+  agendaFuncoesAtualizar();
+  agendaCalcularAlvo();
+  agendaDesenharItens();
+  agendaDesenharFantasma();
+  return true;
+}
 /* ===== FIM AGENDA FUNCOES ROBSON ===== */
 
 // ----- fila da direita -----

@@ -2065,11 +2065,6 @@
               <button type="button" class="agenda-vista-btn active" data-vista="linha">Linha do tempo</button>
               <button type="button" class="agenda-vista-btn" data-vista="semana">Semana em colunas</button>
             </div>
-            <div class="agenda-semana-nav hidden" id="agenda-semana-nav" role="group" aria-label="Semana">
-              <button type="button" id="agenda-sem-ant" aria-label="Semana anterior" title="Semana anterior">‹</button>
-              <span id="agenda-sem-rotulo" class="agenda-sem-rotulo"></span>
-              <button type="button" id="agenda-sem-prox" aria-label="Próxima semana" title="Próxima semana">›</button>
-            </div>
             <div class="agenda-mini-wrap">
               <button type="button" id="agenda-mini-abrir" class="botao-secundario agenda-mini-abrir" aria-expanded="false" aria-controls="agenda-mini" title="Abre um calendário do mês para pular para um dia.">Ir para o dia</button>
               <div id="agenda-mini" class="agenda-mini hidden" role="dialog" aria-label="Calendário do mês"></div>
@@ -2086,7 +2081,6 @@
             </div>
 
             <div class="agenda-botoes">
-              <button type="button" id="agenda-agora" class="botao-secundario" title="Leva a linha do tempo para o horário de agora.">Agora</button>
               <button type="button" id="agenda-desfazer" class="botao-secundario agenda-botao-icone" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
               <button type="button" id="agenda-refazer" class="botao-secundario agenda-botao-icone" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer">↷</button>
               <button type="button" id="agenda-atualizar" class="link-button" title="Busca os chamados de novo no servidor.">↻ Atualizar</button>
@@ -2097,16 +2091,15 @@
         <p id="agenda-aviso" class="agenda-aviso hidden"></p>
 
         <!-- AGENDA FUNCOES ROBSON: legenda de cores que também filtra (toque num status para escondê-lo ou mostrá-lo). -->
-        <div class="agenda-legenda" id="agenda-legenda" role="group" aria-label="Filtrar por status">
-          <button type="button" class="agenda-chip on" data-status="confirmado" aria-pressed="true"><i class="ag-pt ag-pt-azul"></i>Agendado <b>0</b></button>
-          <button type="button" class="agenda-chip on" data-status="aguardando" aria-pressed="true"><i class="ag-pt ag-pt-ambar"></i>Aguardando <b>0</b></button>
-          <button type="button" class="agenda-chip on" data-status="andamento" aria-pressed="true"><i class="ag-pt ag-pt-roxo"></i>Em andamento <b>0</b></button>
-          <button type="button" class="agenda-chip on" data-status="concluido" aria-pressed="true"><i class="ag-pt ag-pt-cinza"></i>Concluído <b>0</b></button>
-          <button type="button" class="agenda-chip-limpar hidden" id="agenda-legenda-limpar">Mostrar tudo</button>
-        </div>
-
         <div class="agenda-layout">
           <div class="agenda-calendario">
+            <!-- SEMANA: seta da esquerda sobre o canto esquerdo da tabela, da direita sobre o canto direito; o rótulo da semana atual fica no meio. -->
+            <div class="agenda-semana-nav hidden" id="agenda-semana-nav" role="group" aria-label="Semana">
+              <button type="button" id="agenda-sem-ant" class="agenda-sem-seta" aria-label="Semana anterior" title="Semana anterior">‹</button>
+              <button type="button" id="agenda-agora" class="botao-secundario" title="Leva a linha do tempo para o horário de agora.">Agora</button>
+              <span id="agenda-sem-rotulo" class="agenda-sem-rotulo"></span>
+              <button type="button" id="agenda-sem-prox" class="agenda-sem-seta" aria-label="Próxima semana" title="Próxima semana">›</button>
+            </div>
             <div id="agenda-dia-barra" class="agenda-dia-barra" aria-live="polite"></div>
             <div id="agenda-viewport" class="agenda-viewport">
               <div id="agenda-conteudo" class="agenda-conteudo"></div>
@@ -2115,6 +2108,13 @@
           </div>
 
           <div class="agenda-painel">
+            <div class="agenda-legenda" id="agenda-legenda" role="group" aria-label="Filtrar por status">
+              <button type="button" class="agenda-chip on" data-status="confirmado" aria-pressed="true"><i class="ag-pt ag-pt-azul"></i>Agendado <b>0</b></button>
+              <button type="button" class="agenda-chip on" data-status="aguardando" aria-pressed="true"><i class="ag-pt ag-pt-ambar"></i>Aguardando <b>0</b></button>
+              <button type="button" class="agenda-chip on" data-status="andamento" aria-pressed="true"><i class="ag-pt ag-pt-roxo"></i>Em andamento <b>0</b></button>
+              <button type="button" class="agenda-chip on" data-status="concluido" aria-pressed="true"><i class="ag-pt ag-pt-cinza"></i>Concluído <b>0</b></button>
+              <button type="button" class="agenda-chip-limpar hidden" id="agenda-legenda-limpar">Mostrar tudo</button>
+            </div>
             <h2 class="titulo-bloco">Chamados</h2>
             <p class="doc-hint">Arraste um chamado da fila para a linha do tempo pra agendar. Arraste de volta pra cá pra tirar da agenda. Clique num que já está marcado pra pular até ele.</p>
 
@@ -2122,6 +2122,7 @@
               <button type="button" class="agenda-periodo-btn active" data-periodo="todos">Todos</button>
               <button type="button" class="agenda-periodo-btn" data-periodo="hoje" title="Só os chamados agendados para hoje">Hoje</button>
               <button type="button" class="agenda-periodo-btn" data-periodo="semana" title="Só os chamados agendados de segunda a domingo desta semana">Esta semana</button>
+              <button type="button" class="agenda-periodo-btn" data-periodo="mes" title="Só os chamados agendados neste mês">Este mês</button>
             </div>
 
             <div class="campo-busca campo-busca-fila">

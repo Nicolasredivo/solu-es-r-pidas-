@@ -9783,8 +9783,9 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
 
 /* "Agora" é a ação que mais se usa aqui: contorno na cor da página. */
 #page-agenda #agenda-agora {
-  border-color: rgba(34, 211, 238, 0.5);
-  color: #67e8f9;
+  border: 1px solid rgba(111, 181, 163, 0.6);
+  border-radius: 8px;
+  color: #6fb5a3;
 }
 
 #page-agenda .agenda-botoes .agenda-botao-icone {
@@ -10532,8 +10533,8 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
 }
 
 #page-agenda .agenda-mini-dia.hoje {
-  border-color: rgba(34, 211, 238, 0.7);
-  color: #67e8f9;
+  border-color: rgba(111, 181, 163, 0.7);
+  color: #6fb5a3;
   font-weight: 700;
 }
 
@@ -10554,7 +10555,7 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
   border: 1px solid var(--borda);
   border-radius: 6px;
   background: transparent;
-  color: #67e8f9;
+  color: #6fb5a3;
   font-size: 0.8rem;
   font-weight: 600;
 }
@@ -10621,7 +10622,7 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
   padding: 4px 8px;
   border: none;
   background: transparent;
-  color: #67e8f9;
+  color: #6fb5a3;
   font-size: 0.78rem;
   font-weight: 600;
   text-decoration: underline;
@@ -10731,7 +10732,7 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
 }
 
 #page-agenda .as-dia-cab.hoje {
-  border-top-color: #22d3ee;
+  border-top-color: #6fb5a3;
 }
 
 #page-agenda .as-dia-nome {
@@ -10758,7 +10759,7 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
 }
 
 #page-agenda .as-dia-cab.hoje .as-dia-nome b {
-  color: #67e8f9;
+  color: #6fb5a3;
 }
 
 #page-agenda .as-dia-resumo {
@@ -11068,3 +11069,233 @@ body:has(#page-agenda:not(.hidden)) .topbar {
 #page-agenda .as-dia-cab.as-fds {
   background: #0b0b0b;
 }
+
+/* ===== SEMANA: SETAS NAS PONTAS DA TABELA (dono, 01/12/2026). Para desfazer: apagar até "FIM SEMANA SETAS". ===== */
+#page-agenda .agenda-semana-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin: 0 0 8px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+#page-agenda .agenda-semana-nav.hidden { display: none; }
+#page-agenda .agenda-semana-nav button.agenda-sem-seta {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+#page-agenda .agenda-semana-nav button.agenda-sem-seta:hover { background: rgba(255, 255, 255, 0.07); }
+#page-agenda .agenda-semana-nav .agenda-sem-rotulo {
+  order: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ag-texto-2);
+}
+#page-agenda #agenda-sem-ant { order: -1; }
+#page-agenda #agenda-sem-prox { order: 1; }
+@media (max-width: 767px) {
+  /* Celular: as duas setas ficam nas pontas e o rótulo desce para uma linha só dele. */
+  #page-agenda .agenda-semana-nav .agenda-sem-rotulo { order: 2; flex-basis: 100%; }
+  #page-agenda .agenda-semana-nav button.agenda-sem-seta { min-height: 40px; }
+}
+/* ===== FIM SEMANA SETAS ===== */
+
+/* Semana: sem o rótulo do meio (o dono já vê pela tabela); setas maiores e datas menores. */
+#page-agenda .agenda-semana-nav .agenda-sem-rotulo { display: none; }
+#page-agenda .agenda-semana-nav button.agenda-sem-seta { display: inline-flex; align-items: center; gap: 6px; }
+#page-agenda .agenda-sem-seta .sem-seta { font-size: 1.5rem; font-weight: 500; line-height: 0.8; }
+#page-agenda .agenda-sem-seta .sem-txt { font-size: 0.68rem; font-weight: 500; }
+
+/* A fila de chamados começa na mesma linha de cima da tabela da semana (desce a altura da fileira das setas). */
+@media (min-width: 900px) {
+  #page-agenda .agenda-painel {
+    margin-top: 40px;
+  }
+}
+
+/* Legenda de status na fileira das setas da semana, em cima da fila (mesma altura e mesmo vão dos botões). */
+@media (min-width: 900px) {
+  #page-agenda .agenda-painel {
+    position: relative;
+  }
+  #page-agenda .agenda-painel > .agenda-legenda {
+    position: absolute;
+    top: -41px;
+    left: 0;
+    right: 0;
+    height: 32px;
+    align-items: center;
+    margin: 0;
+  }
+}
+
+/* Texto de instrução da fila escondido a pedido do dono (o código dele continua no HTML). */
+#page-agenda .agenda-painel > .doc-hint {
+  display: none;
+}
+
+/* ===== FILTRO DA FILA EM ABAS DISCRETAS (dono, 01/12/2026): "Todos / Hoje / Esta semana" viram abas de texto pequeno com
+   sublinhado no ativo (sem azul sólido). Para desfazer: apagar até "FIM FILTRO DA FILA". ===== */
+#page-agenda .agenda-periodo {
+  gap: 16px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: none;
+  border-bottom: 1px solid var(--borda);
+  border-radius: 0;
+  background: transparent;
+}
+#page-agenda .agenda-periodo-btn {
+  flex: 0 0 auto;
+  min-height: 28px;
+  margin-bottom: -1px;
+  padding: 0 2px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ag-texto-2);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 26px;
+}
+#page-agenda .agenda-periodo-btn:hover {
+  background: transparent;
+  color: var(--text);
+}
+#page-agenda .agenda-periodo-btn.active,
+#page-agenda .agenda-periodo-btn.active:hover {
+  background: transparent;
+  border-bottom-color: #d6dcf0;
+  color: var(--text);
+  font-weight: 600;
+}
+@media (max-width: 767px) {
+  #page-agenda .agenda-periodo-btn { min-height: 36px; line-height: 34px; }
+}
+/* ===== FIM FILTRO DA FILA ===== */
+
+/* Filtros da fila um pouco mais longe do título "Chamados". */
+#page-agenda .agenda-painel .agenda-periodo {
+  margin-top: 14px;
+}
+
+/* A linha de baixo do cabeçalho da tabela fica na mesma altura da linha de baixo dos filtros da fila (PC). */
+@media (min-width: 900px) {
+  #page-agenda .as-cab {
+    min-height: 78px;
+    box-sizing: border-box;
+  }
+}
+
+/* ===== VIRAR A SEMANA ARRASTANDO (01/12/2026): feedback discreto da borda e da seta. Para desfazer: apagar até "FIM VIRAR SEMANA". ===== */
+#page-agenda .agenda-semana.vira-ant { box-shadow: inset 4px 0 0 #d6dcf0; }
+#page-agenda .agenda-semana.vira-prox { box-shadow: inset -4px 0 0 #d6dcf0; }
+#page-agenda .agenda-semana-nav button.agenda-sem-seta.vira-aceso {
+  border-color: #d6dcf0;
+  background: rgba(214, 220, 240, 0.14);
+}
+/* ===== FIM VIRAR SEMANA ===== */
+
+/* "Agora" no meio da fileira das setas, em cima da tabela. */
+#page-agenda .agenda-semana-nav {
+  position: relative;
+}
+#page-agenda .agenda-semana-nav #agenda-agora {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  min-height: 32px;
+  margin: 0;
+}
+
+/* Legenda: nunca quebra em duas linhas; em fila estreita os chips encolhem. */
+#page-agenda .agenda-painel {
+  container-type: inline-size;
+}
+#page-agenda .agenda-legenda {
+  flex-wrap: nowrap;
+}
+#page-agenda .agenda-legenda .agenda-chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+@container (max-width: 440px) {
+  #page-agenda .agenda-legenda { gap: 3px; }
+  #page-agenda .agenda-legenda .agenda-chip { padding: 0 4px; gap: 3px; font-size: 0.62rem; }
+}
+@container (max-width: 380px) {
+  #page-agenda .agenda-legenda .agenda-chip .ag-pt { display: none; }
+}
+
+/* ===== "IR PARA O DIA" CENTRADO EM CIMA DO "AGORA" (dono, 01/12/2026). Para desfazer: apagar até "FIM IR PARA O DIA" e o
+   agendaMiniPosicionar() do app.js. A posição exata (esquerda/topo) é calculada pelo app.js. ===== */
+@media (min-width: 768px) {
+  #page-agenda .agenda-cabecalho { position: relative; }
+  #page-agenda .agenda-mini-wrap.agenda-mini-centrado { position: absolute; }
+  #page-agenda .agenda-mini-wrap.agenda-mini-centrado .agenda-mini {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+}
+/* ===== FIM IR PARA O DIA ===== */
+
+/* "Agora" com o mesmo tamanho e formato dos botões de seta da semana. */
+#page-agenda .agenda-semana-nav #agenda-agora {
+  height: 32px;
+  min-height: 32px;
+  min-width: 117px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1;
+  box-sizing: border-box;
+}
+
+/* "Ir para o dia" com o mesmo tamanho e formato do "Agora". */
+#page-agenda #agenda-mini-abrir {
+  height: 32px;
+  min-height: 32px;
+  min-width: 117px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1;
+  box-sizing: border-box;
+}
+
+/* ===== LINHA DO HORÁRIO ATUAL NA COR DA PÁGINA (dono, 01/12/2026): bolinha, linha e etiqueta em #6fb5a3, a mesma do botão
+   "Agora" e do dia atual. Para voltar ao vermelho: apagar até "FIM LINHA AGORA". ===== */
+#page-agenda .agenda-agora {
+  border-top-color: #6fb5a3;
+}
+#page-agenda .agenda-agora::before {
+  background: #6fb5a3;
+}
+#page-agenda .agenda-agora span {
+  background: #6fb5a3;
+  color: #0f1f1b;
+  font-weight: 700;
+}
+/* ===== FIM LINHA AGORA ===== */
