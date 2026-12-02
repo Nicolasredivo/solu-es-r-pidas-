@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.01w";
+const APP_VERSION = "2026.12.01x";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -7048,7 +7048,11 @@ let agArraste = null;
 let agendaHistorico = [];
 let agendaHistoricoPos = 0;
 // AGENDA FUNCOES ROBSON: estado das funções novas (visão em semana, filtros). Ver o bloco "AGENDA FUNCOES ROBSON" mais abaixo.
-let agendaVista = "linha";            // "linha" (a de sempre) | "semana" (colunas seg a dom)
+// LINHA DO TEMPO DESLIGADA (religar: trocar AGENDA_LINHA_LIGADA para true aqui, tirar o "display: none" de
+// .agenda-vista, .agenda-zoom, .agenda-dia-barra e .agenda-viewport no bloco "LINHA DO TEMPO DESLIGADA" do style.css e
+// começar com agendaVista = "linha"). O código da linha do tempo continua todo aí, só não é mostrado.
+const AGENDA_LINHA_LIGADA = false;
+let agendaVista = AGENDA_LINHA_LIGADA ? "linha" : "semana"; // "linha" (a de sempre) | "semana" (colunas seg a dom)
 let agendaSemanaIni = 0;              // segunda-feira 00:00 (relógio de Brasília) da semana mostrada
 let agendaFiltroPeriodo = "todos";    // fila da direita: "todos" | "hoje" | "semana"
 const agendaFiltroStatus = { confirmado: true, aguardando: true, andamento: true, concluido: true };
@@ -8146,6 +8150,7 @@ function agendaMarcarNivel() {
 // é o que faz "aproximar" parecer aproximar, e não pular pra outro lugar.
 function agendaDefinirNivel(id, paredeAlvo, ancoraPx) {
   if (!AGENDA_NIVEIS.some((n) => n.id === id)) return;
+  if (agendaVista === "semana" && !AGENDA_LINHA_LIGADA) return; // LINHA DO TEMPO DESLIGADA: a semana é a única visão
   if (agendaVista === "semana") { // AGENDA FUNCOES ROBSON: pedir uma escala sai da semana e volta pra linha do tempo
     const alvoSemana = agendaSemanaIni + 3 * MS_DIA + 12 * MS_HORA;
     agendaVista = "linha";
@@ -8478,6 +8483,10 @@ function agendaSemanaIrPara(parede, ancoraPx) {
 
 // O ponteiro virou um instante: a coluna sob o mouse dá o dia e a altura dá a hora. Alça de cima/baixo só mexe na
 // hora, no dia do próprio chamado (esticar para outro dia seria outra coisa).
+// Largura relativa de cada coluna da semana (seg a dom): sábado e domingo mais estreitos. Igual ao CSS (.as-dias/.as-grade).
+const AS_PESOS = [1, 1, 1, 1, 1, 0.5, 0.5];
+const AS_PESO_TOTAL = AS_PESOS.reduce((x, y) => x + y, 0);
+
 function agendaSemanaParede(clientY, deslocPx) {
   const a = agArraste;
   const r = document.getElementById("as-colunas").getBoundingClientRect();
@@ -8486,7 +8495,9 @@ function agendaSemanaParede(clientY, deslocPx) {
   let dia;
   if (a && (a.tipo === "base" || a.tipo === "topo")) dia = agDia(a.iniOriginal);
   else {
-    const col = Math.max(0, Math.min(6, Math.floor(((a ? a.ponteiro.x : r.left) - r.left) / (r.width / 7))));
+    const fr = Math.max(0, Math.min(0.9999, ((a ? a.ponteiro.x : r.left) - r.left) / r.width)) * AS_PESO_TOTAL;
+    let col = 0, acum = 0;
+    while (col < 6 && fr >= acum + AS_PESOS[col]) { acum += AS_PESOS[col]; col++; }
     dia = agendaSemanaIni + col * MS_DIA;
   }
   return dia + minutos * MS_MIN;
@@ -8531,7 +8542,7 @@ function agendaSemanaDesenhar() {
     (sem === agendaSemanaDe(agAgora()) ? " · esta semana" : "");
 
   // Blocos: um pedaço por dia que o chamado toca (quase sempre um só).
-  const pos = (i) => `left:calc(${i} * 100% / 7 + 3px);width:calc(100% / 7 - 6px)`;
+  const pos = (i) => `left:calc(${AS_PESOS.slice(0, i).reduce((x, y) => x + y, 0)} * 100% / ${AS_PESO_TOTAL} + 3px);width:calc(${AS_PESOS[i]} * 100% / ${AS_PESO_TOTAL} - 6px)`;
   let html = "";
   chamadosComData.forEach((c) => {
     if (!c.reservadoInicio || !c.reservadoFim || c.status === "Cancelado" || agendaStatusEscondido(c)) return;
@@ -8603,6 +8614,7 @@ function agendaFuncoesAtualizar() {
   agendaDiaBarraAtualizar();
   if (!agendaMiniEl.classList.contains("hidden")) agendaMiniDesenhar();
 }
+agendaVistaAplicar(); // LINHA DO TEMPO DESLIGADA: já abre na semana (a visão não é guardada em lugar nenhum, então nada antigo volta)
 /* ===== FIM AGENDA FUNCOES ROBSON ===== */
 
 // ----- fila da direita -----

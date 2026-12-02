@@ -9690,8 +9690,10 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
 
 #page-agenda {
   --ag-calha: 72px;            /* largura da régua de horas */
-  --ag-fundo: #0f1326;
-  --ag-fundo-calha: #0b0e1d;
+  --ag-fundo: #121212;
+  --borda: #343434;            /* bordas neutras (sem azul) só na Agenda */
+  --campo: #121212;
+  --ag-fundo-calha: #0d0d0d;
   --ag-linha: rgba(255, 255, 255, 0.05);
   --ag-linha-hora: rgba(255, 255, 255, 0.10);
   --ag-linha-dia: rgba(255, 255, 255, 0.24);
@@ -9828,7 +9830,7 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
   border-radius: 8px;
   background: var(--ag-fundo);
   scrollbar-width: thin;
-  scrollbar-color: #3a4170 transparent;
+  scrollbar-color: #4a4a4a transparent;
 }
 
 /* A calha da régua: uma faixa mais escura com uma linha divisória, atrás de tudo. */
@@ -9879,7 +9881,7 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
   width: calc(var(--ag-calha) - 8px);
   padding: 2px 4px;
   border-radius: 4px;
-  background: #2a3160;
+  background: #3a3a3a;
   text-align: center;
   white-space: normal;
   font-weight: 700;
@@ -10086,8 +10088,8 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
   min-width: 220px;
   padding: 8px;
   border-radius: 8px;
-  background: #1c2138;
-  border: 1px solid #3a4170;
+  background: #262626;
+  border: 1px solid #4a4a4a;
   box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.75);
 }
 
@@ -10148,7 +10150,7 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
   margin-top: 16px;
   padding-right: 4px;
   scrollbar-width: thin;
-  scrollbar-color: #3a4170 transparent;
+  scrollbar-color: #4a4a4a transparent;
 }
 
 #page-agenda .agenda-grupo-titulo {
@@ -10174,7 +10176,7 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
   border: 1px solid var(--borda);
   border-left: 4px solid var(--ag-cinza);
   border-radius: 6px;
-  background: #171b30;
+  background: #1b1b1b;
   transition: border-color var(--transicao), background var(--transicao);
 }
 
@@ -10183,12 +10185,12 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
 #page-agenda .agenda-fila-card:has(.chamado-status-andamento) { border-left-color: var(--ag-roxo); }
 
 #page-agenda .agenda-fila-card:hover {
-  border-color: #3a4170;
-  background: #1c2138;
+  border-color: #4a4a4a;
+  background: #262626;
 }
 
 #page-agenda .agenda-fila-card.agendado {
-  background: #151a2e;
+  background: #171717;
 }
 
 #page-agenda .agenda-fila-topo {
@@ -10241,7 +10243,7 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
 #page-agenda .agenda-lista > .doc-hint {
   margin: 0;
   padding: 72px 16px 24px;
-  border: 1px dashed #3a4170;
+  border: 1px dashed #4a4a4a;
   border-radius: 8px;
   text-align: center;
   font-size: 0.85rem;
@@ -10450,9 +10452,9 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
   z-index: 30;
   width: 288px;
   padding: 12px;
-  border: 1px solid #3a4170;
+  border: 1px solid #4a4a4a;
   border-radius: 8px;
-  background: #1c2138;
+  background: #262626;
   box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.75);
 }
 
@@ -10574,7 +10576,7 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
   padding: 0 12px 0 10px;
   border: 1px solid var(--borda);
   border-radius: 6px;
-  background: #171b30;
+  background: #1b1b1b;
   color: var(--text);
   font-size: 0.78rem;
   font-weight: 600;
@@ -10588,7 +10590,7 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
 }
 
 #page-agenda .agenda-chip:hover {
-  border-color: #3a4170;
+  border-color: #4a4a4a;
 }
 
 /* Desligado: sem cor, texto riscado e apagado (não depende só da cor para saber que está desligado). */
@@ -10690,7 +10692,7 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
   background: var(--ag-fundo);
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #3a4170 transparent;
+  scrollbar-color: #4a4a4a transparent;
 }
 
 #page-agenda .as-cab,
@@ -10904,3 +10906,165 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
   }
 }
 /* ===== FIM AGENDA FUNCOES ROBSON ===== */
+
+/* ===== AGENDA FUNDO NEUTRO ROBSON (01/12/2026): sem o quadro azulado atrás de tudo; os elementos ficam direto sobre
+   um fundo cinza escuro neutro (sem degradê, sem névoa). Para desfazer: apagar até "FIM AGENDA FUNDO NEUTRO". ===== */
+body:has(#page-agenda:not(.hidden)),
+body:has(#page-agenda:not(.hidden)) .main-content {
+  background: #1b1b1b;
+}
+body:has(#page-agenda:not(.hidden))::before {
+  display: none;
+}
+body:has(#page-agenda:not(.hidden)) .topbar {
+  background: #1b1b1b;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+#page-agenda.card.page {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding-left: 0;
+  padding-right: 0;
+}
+/* ===== FIM AGENDA FUNDO NEUTRO ===== */
+
+/* Símbolo da Agenda sem cor: branco, sem fundo colorido. */
+#page-agenda h1::before {
+  background: var(--pg-ic) center / 21px 21px no-repeat;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  filter: brightness(0) invert(1);
+}
+
+/* Agenda mais colada no topo: o título fica na altura da logo do menu (PC). */
+@media (min-width: 900px) {
+  #page-agenda {
+    padding-top: 0;
+    margin-top: -2px;
+  }
+}
+
+/* Agenda usa a altura toda da tela no PC: a linha do tempo/semana e a fila descem até perto da borda de baixo. */
+@media (min-width: 900px) {
+  #page-agenda .agenda-viewport,
+  #page-agenda .agenda-semana {
+    height: calc(100vh - 140px);
+    max-height: none;
+    min-height: 380px;
+  }
+}
+
+/* Fila de chamados na mesma altura da linha do tempo; a lista rola por dentro. */
+@media (min-width: 900px) {
+  #page-agenda .agenda-painel {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 140px);
+    min-height: 380px;
+  }
+  #page-agenda .agenda-painel .agenda-lista {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+  }
+}
+
+/* Agenda até o pé do menu: a página tem a altura da tela inteira (menos o topo e uma folga de 14px)
+   e a linha do tempo/semana e a fila esticam para preencher, em qualquer tamanho de tela. */
+@media (min-width: 900px) {
+  .main-content:has(#page-agenda:not(.hidden)) {
+    padding-bottom: 0;
+  }
+  #page-agenda:not(.hidden) {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 36px);
+    padding-bottom: 0;
+  }
+  #page-agenda .agenda-layout {
+    flex: 1 1 0;
+    min-height: 0;
+    align-items: stretch;
+  }
+  #page-agenda .agenda-calendario {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  #page-agenda .agenda-viewport,
+  #page-agenda .agenda-semana {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+  }
+  #page-agenda .agenda-painel {
+    height: auto;
+    min-height: 0;
+  }
+}
+
+/* Legenda de status: menor e à direita, em cima da fila de chamados. */
+#page-agenda .agenda-legenda {
+  justify-content: flex-end;
+  gap: 6px;
+}
+#page-agenda .agenda-legenda .agenda-chip {
+  height: 22px;
+  padding: 0 8px 0 7px;
+  font-size: 0.72rem;
+  gap: 5px;
+}
+#page-agenda .agenda-legenda { gap: 4px; }
+#page-agenda .agenda-legenda .agenda-chip { padding: 0 6px; font-size: 0.68rem; gap: 4px; }
+
+/* ===== LINHA DO TEMPO DESLIGADA (dono, 01/12/2026): a Semana em colunas é a única visão. Religar: apagar este bloco
+   e trocar AGENDA_LINHA_LIGADA no app.js (ver o comentário lá). O código da linha do tempo não foi apagado. ===== */
+#page-agenda .agenda-vista,
+#page-agenda .agenda-zoom,
+#page-agenda .agenda-dia-barra,
+#page-agenda .agenda-viewport {
+  display: none !important;
+}
+/* Celular: a grade da semana rola por dentro (a página não rola de lado); colunas de ~78px. */
+@media (max-width: 767px) {
+  #page-agenda .as-cab,
+  #page-agenda .as-corpo {
+    min-width: 590px;
+  }
+}
+/* ===== FIM LINHA DO TEMPO DESLIGADA ===== */
+
+/* Sábado e domingo mais estreitos (metade da largura). Os pesos também estão em AS_PESOS no app.js. */
+#page-agenda .as-dias,
+#page-agenda .as-grade {
+  grid-template-columns: 1fr 1fr 1fr 1fr 1fr 0.5fr 0.5fr;
+}
+
+/* Sábado e domingo: fundo cinza mais claro (cabeçalho e coluna) e cabeçalho que cabe na coluna estreita. */
+#page-agenda .as-col.as-fds {
+  background: rgba(255, 255, 255, 0.07);
+}
+#page-agenda .as-dia-cab.as-fds {
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+  padding-left: 6px;
+  padding-right: 4px;
+}
+#page-agenda .as-dia-cab.as-fds .as-dia-resumo span {
+  display: block;
+  font-size: 0.66rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Invertido a pedido: segunda a sexta com o cinza mais claro; sábado e domingo em preto. */
+#page-agenda .as-col,
+#page-agenda .as-dia-cab {
+  background: rgba(255, 255, 255, 0.07);
+}
+#page-agenda .as-col.as-fds,
+#page-agenda .as-dia-cab.as-fds {
+  background: #0b0b0b;
+}
