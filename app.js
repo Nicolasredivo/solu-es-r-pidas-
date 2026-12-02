@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.01v";
+const APP_VERSION = "2026.12.01w";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -7047,6 +7047,11 @@ let agendaPosicionada = false;
 let agArraste = null;
 let agendaHistorico = [];
 let agendaHistoricoPos = 0;
+// AGENDA FUNCOES ROBSON: estado das funções novas (visão em semana, filtros). Ver o bloco "AGENDA FUNCOES ROBSON" mais abaixo.
+let agendaVista = "linha";            // "linha" (a de sempre) | "semana" (colunas seg a dom)
+let agendaSemanaIni = 0;              // segunda-feira 00:00 (relógio de Brasília) da semana mostrada
+let agendaFiltroPeriodo = "todos";    // fila da direita: "todos" | "hoje" | "semana"
+const agendaFiltroStatus = { confirmado: true, aguardando: true, andamento: true, concluido: true };
 
 // Duas camadas dentro do container que rola: a grade (linhas de tempo, só
 // muda quando a janela/escala mudam) e os itens (blocos, prévia do arrasto,
@@ -7058,6 +7063,8 @@ agendaConteudo.appendChild(agendaGradeEl);
 agendaConteudo.appendChild(agendaItensEl);
 
 function agendaNivel() {
+  // AGENDA FUNCOES ROBSON: na semana em colunas o encaixe é de 15 em 15 minutos, como na escala "Hora".
+  if (agendaVista === "semana") return AGENDA_NIVEIS[4];
   return AGENDA_NIVEIS.find((n) => n.id === agendaNivelId) || AGENDA_NIVEIS[4];
 }
 function agendaPxPorMin() { return agendaNivel().pxPorMin; }
@@ -7085,6 +7092,7 @@ function agendaMontarJanela(centroParede) {
 // Leva a tela pra um instante, deixando ele numa altura escolhida da janela
 // (por padrão no meio). É o que faz o zoom "não perder o lugar".
 function agendaIrPara(parede, ancoraPx) {
+  if (agendaVista === "semana") { agendaSemanaIrPara(parede, ancoraPx); return; } // AGENDA FUNCOES ROBSON
   const ancora = ancoraPx === undefined ? agendaAlturaTela() / 2 : ancoraPx;
   agendaMontarJanela(parede);
   agendaDesenharGrade();
@@ -7093,13 +7101,14 @@ function agendaIrPara(parede, ancoraPx) {
   agendaViewport.scrollTop = agendaPxDoTempo(parede) - ancora;
   agendaAjustandoJanela = false;
   agendaPosicionada = true;
+  agendaDiaBarraAtualizar(); // AGENDA FUNCOES ROBSON
 }
 
 // Chegou perto da borda do que está desenhado: refaz a janela em volta de
 // onde a pessoa está e recoloca a rolagem no MESMO instante de antes, pra
 // não dar solavanco na tela.
 function agendaConferirBordas() {
-  if (agendaAjustandoJanela) return;
+  if (agendaAjustandoJanela || agendaVista === "semana") return; // AGENDA FUNCOES ROBSON: semana não tem janela infinita
   const v = agendaViewport;
   const margem = v.clientHeight;
   const sobraBaixo = v.scrollHeight - v.scrollTop - v.clientHeight;
@@ -7177,6 +7186,7 @@ function agendaMarcas() {
 }
 
 function agendaDesenharGrade() {
+  if (agendaVista === "semana") return; // AGENDA FUNCOES ROBSON
   const alturaTotal = ((agendaJanelaFim - agendaJanelaInicio) / MS_MIN) * agendaPxPorMin();
   agendaConteudo.style.height = `${Math.round(alturaTotal)}px`;
 
@@ -7251,6 +7261,7 @@ function agendaConteudoBloco(c, ini, fim, alturaPx) {
 }
 
 function agendaDesenharItens() {
+  if (agendaVista === "semana") { agendaSemanaDesenhar(); return; } // AGENDA FUNCOES ROBSON
   const arrastando = agArraste && agArraste.ativo ? agArraste : null;
   const idArrastado = arrastando && arrastando.tipo !== "novo" ? arrastando.chamado.id : "";
   let html = "";
@@ -7266,6 +7277,7 @@ function agendaDesenharItens() {
     // editável, pra corrigir horário ou detalhes; só não bloqueia horário de
     // ninguém (ver agendaOcupados).
     if (!c.reservadoInicio || c.status === "Cancelado") return;
+    if (agendaStatusEscondido(c)) return; // AGENDA FUNCOES ROBSON: legenda que filtra
     const concluido = c.status === "Concluído";
     let ini = agDeIso(c.reservadoInicio);
 
@@ -7623,6 +7635,7 @@ function agendaAcharChamado(id) {
 }
 
 function agendaParedeDoPonteiro(clientY, deslocPx) {
+  if (agendaVista === "semana") return agendaSemanaParede(clientY, deslocPx); // AGENDA FUNCOES ROBSON
   const r = agendaViewport.getBoundingClientRect();
   return agendaTempoDoPx(agendaViewport.scrollTop + (clientY - r.top) - (deslocPx || 0));
 }
@@ -7822,7 +7835,8 @@ function agendaPassoAuto() {
   // Mouse parado em cima de um alvo também conta: ver agendaAvaliarAlvoSobPonteiro.
   const mudouAlvo = agendaAvaliarAlvoSobPonteiro();
 
-  const r = agendaViewport.getBoundingClientRect();
+  const rolagem = agendaVista === "semana" ? agendaSemanaEl : agendaViewport; // AGENDA FUNCOES ROBSON
+  const r = rolagem.getBoundingClientRect();
   const y = a.ponteiro.y;
   let direcao = 0, proximidade = 0;
   // Em cima do botão "Agora" a tela fica parada no agora (sem rolar pela borda).
@@ -7843,7 +7857,7 @@ function agendaPassoAuto() {
   }
 
   proximidade = Math.min(1, Math.max(0.05, proximidade));
-  agendaViewport.scrollTop += direcao * (6 + proximidade * 36);
+  rolagem.scrollTop += direcao * (6 + proximidade * 36); // AGENDA FUNCOES ROBSON (era agendaViewport)
   agendaConferirBordas();
   agendaCalcularAlvo();
   agendaDesenharItens();
@@ -8132,6 +8146,12 @@ function agendaMarcarNivel() {
 // é o que faz "aproximar" parecer aproximar, e não pular pra outro lugar.
 function agendaDefinirNivel(id, paredeAlvo, ancoraPx) {
   if (!AGENDA_NIVEIS.some((n) => n.id === id)) return;
+  if (agendaVista === "semana") { // AGENDA FUNCOES ROBSON: pedir uma escala sai da semana e volta pra linha do tempo
+    const alvoSemana = agendaSemanaIni + 3 * MS_DIA + 12 * MS_HORA;
+    agendaVista = "linha";
+    agendaVistaAplicar();
+    if (paredeAlvo === undefined) paredeAlvo = alvoSemana;
+  }
   const ancora = ancoraPx === undefined ? agendaViewport.clientHeight / 2 : ancoraPx;
   const alvo = paredeAlvo === undefined ? agendaTempoDoPx(agendaViewport.scrollTop + ancora) : paredeAlvo;
   agendaNivelId = id;
@@ -8145,6 +8165,7 @@ function agendaDefinirNivel(id, paredeAlvo, ancoraPx) {
 }
 
 function agendaMudarZoom(passo, paredeAlvo, ancoraPx) {
+  if (agendaVista === "semana") return; // AGENDA FUNCOES ROBSON: a semana em colunas tem escala fixa
   const i = AGENDA_NIVEIS.findIndex((n) => n.id === agendaNivelId);
   const novo = Math.min(AGENDA_NIVEIS.length - 1, Math.max(0, i + passo));
   if (novo !== i) agendaDefinirNivel(AGENDA_NIVEIS[novo].id, paredeAlvo, ancoraPx);
@@ -8204,6 +8225,385 @@ document.addEventListener("keydown", (evento) => {
   evento.preventDefault();
   if (evento.shiftKey) agendaRefazer(); else agendaDesfazer();
 });
+
+/* ================================================================================================================
+   AGENDA FUNCOES ROBSON (01/12/2026): seis funções novas na Agenda. Para DESFAZER: apagar este bloco inteiro
+   (até "FIM AGENDA FUNCOES ROBSON"), as linhas marcadas "AGENDA FUNCOES ROBSON" espalhadas na Agenda (ganchos de
+   2 a 3 linhas), o bloco "AGENDA FUNCOES ROBSON" do sistema.html e o do style.css. A Agenda volta ao que era.
+     1) barra do dia fixa no topo da linha do tempo   2) visão de semana em colunas (seg a dom)
+     3) legenda de cores que filtra                   4) mini-calendário do mês para pular de dia
+     5) contador por dia ("3 chamados · 5h30 ocupadas")   6) filtros "Hoje" e "Esta semana" na fila
+   Nada aqui grava no servidor: tudo é só desenho e filtro. Quem grava continua sendo o motor de arrasto de sempre.
+   ================================================================================================================ */
+
+const agendaDiaBarraEl = document.getElementById("agenda-dia-barra");
+const agendaSemanaEl = document.getElementById("agenda-semana");
+const agendaSemanaNavEl = document.getElementById("agenda-semana-nav");
+const agendaMiniEl = document.getElementById("agenda-mini");
+const agendaMiniBotao = document.getElementById("agenda-mini-abrir");
+const agendaPaginaEl = document.getElementById("page-agenda");
+const AS_PX_MIN = 0.8;            // px por minuto na semana em colunas (48px por hora)
+let agendaMiniMes = 0;            // dia 1 do mês mostrado no mini-calendário (relógio de Brasília)
+
+// Segunda-feira 00:00 da semana que contém o instante.
+function agendaSemanaDe(parede) {
+  const d = agDia(parede);
+  return d - ((new Date(d).getUTCDay() + 6) % 7) * MS_DIA;
+}
+
+// ----- filtros (3 e 6) -----
+
+function agendaStatusEscondido(c) { return !agendaFiltroStatus[agendaClasseStatus(c.status)]; }
+
+// "Hoje" e "Esta semana" olham o DIA DO AGENDAMENTO: quem ainda está sem data (fila pura) fica de fora.
+function agendaPeriodoOk(c) {
+  if (agendaFiltroPeriodo === "todos") return true;
+  if (!c.reservadoInicio) return false;
+  const dia = agDia(agDeIso(c.reservadoInicio));
+  const hoje = agDia(agAgora());
+  if (agendaFiltroPeriodo === "hoje") return dia === hoje;
+  const semana = agendaSemanaDe(hoje);
+  return dia >= semana && dia < semana + 7 * MS_DIA;
+}
+
+function agendaLegendaAtualizar() {
+  const contagem = { confirmado: 0, aguardando: 0, andamento: 0, concluido: 0 };
+  chamadosComData.concat(chamadosSemData).forEach((c) => {
+    if (c.status !== "Cancelado") contagem[agendaClasseStatus(c.status)]++;
+  });
+  let algumDesligado = false;
+  document.querySelectorAll("#agenda-legenda .agenda-chip").forEach((b) => {
+    const k = b.dataset.status, ligado = Boolean(agendaFiltroStatus[k]);
+    b.classList.toggle("on", ligado);
+    b.setAttribute("aria-pressed", String(ligado));
+    b.querySelector("b").textContent = String(contagem[k]);
+    if (!ligado) algumDesligado = true;
+  });
+  document.getElementById("agenda-legenda-limpar").classList.toggle("hidden", !algumDesligado);
+}
+
+document.getElementById("agenda-legenda").addEventListener("click", (ev) => {
+  const chip = ev.target.closest(".agenda-chip");
+  if (chip) agendaFiltroStatus[chip.dataset.status] = !agendaFiltroStatus[chip.dataset.status];
+  else if (ev.target.closest("#agenda-legenda-limpar")) Object.keys(agendaFiltroStatus).forEach((k) => { agendaFiltroStatus[k] = true; });
+  else return;
+  agendaRedesenhar();
+});
+
+document.getElementById("agenda-periodo").addEventListener("click", (ev) => {
+  const b = ev.target.closest(".agenda-periodo-btn");
+  if (!b) return;
+  agendaFiltroPeriodo = b.dataset.periodo;
+  document.querySelectorAll("#agenda-periodo .agenda-periodo-btn").forEach((x) => x.classList.toggle("active", x === b));
+  agendaDesenharFila();
+});
+
+// ----- contador por dia (5) e barra do dia fixa (1) -----
+
+// Quantos chamados e quanto tempo ocupam num intervalo [ini, fim). Respeita a legenda (o que está escondido não conta).
+function agendaResumo(ini, fim) {
+  let n = 0, ms = 0, sem = 0;
+  chamadosComData.forEach((c) => {
+    if (!c.reservadoInicio || c.status === "Cancelado" || agendaStatusEscondido(c)) return;
+    const a = agDeIso(c.reservadoInicio);
+    if (!c.reservadoFim) { if (a >= ini && a < fim) { n++; sem++; } return; }
+    const b = agDeIso(c.reservadoFim);
+    if (b <= ini || a >= fim) return;
+    n++;
+    ms += Math.min(b, fim) - Math.max(a, ini);
+  });
+  return { n, ms, sem };
+}
+
+function agendaResumoTexto(r) {
+  if (!r.n) return "Nenhum chamado";
+  let t = `${r.n} ${r.n === 1 ? "chamado" : "chamados"}`;
+  if (r.ms) t += ` · ${agendaDuracaoTexto(r.ms)} ${r.ms > MS_HORA ? "ocupadas" : "ocupada"}`;
+  if (r.sem) t += ` · ${r.sem} sem horário`;
+  return t;
+}
+
+let agendaDiaBarraChave = "";
+function agendaDiaBarraAtualizar() {
+  if (agendaVista !== "linha") return;
+  const topo = agendaTempoDoPx(agendaViewport.scrollTop + 1);
+  const d = new Date(topo);
+  let ini, fim, rotulo;
+  if (agendaNivelId === "ano") {
+    ini = Date.UTC(d.getUTCFullYear(), 0, 1); fim = Date.UTC(d.getUTCFullYear() + 1, 0, 1);
+    rotulo = String(d.getUTCFullYear());
+  } else if (agendaNivelId === "mes") {
+    ini = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); fim = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+    rotulo = agFmt(ini, { month: "long", year: "numeric" });
+  } else {
+    ini = agDia(topo); fim = ini + MS_DIA;
+    rotulo = agFmt(ini, { weekday: "long", day: "2-digit", month: "long", year: "numeric" }) + (ini === agDia(agAgora()) ? " · hoje" : "");
+  }
+  const texto = agendaResumoTexto(agendaResumo(ini, fim));
+  const chave = rotulo + "|" + texto;
+  if (chave === agendaDiaBarraChave) return;
+  agendaDiaBarraChave = chave;
+  agendaDiaBarraEl.innerHTML = `<strong>${escapeHtml(rotulo)}</strong><span>${escapeHtml(texto)}</span>`;
+}
+
+agendaViewport.addEventListener("scroll", agendaDiaBarraAtualizar);
+
+// ----- mini-calendário (4) -----
+
+function agendaMiniDesenhar() {
+  const m0 = agendaMiniMes;
+  const d0 = new Date(m0);
+  const primeiraCol = (d0.getUTCDay() + 6) % 7;                  // segunda = 0
+  const diasNoMes = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + 1, 0)).getUTCDate();
+  const hoje = agDia(agAgora());
+  const porDia = {};
+  chamadosComData.forEach((c) => {
+    if (!c.reservadoInicio || c.status === "Cancelado") return;
+    const k = agDia(agDeIso(c.reservadoInicio));
+    porDia[k] = (porDia[k] || 0) + 1;
+  });
+  const emTela = agendaVista === "semana" ? agendaSemanaIni : agDia(agendaTempoDoPx(agendaViewport.scrollTop + 1));
+  const tituloMes = agFmt(m0, { month: "long", year: "numeric" });
+  let html = `<div class="agenda-mini-topo"><button type="button" data-mini="-1" aria-label="Mês anterior">‹</button>` +
+    `<strong>${escapeHtml(tituloMes)}</strong><button type="button" data-mini="1" aria-label="Próximo mês">›</button></div>` +
+    `<div class="agenda-mini-grade">` + ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"].map((s) => `<span class="agenda-mini-sem">${s}</span>`).join("");
+  for (let i = 0; i < primeiraCol; i++) html += `<span></span>`;
+  for (let dia = 1; dia <= diasNoMes; dia++) {
+    const t = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), dia);
+    const n = porDia[t] || 0;
+    const emSemana = agendaVista === "semana" ? (t >= agendaSemanaIni && t < agendaSemanaIni + 7 * MS_DIA) : t === emTela;
+    html += `<button type="button" class="agenda-mini-dia${t === hoje ? " hoje" : ""}${emSemana ? " em-tela" : ""}${n ? " tem" : ""}" data-dia="${t}"` +
+      `${n ? ` title="${n} ${n === 1 ? "chamado" : "chamados"}"` : ""}>${dia}</button>`;
+  }
+  agendaMiniEl.innerHTML = html + `</div><button type="button" class="agenda-mini-hoje" data-dia="${hoje}">Hoje</button>`;
+}
+
+function agendaMiniAbrirFechar(abrir) {
+  agendaMiniEl.classList.toggle("hidden", !abrir);
+  agendaMiniBotao.setAttribute("aria-expanded", String(abrir));
+  if (abrir) {
+    const ref = agendaVista === "semana" ? agendaSemanaIni + 3 * MS_DIA : agendaTempoDoPx(agendaViewport.scrollTop + 1);
+    const d = new Date(ref);
+    agendaMiniMes = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
+    agendaMiniDesenhar();
+  }
+}
+
+agendaMiniBotao.addEventListener("click", () => agendaMiniAbrirFechar(agendaMiniEl.classList.contains("hidden")));
+agendaMiniEl.addEventListener("click", (ev) => {
+  const nav = ev.target.closest("[data-mini]");
+  if (nav) {
+    const d = new Date(agendaMiniMes);
+    agendaMiniMes = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + Number(nav.dataset.mini), 1);
+    agendaMiniDesenhar();
+    return;
+  }
+  const botao = ev.target.closest("[data-dia]");
+  if (!botao) return;
+  const dia = Number(botao.dataset.dia);
+  agendaMiniAbrirFechar(false);
+  // Escalas largas mostram o dia inteiro: centraliza no meio dele. As com horário abrem perto do começo do expediente.
+  if (agendaVista === "semana" || !agendaNivel().precisa) agendaIrPara(dia + 12 * MS_HORA);
+  else agendaIrPara(dia + AGENDA_DIA_INICIO_H * MS_HORA, agendaAlturaTela() * 0.15);
+});
+document.addEventListener("pointerdown", (ev) => {
+  if (agendaMiniEl.classList.contains("hidden")) return;
+  if (!ev.target.closest(".agenda-mini-wrap")) agendaMiniAbrirFechar(false);
+}, true);
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && !agendaMiniEl.classList.contains("hidden")) agendaMiniAbrirFechar(false);
+});
+
+// ----- semana em colunas (2) -----
+
+function agendaVistaAplicar() {
+  const semana = agendaVista === "semana";
+  agendaPaginaEl.classList.toggle("agenda-vista-semana", semana);
+  agendaViewport.classList.toggle("hidden", semana);
+  agendaDiaBarraEl.classList.toggle("hidden", semana);
+  agendaSemanaEl.classList.toggle("hidden", !semana);
+  agendaSemanaNavEl.classList.toggle("hidden", !semana);
+  document.querySelectorAll(".agenda-vista-btn").forEach((b) => b.classList.toggle("active", b.dataset.vista === agendaVista));
+}
+
+function agendaDefinirVista(vista) {
+  if (vista === agendaVista) return;
+  if (agArraste) return;
+  // Leva o mesmo instante de uma visão para a outra.
+  const ref = agendaVista === "semana"
+    ? agendaSemanaIni + 3 * MS_DIA + 12 * MS_HORA
+    : agendaTempoDoPx(agendaViewport.scrollTop + agendaViewport.clientHeight / 2);
+  agendaVista = vista;
+  agendaVistaAplicar();
+  agendaMiniAbrirFechar(false);
+  if (vista === "semana") {
+    const agora = agAgora();
+    const alvo = agendaSemanaDe(ref) === agendaSemanaDe(agora) ? agora : ref;
+    agendaSemanaIrPara(alvo, agendaAlturaTela() * 0.35);
+  } else {
+    agendaIrPara(ref);
+  }
+  agendaFuncoesAtualizar();
+}
+
+document.querySelectorAll(".agenda-vista-btn").forEach((b) => b.addEventListener("click", () => agendaDefinirVista(b.dataset.vista)));
+document.getElementById("agenda-sem-ant").addEventListener("click", () => { agendaSemanaIni -= 7 * MS_DIA; agendaSemanaDesenhar(); agendaFuncoesAtualizar(); });
+document.getElementById("agenda-sem-prox").addEventListener("click", () => { agendaSemanaIni += 7 * MS_DIA; agendaSemanaDesenhar(); agendaFuncoesAtualizar(); });
+
+// Esqueleto fixo (horas e linhas); só a camada de blocos e o cabeçalho dos dias são refeitos a cada desenho,
+// senão a rolagem voltava ao topo a cada pixel arrastado.
+function agendaSemanaEsqueleto() {
+  if (agendaSemanaEl.dataset.pronto) return;
+  agendaSemanaEl.dataset.pronto = "1";
+  let horas = "", linhas = "", cols = "";
+  for (let h = 0; h < 24; h++) {
+    horas += `<span class="as-hora" style="top:${h * 60 * AS_PX_MIN}px">${String(h).padStart(2, "0")}:00</span>`;
+    linhas += `<div class="as-linha" style="top:${h * 60 * AS_PX_MIN}px"></div>`;
+  }
+  for (let i = 0; i < 7; i++) cols += `<div class="as-col${i > 4 ? " as-fds" : ""}"></div>`;
+  agendaSemanaEl.innerHTML = `<div class="as-cab" id="as-cab"></div>` +
+    `<div class="as-corpo" style="height:${1440 * AS_PX_MIN}px"><div class="as-horas">${horas}</div>` +
+    `<div class="as-colunas" id="as-colunas"><div class="as-grade">${cols}${linhas}</div><div class="as-itens" id="as-itens"></div></div></div>`;
+}
+
+function agendaSemanaIrPara(parede, ancoraPx) {
+  agendaSemanaIni = agendaSemanaDe(parede);
+  agendaSemanaDesenhar();
+  const minutos = (parede - agDia(parede)) / MS_MIN;
+  const ancora = ancoraPx === undefined ? agendaSemanaEl.clientHeight / 2 : ancoraPx;
+  agendaSemanaEl.scrollTop = Math.max(0, minutos * AS_PX_MIN - ancora);
+  agendaPosicionada = true;
+  agendaFuncoesAtualizar();
+}
+
+// O ponteiro virou um instante: a coluna sob o mouse dá o dia e a altura dá a hora. Alça de cima/baixo só mexe na
+// hora, no dia do próprio chamado (esticar para outro dia seria outra coisa).
+function agendaSemanaParede(clientY, deslocPx) {
+  const a = agArraste;
+  const r = document.getElementById("as-colunas").getBoundingClientRect();
+  // Nunca passa das bordas do dia (arrastar para além do fim da coluna cola em 24:00, não pula para o dia seguinte).
+  const minutos = Math.max(0, Math.min(1440, (clientY - r.top - (deslocPx || 0)) / AS_PX_MIN));
+  let dia;
+  if (a && (a.tipo === "base" || a.tipo === "topo")) dia = agDia(a.iniOriginal);
+  else {
+    const col = Math.max(0, Math.min(6, Math.floor(((a ? a.ponteiro.x : r.left) - r.left) / (r.width / 7))));
+    dia = agendaSemanaIni + col * MS_DIA;
+  }
+  return dia + minutos * MS_MIN;
+}
+
+function agendaSemanaConteudo(c, ini, fim, altura, inicioAqui) {
+  const nome = escapeHtml(c.clienteNome || "Sem nome");
+  const concluido = c.status === "Concluído";
+  let html = `<div class="agenda-bloco-titulo">${concluido ? "✔ " : ""}${nome}</div>`;
+  if (altura >= 34) html += `<div class="agenda-bloco-linha">${agHoraStr(ini)} → ${agHoraStr(fim)}</div>`;
+  if (altura >= 49) html += `<div class="agenda-bloco-linha">#${escapeHtml(String(c.numero))}${c.localExato ? ` · ${escapeHtml(c.localExato)}` : ""}</div>`;
+  if (altura >= 64 && c.horarioCombinadoCliente) html += `<div class="agenda-bloco-linha agenda-bloco-chegada">⏰ ${escapeHtml(c.horarioCombinadoCliente)}</div>`;
+  return html;
+}
+
+function agendaSemanaDesenhar() {
+  agendaSemanaEsqueleto();
+  const sem = agendaSemanaIni || (agendaSemanaIni = agendaSemanaDe(agAgora()));
+  const arrastando = agArraste && agArraste.ativo ? agArraste : null;
+  const idArrastado = arrastando && arrastando.tipo !== "novo" ? arrastando.chamado.id : "";
+  const plano = arrastando && arrastando.tipo === "base" && arrastando.plano ? arrastando.plano : null;
+  const hoje = agDia(agAgora());
+
+  // Cabeçalho: um por dia, com o contador e os chamados "horário a definir" daquele dia.
+  let cab = `<div class="as-cab-calha"></div><div class="as-dias">`;
+  for (let i = 0; i < 7; i++) {
+    const dia = sem + i * MS_DIA;
+    const r = agendaResumo(dia, dia + MS_DIA);
+    const semHora = chamadosComData.filter((c) => c.reservadoInicio && !c.reservadoFim && c.status !== "Cancelado"
+      && !agendaStatusEscondido(c) && agDia(agDeIso(c.reservadoInicio)) === dia);
+    cab += `<div class="as-dia-cab${dia === hoje ? " hoje" : ""}${i > 4 ? " as-fds" : ""}">` +
+      `<div class="as-dia-nome">${escapeHtml(agFmt(dia, { weekday: "short" }).replace(".", ""))} <b>${agFmt(dia, { day: "2-digit" })}</b>` +
+      `<small>${agFmt(dia, { month: "short" }).replace(".", "")}</small></div>` +
+      `<div class="as-dia-resumo">${r.n ? `<span>${r.n} ${r.n === 1 ? "chamado" : "chamados"}</span>${r.ms ? `<span>${agendaDuracaoTexto(r.ms)} ${r.ms > MS_HORA ? "ocupadas" : "ocupada"}</span>` : ""}` : `<span>Livre</span>`}</div>` +
+      semHora.map((c) => `<div class="as-semhora${c.id === idArrastado ? " arrastando" : ""}" data-id="${escapeHtml(c.id)}" data-semhora="1" title="Horário a definir: arraste para um horário">` +
+        `${escapeHtml(c.clienteNome || "Sem nome")} · a definir</div>`).join("") +
+      `</div>`;
+  }
+  document.getElementById("as-cab").innerHTML = cab + `</div>`;
+  document.getElementById("agenda-sem-rotulo").textContent =
+    `${agFmt(sem, { day: "2-digit", month: "2-digit" })} a ${agFmt(sem + 6 * MS_DIA, { day: "2-digit", month: "2-digit" })}` +
+    (sem === agendaSemanaDe(agAgora()) ? " · esta semana" : "");
+
+  // Blocos: um pedaço por dia que o chamado toca (quase sempre um só).
+  const pos = (i) => `left:calc(${i} * 100% / 7 + 3px);width:calc(100% / 7 - 6px)`;
+  let html = "";
+  chamadosComData.forEach((c) => {
+    if (!c.reservadoInicio || !c.reservadoFim || c.status === "Cancelado" || agendaStatusEscondido(c)) return;
+    let ini = agDeIso(c.reservadoInicio), fim = agDeIso(c.reservadoFim);
+    const empurrado = plano && plano.mapa[c.id] ? plano.mapa[c.id] : null;
+    if (empurrado) { ini = empurrado.ini; fim = empurrado.fim; }
+    for (let i = 0; i < 7; i++) {
+      const d0 = sem + i * MS_DIA, d1 = d0 + MS_DIA;
+      if (fim <= d0 || ini >= d1) continue;
+      const a = Math.max(ini, d0), b = Math.min(fim, d1);
+      const topo = (a - d0) / MS_MIN * AS_PX_MIN;
+      const altura = Math.max(16, (b - a) / MS_MIN * AS_PX_MIN);
+      const classes = ["agenda-bloco", agendaClasseStatus(c.status)];
+      if (c.id === idArrastado) classes.push("arrastando");
+      if (empurrado) classes.push("empurrado");
+      if (arrastando && arrastando.trocaPronta && arrastando.trocaAlvo === c.id) classes.push("alvo-troca");
+      const podeAlca = altura >= 26 && c.id !== idArrastado && !empurrado;
+      html += `<div class="${classes.join(" ")}" data-id="${escapeHtml(c.id)}" style="${pos(i)};top:${topo.toFixed(1)}px;height:${altura.toFixed(1)}px">` +
+        agendaSemanaConteudo(c, ini, fim, altura) +
+        (podeAlca && a === ini && c.status !== "Em andamento" ? `<div class="agenda-bloco-alca topo" data-alca="topo"></div>` : "") +
+        (podeAlca && b === fim ? `<div class="agenda-bloco-alca base" data-alca="base"></div>` : "") + `</div>`;
+    }
+  });
+
+  // Prévia do arrasto (mesma regra de cor e texto da linha do tempo).
+  if (arrastando && arrastando.alvo && !arrastando.alvo.semHorario) {
+    const al = arrastando.alvo;
+    const invalido = (arrastando.conflitos.length > 0 && !arrastando.trocaPronta && !arrastando.sobreFila)
+      || (al.noPassado && !arrastando.sobreFila);
+    let complemento = "";
+    if (plano && plano.empurrados.length) complemento += ` · empurra ${plano.empurrados.map((p) => `#${p.c.numero} (+${agendaDuracaoTexto(p.deslocMin * MS_MIN)})`).join(", ")}`;
+    if (plano && plano.sobrepostos.length) complemento += ` · fica sobre ${plano.sobrepostos.map((s) => `#${s.numero}`).join(", ")} (em andamento)`;
+    const texto = al.noPassado ? "Não dá pra marcar no passado"
+      : `${agHoraStr(al.ini)} → ${agHoraStr(al.fim)} · ${agendaDuracaoTexto(al.fim - al.ini)}${complemento}`;
+    for (let i = 0; i < 7; i++) {
+      const d0 = sem + i * MS_DIA, d1 = d0 + MS_DIA;
+      if (al.fim <= d0 || al.ini >= d1) continue;
+      const a = Math.max(al.ini, d0), b = Math.min(al.fim, d1);
+      html += `<div class="agenda-previa${invalido ? " conflito" : ""}" style="${pos(i)};top:${((a - d0) / MS_MIN * AS_PX_MIN).toFixed(1)}px;` +
+        `height:${Math.max(18, (b - a) / MS_MIN * AS_PX_MIN).toFixed(1)}px">${escapeHtml(texto)}</div>`;
+    }
+  }
+
+  const agora = agAgora();
+  if (agora >= sem && agora < sem + 7 * MS_DIA) {
+    const i = Math.floor((agora - sem) / MS_DIA);
+    html += `<div class="agenda-agora as-agora" style="${pos(i)};top:${((agora - (sem + i * MS_DIA)) / MS_MIN * AS_PX_MIN).toFixed(1)}px"><span>${agHoraStr(agora)}</span></div>`;
+  }
+  document.getElementById("as-itens").innerHTML = html;
+}
+
+// Pegar um bloco (ou um "a definir") da semana: o mesmo motor de arrasto da linha do tempo.
+agendaSemanaEl.addEventListener("pointerdown", (evento) => {
+  if (evento.button !== 0) return;
+  const alcaEl = evento.target.closest(".agenda-bloco-alca");
+  const blocoEl = evento.target.closest(".agenda-bloco, .as-semhora");
+  if (!blocoEl) return;
+  const c = agendaAcharChamado(blocoEl.dataset.id);
+  if (!c) return;
+  evento.preventDefault();
+  if (alcaEl) agendaComecarArraste(c, evento, alcaEl.dataset.alca, 0);
+  else agendaComecarArraste(c, evento, "mover", blocoEl.classList.contains("as-semhora") ? 0 : evento.clientY - blocoEl.getBoundingClientRect().top);
+});
+
+// ----- tudo junto -----
+
+function agendaFuncoesAtualizar() {
+  agendaLegendaAtualizar();
+  agendaDiaBarraAtualizar();
+  if (!agendaMiniEl.classList.contains("hidden")) agendaMiniDesenhar();
+}
+/* ===== FIM AGENDA FUNCOES ROBSON ===== */
 
 // ----- fila da direita -----
 
@@ -8265,12 +8665,14 @@ function agendaDesenharFila() {
     .filter((c) => c.status !== "Cancelado" && c.status !== "Concluído");
   const todos = ativos
     .filter((c) => chamadoCombina(c, termos, digitosBusca))
+    .filter((c) => !agendaStatusEscondido(c) && agendaPeriodoOk(c)) // AGENDA FUNCOES ROBSON: legenda e "Hoje / Esta semana"
     .sort((a, b) => new Date(a.criadoEm) - new Date(b.criadoEm));
 
   agendaListaEl.innerHTML = "";
   if (!todos.length) {
+    const filtrado = agendaFiltroPeriodo !== "todos" || Object.values(agendaFiltroStatus).some((v) => !v);
     agendaListaEl.innerHTML = `<p class="doc-hint">${
-      ativos.length ? "Nenhum chamado bate com essa busca." : "Nenhum chamado ainda."
+      ativos.length ? (filtrado && !agendaFilaBuscaInput.value ? "Nenhum chamado nesse filtro." : "Nenhum chamado bate com essa busca.") : "Nenhum chamado ainda."
     }</p>`;
     return;
   }
@@ -8306,6 +8708,17 @@ function agendaPularPara(c) {
   const ini = agDeIso(c.reservadoInicio);
   const ancora = agendaAlturaTela() * 0.4;
 
+  if (agendaVista === "semana") { // AGENDA FUNCOES ROBSON: na semana em colunas ele vai para a semana do chamado
+    agendaSemanaIrPara(c.reservadoFim ? ini + (agDeIso(c.reservadoFim) - ini) / 2 : ini + 8 * MS_HORA, ancora);
+    agendaFecharMenu();
+    const el = agendaSemanaEl.querySelector(`[data-id="${escapeCssAttr(c.id)}"]`);
+    if (el) {
+      el.classList.add("agenda-bloco-piscar");
+      setTimeout(() => el.classList.remove("agenda-bloco-piscar"), 1500);
+    }
+    return;
+  }
+
   if (c.reservadoFim) {
     const fim = agDeIso(c.reservadoFim);
     const alvo = ini + (fim - ini) / 2;
@@ -8338,6 +8751,7 @@ function agendaRedesenhar() {
   agendaDesenharFila();
   agendaDesenharItens();
   desenharListaChamados();
+  agendaFuncoesAtualizar(); // AGENDA FUNCOES ROBSON
 }
 
 // Chamada por carregarChamados(): é o ponto de entrada da Agenda inteira.

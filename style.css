@@ -9668,3 +9668,1239 @@ body:has(#page-ideias:not(.hidden)) .topbar button.nav-icone:disabled { opacity:
 }
 /* Névoa retirada (dono, 01/12/2026): fica só a tipografia do Saldo. */
 #page-ideias .fin-novo-topo::before { content: none; display: none; }
+
+
+/* =====================================================================================================
+   AGENDA VISUAL ROBSON (01/12/2026) -- SÓ O VISUAL da página Agenda. Nada de comportamento: o JS, os seletores
+   e os textos continuam os mesmos. Para DESFAZER é só apagar este bloco inteiro (do começo até o fim marcado
+   "FIM AGENDA VISUAL ROBSON"); o visual volta exatamente ao de antes.
+
+   Ideias do desenho:
+   - Uma só família de cores por STATUS (a mesma legenda de antes): azul = Agendado, âmbar tracejado = Aguardando
+     confirmação, roxo = Em andamento, cinza = Concluído, vermelho = agora/erro, verde = soltar aqui. A cor vai
+     numa barra de 4px na esquerda do bloco e da ficha da fila (como numa etiqueta de pasta), e o resto do
+     bloco é um fundo sólido escuro da mesma família (sem transparência, para as linhas da grade não atravessarem).
+   - Régua de horas numa "calha" própria à esquerda (fundo mais escuro e uma linha divisória), horas alinhadas
+     à direita com números de mesma largura; só os limites de dia ganham destaque (linha forte + texto cinza-azulado
+     claro em negrito).
+   - Sem degradê, sem névoa, sem sombra de enfeite: só espaço, linha fina e cor com função. Escala 4/8.
+   - Tela larga: o bloco de um chamado não esticava 2.500px de ponta a ponta; ganha largura máxima e a fila
+     ganha duas colunas (só min-width, o celular não muda).
+   ===================================================================================================== */
+
+#page-agenda {
+  --ag-calha: 72px;            /* largura da régua de horas */
+  --ag-fundo: #0f1326;
+  --ag-fundo-calha: #0b0e1d;
+  --ag-linha: rgba(255, 255, 255, 0.05);
+  --ag-linha-hora: rgba(255, 255, 255, 0.10);
+  --ag-linha-dia: rgba(255, 255, 255, 0.24);
+  --ag-texto-2: #aab1c6;       /* texto secundário (contraste 7:1 no fundo escuro) */
+  --ag-azul: #5b8def;
+  --ag-azul-fundo: #1f2d54;
+  --ag-ambar: #f5a623;
+  --ag-ambar-fundo: #382e22;
+  --ag-roxo: #a78bfa;
+  --ag-roxo-fundo: #2f2d56;
+  --ag-cinza: #8b94aa;
+  --ag-cinza-fundo: #22283a;
+  --ag-bloco-max: none;
+}
+
+/* ---- Cabeçalho e ferramentas ---- */
+#page-agenda .agenda-cabecalho {
+  gap: 12px 24px;
+}
+
+#page-agenda .agenda-cabecalho h1 {
+  margin: 0;
+}
+
+#page-agenda .agenda-ferramentas {
+  gap: 12px 16px;
+}
+
+/* Escala do tempo: uma peça só (segmentos), o nível ativo preenchido. */
+#page-agenda .agenda-zoom {
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--campo);
+}
+
+#page-agenda .agenda-zoom button {
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 28px;
+  color: var(--ag-texto-2);
+}
+
+#page-agenda .agenda-zoom button + button {
+  border-left: none;
+}
+
+#page-agenda .agenda-zoom button:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text);
+}
+
+#page-agenda .agenda-nivel.active,
+#page-agenda .agenda-nivel.active:hover {
+  background: #3b69d6;
+  color: #fff;
+}
+
+#page-agenda .agenda-zoom-passo {
+  font-size: 1.05rem !important;
+  padding: 0 12px !important;
+}
+
+#page-agenda .agenda-nivel.alvo-arraste,
+#page-agenda #agenda-agora.alvo-arraste {
+  background: rgba(62, 207, 142, 0.28);
+  color: var(--text);
+}
+
+#page-agenda .agenda-botoes {
+  gap: 8px;
+}
+
+#page-agenda .agenda-botoes button {
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text);
+}
+
+/* "Agora" é a ação que mais se usa aqui: contorno na cor da página. */
+#page-agenda #agenda-agora {
+  border-color: rgba(34, 211, 238, 0.5);
+  color: #67e8f9;
+}
+
+#page-agenda .agenda-botoes .agenda-botao-icone {
+  width: 32px;
+  padding: 0 !important;
+  font-size: 1rem !important;
+  color: var(--ag-texto-2);
+}
+
+#page-agenda .agenda-botoes button:disabled {
+  opacity: 0.35;
+}
+
+/* ---- Faixa de recado ---- */
+#page-agenda .agenda-aviso {
+  margin-top: 16px;
+  padding: 8px 12px 8px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--borda);
+  border-left: 4px solid var(--ag-ambar);
+  background: #26241f;
+  font-size: 0.85rem;
+}
+
+#page-agenda .agenda-aviso.erro {
+  border-left-color: var(--error);
+  background: #2a1f26;
+}
+
+#page-agenda .agenda-aviso.ok {
+  border-left-color: var(--ok);
+  background: #1c2a2a;
+}
+
+/* ---- Moldura da linha do tempo ---- */
+#page-agenda .agenda-layout {
+  gap: 24px;
+  margin-top: 16px;
+}
+
+#page-agenda .agenda-viewport {
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--ag-fundo);
+  scrollbar-width: thin;
+  scrollbar-color: #3a4170 transparent;
+}
+
+/* A calha da régua: uma faixa mais escura com uma linha divisória, atrás de tudo. */
+#page-agenda .agenda-conteudo::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--ag-calha);
+  background: var(--ag-fundo-calha);
+  border-right: 1px solid var(--borda);
+  pointer-events: none;
+}
+
+/* ---- Régua: linhas e rótulos ---- */
+#page-agenda .agenda-marca {
+  border-top: 1px solid var(--ag-linha);
+}
+
+/* Linha que tem rótulo (a hora cheia) é mais firme que as de 15 em 15 minutos. */
+#page-agenda .agenda-marca:has(.agenda-marca-rotulo) {
+  border-top-color: var(--ag-linha-hora);
+}
+
+#page-agenda .agenda-marca-forte,
+#page-agenda .agenda-marca-forte:has(.agenda-marca-rotulo) {
+  border-top-color: var(--ag-linha-dia);
+}
+
+#page-agenda .agenda-marca-rotulo {
+  left: 0;
+  top: 3px;
+  width: calc(var(--ag-calha) - 10px);
+  box-sizing: border-box;
+  text-align: right;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ag-texto-2);
+}
+
+/* Limite de dia (e hora cheia na escala de minutos): uma etiqueta que cabe na calha. Textos longos
+   ("quarta-feira, 02/12") quebram em linhas dentro dela em vez de passar por cima dos blocos. */
+#page-agenda .agenda-marca-forte .agenda-marca-rotulo {
+  left: 4px;
+  width: calc(var(--ag-calha) - 8px);
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: #2a3160;
+  text-align: center;
+  white-space: normal;
+  font-weight: 700;
+  font-size: 0.7rem;
+  line-height: 1.25;
+  color: #e4e9f7;
+}
+
+#page-agenda .agenda-marca-forte .agenda-marca-rotulo::first-letter {
+  text-transform: uppercase;
+}
+
+/* A etiqueta do dia fica por cima dos blocos (não some atrás de um chamado da meia-noite). */
+#page-agenda .agenda-marca-forte {
+  z-index: 4;
+}
+
+#page-agenda .agenda-fimdesemana {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+/* ---- Agora ---- */
+#page-agenda .agenda-agora {
+  border-top: 2px solid var(--error);
+}
+
+#page-agenda .agenda-agora::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--ag-calha) - 5px);
+  top: -6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--error);
+}
+
+#page-agenda .agenda-agora span {
+  right: 12px;
+  top: -10px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Blocos de chamado ---- */
+#page-agenda .agenda-bloco,
+#page-agenda .agenda-bloco-semhora,
+#page-agenda .agenda-previa {
+  left: calc(var(--ag-calha) + 4px);
+  right: 12px;
+  max-width: var(--ag-bloco-max);
+}
+
+/* Horários de 15 em 15 min: a altura mínima de 14px é do JS; o recheio vertical de 2px também (o JS conta com ele). */
+#page-agenda .agenda-bloco {
+  padding: 2px 10px 2px 8px;
+  border: 1px solid rgba(91, 141, 239, 0.4);
+  border-left: 4px solid var(--ag-azul);
+  border-radius: 6px;
+  background: var(--ag-azul-fundo);
+  color: var(--text);
+  font-size: 0.74rem;
+  line-height: 15px;
+}
+
+#page-agenda .agenda-bloco.aguardando {
+  border: 1px dashed rgba(245, 166, 35, 0.6);
+  border-left: 4px solid var(--ag-ambar);
+  background: var(--ag-ambar-fundo);
+}
+
+#page-agenda .agenda-bloco.andamento {
+  border: 1px solid rgba(167, 139, 250, 0.5);
+  border-left: 4px solid var(--ag-roxo);
+  background: var(--ag-roxo-fundo);
+}
+
+#page-agenda .agenda-bloco.concluido {
+  border: 1px solid rgba(139, 148, 170, 0.35);
+  border-left: 4px solid var(--ag-cinza);
+  background: var(--ag-cinza-fundo);
+}
+
+#page-agenda .agenda-bloco-titulo {
+  font-size: 0.8rem;
+  font-weight: 650;
+  line-height: 15px;
+  letter-spacing: 0.005em;
+}
+
+/* Em andamento ganha um pontinho fixo roxo antes do nome: "está acontecendo". */
+#page-agenda .agenda-bloco.andamento .agenda-bloco-titulo::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--ag-roxo);
+  box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.25);
+  vertical-align: 1px;
+}
+
+#page-agenda .agenda-bloco-linha {
+  color: var(--ag-texto-2);
+  line-height: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+#page-agenda .agenda-bloco-chegada {
+  color: #ffd591;
+  font-weight: 700;
+}
+
+#page-agenda .agenda-bloco.concluido .agenda-bloco-titulo,
+#page-agenda .agenda-bloco.concluido .agenda-bloco-linha {
+  color: #9aa2b8;
+}
+
+/* Concluído: o selo continua grande (o JS conta ~18px para ele), só mais elegante. */
+#page-agenda .agenda-bloco-selo-concluido {
+  font-size: 0.98rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #dfe5f4;
+}
+
+#page-agenda .agenda-bloco-selo-inline {
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #dfe5f4;
+}
+
+/* Alça de esticar: um tracinho discreto que só se nota ao passar o mouse. */
+#page-agenda .agenda-bloco-alca::after {
+  width: 24px;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #page-agenda .agenda-bloco:hover .agenda-bloco-alca::after {
+    background: rgba(255, 255, 255, 0.7);
+  }
+  #page-agenda .agenda-bloco:hover {
+    border-top-color: rgba(255, 255, 255, 0.32);
+    border-right-color: rgba(255, 255, 255, 0.32);
+    border-bottom-color: rgba(255, 255, 255, 0.32);
+  }
+}
+
+#page-agenda .agenda-bloco.empurrado {
+  outline: 2px dashed var(--ag-ambar);
+  outline-offset: 1px;
+}
+
+/* Dia marcado sem horário: uma etiqueta de pendência, no mesmo desenho do bloco âmbar. */
+#page-agenda .agenda-bloco-semhora {
+  height: 22px;
+  padding: 2px 10px 2px 8px;
+  border: 1px dashed rgba(245, 166, 35, 0.6);
+  border-left: 4px solid var(--ag-ambar);
+  border-radius: 6px;
+  background: var(--ag-ambar-fundo);
+  font-size: 0.74rem;
+  line-height: 16px;
+  color: #ffe2b0;
+}
+
+/* Prévia do arrasto */
+#page-agenda .agenda-previa {
+  border-radius: 6px;
+  border: 2px dashed var(--ok);
+  background: rgba(62, 207, 142, 0.14);
+  font-size: 0.76rem;
+  font-weight: 650;
+  line-height: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+#page-agenda .agenda-previa.conflito,
+.agenda-previa.conflito {
+  border-color: var(--error);
+  background: rgba(229, 72, 77, 0.16);
+}
+
+/* Cartãozinho que acompanha o cursor, e o menu de ações (ficam fora da página, no body). */
+.agenda-fantasma {
+  border-radius: 8px;
+  border: 1px solid var(--ag-azul, #5b8def);
+  border-left-width: 4px;
+  padding: 8px 12px;
+  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.7);
+  font-size: 0.8rem;
+}
+
+.agenda-fantasma.conflito {
+  border-color: var(--error);
+}
+
+.agenda-menu {
+  min-width: 220px;
+  padding: 8px;
+  border-radius: 8px;
+  background: #1c2138;
+  border: 1px solid #3a4170;
+  box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.75);
+}
+
+.agenda-menu strong {
+  padding: 4px 8px 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--borda);
+  font-size: 0.88rem;
+  line-height: 1.3;
+}
+
+.agenda-menu p {
+  padding: 0 8px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.agenda-menu button {
+  margin-top: 2px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 0.84rem;
+}
+
+.agenda-menu button.agenda-menu-principal {
+  background: #3b69d6;
+}
+
+/* ---- Fila de chamados (direita) ---- */
+#page-agenda .agenda-painel {
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 16px;
+  background: var(--ag-fundo);
+}
+
+#page-agenda .agenda-painel .titulo-bloco {
+  margin: 0 0 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ag-texto-2);
+}
+
+#page-agenda .agenda-painel > .doc-hint {
+  margin: 0 0 16px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--ag-texto-2);
+}
+
+#page-agenda .agenda-painel .campo-busca {
+  margin-bottom: 0;
+}
+
+#page-agenda .agenda-lista {
+  margin-top: 16px;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #3a4170 transparent;
+}
+
+#page-agenda .agenda-grupo-titulo {
+  margin: 20px 0 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--borda);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: var(--ag-texto-2);
+}
+
+#page-agenda .agenda-grupo-titulo:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+/* Cada ficha da fila usa a cor do status na borda da esquerda: a mesma do bloco na linha do tempo.
+   Sem sombra e sem canto exagerado; o que muda de uma para outra é o conteúdo, não o enfeite. */
+#page-agenda .agenda-fila-card {
+  margin-bottom: 8px;
+  padding: 8px 12px 8px 12px;
+  border: 1px solid var(--borda);
+  border-left: 4px solid var(--ag-cinza);
+  border-radius: 6px;
+  background: #171b30;
+  transition: border-color var(--transicao), background var(--transicao);
+}
+
+#page-agenda .agenda-fila-card:has(.chamado-status-aguardando) { border-left-color: var(--ag-ambar); }
+#page-agenda .agenda-fila-card:has(.chamado-status-agendado) { border-left-color: var(--ag-azul); }
+#page-agenda .agenda-fila-card:has(.chamado-status-andamento) { border-left-color: var(--ag-roxo); }
+
+#page-agenda .agenda-fila-card:hover {
+  border-color: #3a4170;
+  background: #1c2138;
+}
+
+#page-agenda .agenda-fila-card.agendado {
+  background: #151a2e;
+}
+
+#page-agenda .agenda-fila-topo {
+  margin-bottom: 4px;
+}
+
+#page-agenda .agenda-fila-card .chamado-numero {
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* Rótulo de status mais discreto: texto pequeno com fundo suave, canto reto-arredondado (não pílula gorda). */
+#page-agenda .agenda-fila-card .chamado-status-badge {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  letter-spacing: 0.01em;
+}
+
+#page-agenda .agenda-fila-card strong {
+  margin-bottom: 4px;
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+
+#page-agenda .agenda-fila-card p {
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--ag-texto-2);
+}
+
+#page-agenda .agenda-fila-horario {
+  margin-bottom: 4px !important;
+  font-size: 0.78rem !important;
+  font-variant-numeric: tabular-nums;
+}
+
+#page-agenda .agenda-fila-card .chamado-tipo-badge {
+  margin: 0 0 4px;
+  padding: 1px 8px;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Fila vazia (ou busca sem resultado): caixa tracejada com uma folhinha de calendário, em vez de um texto solto. */
+#page-agenda .agenda-lista > .doc-hint {
+  margin: 0;
+  padding: 72px 16px 24px;
+  border: 1px dashed #3a4170;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--ag-texto-2);
+  background-repeat: no-repeat;
+  background-position: center 24px;
+  background-size: 32px 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b94aa' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E");
+}
+
+/* ---- Celular: calha mais estreita, alvos de toque maiores, nada de rolagem lateral ---- */
+@media (max-width: 767px) {
+  #page-agenda {
+    --ag-calha: 52px;
+  }
+  #page-agenda .agenda-marca-rotulo {
+    font-size: 0.68rem;
+  }
+  #page-agenda .agenda-zoom button {
+    min-height: 36px;
+    line-height: 36px;
+    padding: 0 12px;
+  }
+  #page-agenda .agenda-botoes button {
+    min-height: 40px;
+  }
+  #page-agenda .agenda-botoes .agenda-botao-icone {
+    width: 40px;
+  }
+  #page-agenda .agenda-painel {
+    padding: 12px;
+  }
+  #page-agenda .agenda-bloco,
+  #page-agenda .agenda-bloco-semhora,
+  #page-agenda .agenda-previa {
+    right: 8px;
+  }
+}
+
+/* ---- Computador e tela larga (só min-width) ---- */
+@media (min-width: 768px) {
+  #page-agenda .agenda-painel {
+    flex: 0 0 380px;
+    max-width: 380px;
+  }
+}
+
+@media (min-width: 1600px) {
+  #page-agenda {
+    --ag-bloco-max: 960px;
+  }
+  #page-agenda .agenda-painel {
+    flex-basis: 440px;
+    max-width: 440px;
+  }
+}
+
+/* 3440 x 1440: linha do tempo alta e bloco mais largo; a fila vira duas colunas de fichas. */
+@media (min-width: 2400px) {
+  #page-agenda {
+    --ag-bloco-max: 1240px;
+  }
+  #page-agenda .agenda-viewport {
+    height: 72vh;
+  }
+  #page-agenda .agenda-painel {
+    flex-basis: 760px;
+    max-width: 760px;
+  }
+  #page-agenda .agenda-lista {
+    max-height: 72vh;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+    align-content: start;
+  }
+  #page-agenda .agenda-grupo-titulo,
+  #page-agenda .agenda-lista > .doc-hint {
+    grid-column: 1 / -1;
+  }
+}
+/* ===== FIM AGENDA VISUAL ROBSON ===== */
+
+
+
+
+/* =====================================================================================================
+   AGENDA FUNCOES ROBSON (01/12/2026) -- visual das 6 funções novas da Agenda (barra do dia, semana em colunas,
+   legenda que filtra, mini-calendário, contador por dia, filtro Hoje/Esta semana da fila). Mesmas cores e
+   espaços do bloco "AGENDA VISUAL ROBSON" acima. Para DESFAZER: apagar até "FIM AGENDA FUNCOES ROBSON".
+   ===================================================================================================== */
+
+/* Botões novos: o <button> padrão do sistema ocupa a linha toda; aqui eles são peças pequenas. */
+#page-agenda .agenda-vista-btn,
+#page-agenda .agenda-chip,
+#page-agenda .agenda-chip-limpar,
+#page-agenda .agenda-periodo-btn,
+#page-agenda .agenda-semana-nav button,
+#page-agenda .agenda-mini button {
+  width: auto;
+  margin: 0;
+  font-family: inherit;
+  transition: background var(--transicao), color var(--transicao), border-color var(--transicao);
+}
+
+/* Visão: mesmo desenho segmentado da escala do tempo. */
+#page-agenda .agenda-vista {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--campo);
+}
+
+#page-agenda .agenda-vista-btn,
+#page-agenda .agenda-periodo-btn {
+  min-height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ag-texto-2);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 28px;
+  white-space: nowrap;
+}
+
+#page-agenda .agenda-vista-btn:hover,
+#page-agenda .agenda-periodo-btn:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text);
+}
+
+#page-agenda .agenda-vista-btn.active,
+#page-agenda .agenda-periodo-btn.active,
+#page-agenda .agenda-vista-btn.active:hover,
+#page-agenda .agenda-periodo-btn.active:hover {
+  background: #3b69d6;
+  color: #fff;
+}
+
+/* Na semana em colunas a escala de tempo não existe (escala fixa): some o controle dela. */
+#page-agenda.agenda-vista-semana .agenda-zoom {
+  display: none;
+}
+
+#page-agenda .agenda-semana-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--campo);
+}
+
+#page-agenda .agenda-semana-nav button {
+  min-width: 32px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 1.05rem;
+  line-height: 28px;
+}
+
+#page-agenda .agenda-semana-nav button:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+#page-agenda .agenda-sem-rotulo {
+  min-width: 128px;
+  padding: 0 4px;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+/* ---- Mini-calendário (janelinha que abre sob o botão "Ir para o dia") ---- */
+#page-agenda .agenda-mini-wrap {
+  position: relative;
+}
+
+#page-agenda .agenda-mini-abrir {
+  width: auto;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text);
+}
+
+#page-agenda .agenda-mini {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: 288px;
+  padding: 12px;
+  border: 1px solid #3a4170;
+  border-radius: 8px;
+  background: #1c2138;
+  box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.75);
+}
+
+#page-agenda .agenda-mini-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+#page-agenda .agenda-mini-topo strong {
+  font-size: 0.88rem;
+}
+
+#page-agenda .agenda-mini-topo strong::first-letter {
+  text-transform: uppercase;
+}
+
+#page-agenda .agenda-mini-topo button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 1.1rem;
+}
+
+#page-agenda .agenda-mini-topo button:hover,
+#page-agenda .agenda-mini-dia:hover,
+#page-agenda .agenda-mini-hoje:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+#page-agenda .agenda-mini-grade {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+
+#page-agenda .agenda-mini-sem {
+  padding: 4px 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ag-texto-2);
+}
+
+#page-agenda .agenda-mini-dia {
+  position: relative;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ponto embaixo do número: tem chamado marcado naquele dia. */
+#page-agenda .agenda-mini-dia.tem::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--ag-azul);
+}
+
+#page-agenda .agenda-mini-dia.hoje {
+  border-color: rgba(34, 211, 238, 0.7);
+  color: #67e8f9;
+  font-weight: 700;
+}
+
+#page-agenda .agenda-mini-dia.em-tela,
+#page-agenda .agenda-mini-dia.em-tela:hover {
+  background: #3b69d6;
+  color: #fff;
+}
+
+#page-agenda .agenda-mini-dia.em-tela.tem::after {
+  background: #fff;
+}
+
+#page-agenda .agenda-mini-hoje {
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px 0;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  background: transparent;
+  color: #67e8f9;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* ---- Legenda que filtra ---- */
+#page-agenda .agenda-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+#page-agenda .agenda-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  background: #171b30;
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+#page-agenda .agenda-chip b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ag-texto-2);
+}
+
+#page-agenda .agenda-chip:hover {
+  border-color: #3a4170;
+}
+
+/* Desligado: sem cor, texto riscado e apagado (não depende só da cor para saber que está desligado). */
+#page-agenda .agenda-chip:not(.on) {
+  background: transparent;
+  color: var(--ag-texto-2);
+  text-decoration: line-through;
+}
+
+#page-agenda .agenda-chip:not(.on) .ag-pt {
+  background: transparent;
+}
+
+.ag-pt {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  border: 2px solid transparent;
+}
+
+.ag-pt-azul { background: #5b8def; border-color: #5b8def; }
+.ag-pt-ambar { background: #f5a623; border-color: #f5a623; }
+.ag-pt-roxo { background: #a78bfa; border-color: #a78bfa; }
+.ag-pt-cinza { background: #8b94aa; border-color: #8b94aa; }
+
+#page-agenda .agenda-chip-limpar {
+  padding: 4px 8px;
+  border: none;
+  background: transparent;
+  color: #67e8f9;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* ---- Barra do dia (fixa acima da linha do tempo) ---- */
+#page-agenda .agenda-dia-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--borda);
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background: var(--ag-fundo-calha);
+}
+
+#page-agenda .agenda-dia-barra strong {
+  font-size: 0.88rem;
+  line-height: 1.3;
+}
+
+#page-agenda .agenda-dia-barra strong::first-letter {
+  text-transform: uppercase;
+}
+
+#page-agenda .agenda-dia-barra span {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ag-texto-2);
+}
+
+#page-agenda .agenda-dia-barra + .agenda-viewport {
+  border-radius: 0 0 8px 8px;
+}
+
+/* ---- Fila: Todos / Hoje / Esta semana ---- */
+#page-agenda .agenda-periodo {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 8px;
+  padding: 2px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--campo);
+}
+
+#page-agenda .agenda-periodo-btn {
+  flex: 1 1 0;
+  padding: 0 8px;
+}
+
+/* ---- Semana em colunas ---- */
+#page-agenda {
+  --as-calha: 56px;
+}
+
+#page-agenda .agenda-semana {
+  position: relative;
+  height: 62vh;
+  min-height: 380px;
+  overflow: auto;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--ag-fundo);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #3a4170 transparent;
+}
+
+#page-agenda .as-cab,
+#page-agenda .as-corpo {
+  display: grid;
+  grid-template-columns: var(--as-calha) minmax(0, 1fr);
+  min-width: 672px;
+}
+
+#page-agenda .as-cab {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--ag-fundo-calha);
+  border-bottom: 1px solid var(--borda);
+}
+
+#page-agenda .as-cab-calha {
+  border-right: 1px solid var(--borda);
+}
+
+#page-agenda .as-dias {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+#page-agenda .as-dia-cab {
+  min-width: 0;
+  padding: 8px 8px 8px;
+  border-left: 1px solid var(--borda);
+  border-top: 2px solid transparent;
+}
+
+#page-agenda .as-dia-cab:first-child {
+  border-left: none;
+}
+
+#page-agenda .as-dia-cab.hoje {
+  border-top-color: #22d3ee;
+}
+
+#page-agenda .as-dia-nome {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ag-texto-2);
+}
+
+#page-agenda .as-dia-nome b {
+  margin-left: 4px;
+  font-size: 1.05rem;
+  letter-spacing: 0;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+#page-agenda .as-dia-nome small {
+  margin-left: 4px;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+#page-agenda .as-dia-cab.hoje .as-dia-nome b {
+  color: #67e8f9;
+}
+
+#page-agenda .as-dia-resumo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin-top: 4px;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color: var(--ag-texto-2);
+}
+
+/* "Horário a definir": etiqueta de pendência, arrastável para um horário. */
+#page-agenda .as-semhora {
+  margin-top: 8px;
+  padding: 2px 8px;
+  overflow: hidden;
+  border: 1px dashed rgba(245, 166, 35, 0.6);
+  border-left: 4px solid var(--ag-ambar);
+  border-radius: 6px;
+  background: var(--ag-ambar-fundo);
+  color: #ffe2b0;
+  font-size: 0.72rem;
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+#page-agenda .as-semhora.arrastando {
+  opacity: 0.3;
+}
+
+#page-agenda .as-horas {
+  position: relative;
+  border-right: 1px solid var(--borda);
+  background: var(--ag-fundo-calha);
+}
+
+#page-agenda .as-hora {
+  position: absolute;
+  right: 8px;
+  transform: translateY(-50%);
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ag-texto-2);
+}
+
+#page-agenda .as-hora:first-child {
+  transform: none;
+  top: 4px !important;
+}
+
+#page-agenda .as-colunas {
+  position: relative;
+}
+
+#page-agenda .as-grade {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  pointer-events: none;
+}
+
+#page-agenda .as-col {
+  border-left: 1px solid var(--borda);
+}
+
+#page-agenda .as-col:first-child {
+  border-left: none;
+}
+
+#page-agenda .as-col.as-fds {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+#page-agenda .as-linha {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--ag-linha-hora);
+}
+
+#page-agenda .as-itens {
+  position: absolute;
+  inset: 0;
+}
+
+#page-agenda .as-itens .agenda-bloco,
+#page-agenda .as-itens .agenda-previa {
+  right: auto;
+  max-width: none;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+#page-agenda .as-itens .agenda-bloco-titulo {
+  font-size: 0.76rem;
+}
+
+#page-agenda .as-itens .agenda-agora {
+  right: auto;
+}
+
+#page-agenda .as-itens .agenda-agora span {
+  right: 4px;
+  top: -9px;
+}
+
+#page-agenda .as-itens .agenda-agora::before {
+  left: -5px;
+}
+
+@media (min-width: 1600px) {
+  #page-agenda .agenda-semana {
+    height: 68vh;
+  }
+  #page-agenda {
+    --as-calha: 64px;
+  }
+}
+
+@media (max-width: 767px) {
+  #page-agenda {
+    --as-calha: 44px;
+  }
+  #page-agenda .agenda-vista,
+  #page-agenda .agenda-semana-nav {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  #page-agenda .agenda-vista-btn,
+  #page-agenda .agenda-chip,
+  #page-agenda .agenda-periodo-btn {
+    min-height: 36px;
+  }
+  #page-agenda .agenda-mini {
+    right: auto;
+    left: 0;
+    width: min(288px, calc(100vw - 48px));
+  }
+}
+/* ===== FIM AGENDA FUNCOES ROBSON ===== */
