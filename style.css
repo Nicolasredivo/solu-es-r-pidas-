@@ -11310,3 +11310,31 @@ body:has(#page-agenda:not(.hidden)) .topbar {
   background: #0b0b0b;
 }
 /* ===== FIM PASSADO PRETO ===== */
+
+/* ===== NFS-e: EDITAR A DESCRIÇÃO (dono, 02/12/2026). Para desfazer: apagar até "FIM EDITAR DESCRICAO" e o trecho no app.js/sistema.html. ===== */
+.nf-descricao-edicao {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 6px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.nf-descricao-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.nf-descricao-botao {
+  width: auto;
+  min-height: 0;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+}
+/* ===== FIM EDITAR DESCRICAO ===== */
+
+/* ===== NFS-e: BOTÃO CANCELAR/LIMPAR (dono, 02/12/2026). Para desfazer: apagar até "FIM CANCELAR NF". ===== */
+.nf-cancelar-form {
+  margin-top: 8px;
+}
+/* ===== FIM CANCELAR NF ===== */

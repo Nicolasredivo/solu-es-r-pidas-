@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.02a";
+const APP_VERSION = "2026.12.02b";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -14147,12 +14147,10 @@ function nfContaSemPix() {
   return nfPagamentoTexto().replace(/^Dados para pagamento - (?:chave PIX .*? ou )?/i, "Dados da conta: ");
 }
 function nfBoletoTexto(plano) {
-  const c = nfCliente && cadastros.find((x) => x.id === nfCliente.id);
-  const envio = c && String(c.emails || "").trim() ? "enviado por e-mail" : "enviado pelo WhatsApp";
   const datas = plano.vencimentos.map(dataBonita);
   const aviso = plano.n === 1
-    ? `Pagamento por boleto bancário (vence ${datas[0]}), ${envio}.`
-    : `Pagamento em ${plano.n} boletos bancários (vencimentos ${datas.slice(0, -1).join(", ")} e ${datas[datas.length - 1]}), ${envio.replace("enviado", "enviados")}.`;
+    ? `Pagamento por boleto bancário (vence ${datas[0]}).`
+    : `Pagamento em ${plano.n} boletos bancários (vencimentos ${datas.slice(0, -1).join(", ")} e ${datas[datas.length - 1]}).`;
   const conta = nfContaSemPix();
   return [aviso, conta ? conta + "." : ""].filter(Boolean).join(" ");
 }
@@ -14300,8 +14298,56 @@ function nfTaxaNosValoresDoTexto(frase, valorServico, taxa) {
   return frase.slice(0, ultimo.index) + novo + frase.slice(ultimo.index + ultimo[0].length);
 }
 
-// "pagamento" (opcional) troca o fim da descrição: com boleto, vai o link do boleto no lugar dos dados do banco.
+// Descrição escrita à mão pelo dono (botão "Editar descrição", 02/12/2026): quando existe, é ela que vai na nota.
+// Qualquer mudança nos campos (nfDesfazerConferencia) a descarta e volta ao texto automático, para não sobrar valor velho.
+let nfDescricaoManual = null;
+const nfDescEdicao = document.getElementById("nf-descricao-edicao");
 function nfDescricao(pagamento) {
+  return nfDescricaoManual !== null && pagamento === undefined ? nfDescricaoManual : nfDescricaoAuto(pagamento);
+}
+function nfDescricaoMostrar() {
+  const manual = nfDescricaoManual !== null;
+  document.getElementById("nf-descricao").classList.toggle("hidden", manual);
+  nfDescEdicao.classList.toggle("hidden", !manual);
+  document.getElementById("nf-descricao-editar").classList.toggle("hidden", manual);
+  document.getElementById("nf-descricao-voltar").classList.toggle("hidden", !manual);
+  document.getElementById("nf-descricao-aviso").classList.toggle("hidden", !manual);
+}
+function nfDescricaoVoltarAuto(avisar) {
+  if (nfDescricaoManual === null) return;
+  nfDescricaoManual = null;
+  nfDescricaoMostrar();
+  nfAtualizarPrevia();
+  if (avisar) mostrarToast("A descrição voltou ao texto automático porque você mudou um campo.");
+}
+document.getElementById("nf-descricao-editar").addEventListener("click", () => {
+  nfDescricaoManual = nfDescricaoAuto();
+  nfDescEdicao.value = nfDescricaoManual;
+  nfDescricaoMostrar();
+  ajustarAlturaAuto(nfDescEdicao);
+  nfDescEdicao.focus();
+});
+document.getElementById("nf-descricao-voltar").addEventListener("click", () => nfDescricaoVoltarAuto(false));
+nfDescEdicao.addEventListener("input", () => {
+  nfDescricaoManual = nfDescEdicao.value;
+  ajustarAlturaAuto(nfDescEdicao);
+  nfEsconderConferencia();
+  nfAtualizarPrevia();
+});
+
+// Contrário de nfTaxaNosValoresDoTexto: o texto de uma nota antiga cujos valores somam o total COM taxa perde a taxa no último.
+function nfTiraTaxaDoTexto(frase, totalComTaxa, taxa) {
+  const achados = [...frase.matchAll(/R\$\s*(\d[\d.]*(?:,\d{1,2})?)/g)];
+  if (!achados.length) return frase;
+  const centavos = (s) => Math.round(Number(s.replace(/\./g, "").replace(",", ".")) * 100);
+  if (achados.reduce((t, m) => t + centavos(m[1]), 0) !== Math.round(totalComTaxa * 100)) return frase;
+  const ultimo = achados[achados.length - 1];
+  const novo = nfReais((centavos(ultimo[1]) - Math.round(taxa * 100)) / 100);
+  return frase.slice(0, ultimo.index) + novo + frase.slice(ultimo.index + ultimo[0].length);
+}
+
+// "pagamento" (opcional) troca o fim da descrição: com boleto, vai o link do boleto no lugar dos dados do banco.
+function nfDescricaoAuto(pagamento) {
   const servico = nfCampos.servico.value.trim().replace(/\s+/g, " ");
   const frase = nfTaxaNosValoresDoTexto(servico && !/[.!?]$/.test(servico) ? servico + "." : servico, valorDoCampo(nfCampos.valor), nfTaxaEmbutida());
   const total = nfValorTotal();
@@ -14320,7 +14366,7 @@ function nfDescricao(pagamento) {
 
 function nfAtualizarPrevia() {
   const texto = nfDescricao();
-  document.getElementById("nf-descricao").textContent = texto;
+  if (nfDescricaoManual === null) document.getElementById("nf-descricao").textContent = texto;
   const contador = document.getElementById("nf-contador");
   contador.textContent = `${texto.length} de ${NF_LIMITE} caracteres`;
   contador.classList.toggle("nf-contador-passou", texto.length > NF_LIMITE);
@@ -14342,11 +14388,16 @@ function nfAtualizarPrevia() {
 }
 
 // Qualquer mudança invalida a conferência.
-function nfDesfazerConferencia() {
+function nfEsconderConferencia() {
   if (nfEnviando) return;
   nfConferencia.classList.add("hidden");
   nfConferencia.innerHTML = "";
   nfMostrarStatus("", "");
+}
+function nfDesfazerConferencia() {
+  if (nfEnviando) return;
+  nfDescricaoVoltarAuto(true);
+  nfEsconderConferencia();
 }
 
 async function nfEscolherCliente(id) {
@@ -14550,6 +14601,7 @@ async function nfConferir(evento) {
   else if (escolhaDoGrupo(nfTipoValor) === "separado" && !(material > 0 && material < total)) erro = "O material precisa ser maior que zero e menor que o total.";
   else if (!nfPagamentoTexto()) erro = `Não achei os dados da conta do ${nfContaDoCnpj2() ? "CNPJ 2" : "CNPJ 1"} (servidor fora?). Tente de novo daqui a pouco.`;
   else if (descricao.length > NF_LIMITE) erro = `A descrição passou de ${NF_LIMITE} caracteres: encurte o serviço.`;
+  else if (nfDescricaoManual !== null && !descricao.includes(nfReais(total))) erro = `A descrição editada precisa trazer o valor total (${nfReais(total)}). Confira o texto ou volte ao automático.`;
   const comBoleto = nfBoletoAtivo();
   const plano = comBoleto ? nfBoletoPlano() : null;
   if (!erro && comBoleto) {
@@ -14928,6 +14980,13 @@ function nfLimparFormulario() {
   nfAtualizarPrevia();
 }
 
+document.getElementById("nf-cancelar").addEventListener("click", () => {
+  if (nfEnviando) return;
+  nfLimparFormulario();
+  nfDesfazerConferencia();
+  mostrarToast("Formulário limpo.");
+});
+
 // ----- Emitir outra igual (16/11/2026) -----
 // O dono pede muito "emite outra igual, só muda tal coisa". O botão em cada nota da lista preenche o formulário
 // com o cliente, o serviço e os valores dela; nada é enviado: ele ajusta, confere e emite como sempre.
@@ -14965,8 +15024,19 @@ async function nfRepetirNota(n) {
   }
   const partes = nfSepararDescricao(n.descricao);
   await nfEscolherCliente(n.clienteId);
+  // O valor e os valores do texto da nota antiga já trazem a taxa do boleto (quando ela foi somada): tira, senão o
+  // formulário soma de novo (02/12/2026). Nota com boleto = descrição com "Pagamento por boleto" / "Pagamento em N boletos".
+  let valorBase = Number(n.valor || 0);
+  const boletosAntigos = /Pagamento por boleto/.test(n.descricao || "") ? 1 : Number((/Pagamento em (\d+) boletos/.exec(n.descricao || "") || [])[1] || 0);
+  if (boletosAntigos > 0) {
+    const taxaAntiga = Math.round(boletosAntigos * taxaBoletoDoCliente(n.clienteId) * 100) / 100;
+    if (taxaAntiga > 0 && valorBase > taxaAntiga) {
+      partes.servico = nfTiraTaxaDoTexto(partes.servico, valorBase, taxaAntiga);
+      valorBase = Math.round((valorBase - taxaAntiga) * 100) / 100;
+    }
+  }
   nfCampos.servico.value = partes.servico;
-  porValorNoCampo(nfCampos.valor, Number(n.valor || 0));
+  porValorNoCampo(nfCampos.valor, valorBase);
   nfTipoValor.querySelectorAll(".opcao").forEach((b) => b.classList.toggle("active", b.dataset.valor === partes.tipo));
   document.getElementById("nf-material-bloco").classList.toggle("hidden", partes.tipo !== "separado");
   porValorNoCampo(nfCampos.material, partes.tipo === "separado" ? partes.material : 0);

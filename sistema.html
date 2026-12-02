@@ -2444,11 +2444,18 @@
           <div class="moldura nf-previa">
             <div class="moldura-titulo">Descrição que vai na nota</div>
             <p id="nf-descricao" class="nf-descricao"></p>
+            <textarea id="nf-descricao-edicao" class="nf-descricao-edicao hidden" rows="6" aria-label="Editar a descrição da nota"></textarea>
             <p id="nf-valores-lidos" class="nf-valores-lidos"></p>
             <p id="nf-contador" class="placeholder-text nf-contador"></p>
+            <div class="nf-descricao-acoes">
+              <button type="button" id="nf-descricao-editar" class="botao-secundario nf-descricao-botao" title="Escrever à mão a descrição que vai na nota">Editar descrição</button>
+              <button type="button" id="nf-descricao-voltar" class="botao-secundario nf-descricao-botao hidden">Voltar ao texto automático</button>
+            </div>
+            <p id="nf-descricao-aviso" class="doc-hint hidden">Texto editado por você: é exatamente este que vai na nota. Se mudar qualquer campo acima, ele volta ao automático.</p>
           </div>
 
           <button type="submit" id="nf-conferir">Conferir antes de emitir</button>
+          <button type="button" id="nf-cancelar" class="botao-secundario nf-cancelar-form">Cancelar e limpar tudo</button>
           <div id="nf-status" class="status" role="status"></div>
         </form>
 
