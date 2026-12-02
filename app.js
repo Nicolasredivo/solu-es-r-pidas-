@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.01y";
+const APP_VERSION = "2026.12.02a";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -8471,7 +8471,7 @@ function agendaSemanaEsqueleto() {
   for (let i = 0; i < 7; i++) cols += `<div class="as-col${i > 4 ? " as-fds" : ""}"></div>`;
   agendaSemanaEl.innerHTML = `<div class="as-cab" id="as-cab"></div>` +
     `<div class="as-corpo" style="height:${1440 * AS_PX_MIN}px"><div class="as-horas">${horas}</div>` +
-    `<div class="as-colunas" id="as-colunas"><div class="as-grade">${cols}${linhas}</div><div class="as-itens" id="as-itens"></div></div></div>`;
+    `<div class="as-colunas" id="as-colunas"><div class="as-grade">${cols}<div id="as-passados"></div>${linhas}</div><div class="as-itens" id="as-itens"></div></div></div>`;
 }
 
 function agendaSemanaIrPara(parede, ancoraPx) {
@@ -8549,6 +8549,20 @@ function agendaSemanaDesenhar() {
   // Blocos: um pedaço por dia que o chamado toca (quase sempre um só).
   const pos = (i) => `left:calc(${AS_PESOS.slice(0, i).reduce((x, y) => x + y, 0)} * 100% / ${AS_PESO_TOTAL} + 3px);width:calc(${AS_PESOS[i]} * 100% / ${AS_PESO_TOTAL} - 6px)`;
   let html = "";
+  // Horário que já passou (e dias anteriores): fundo preto igual ao do fim de semana, pois não aceita mais agendamento.
+  // Fica na grade (atrás dos riscos das horas e dos blocos), por isso os riscos continuam aparecendo.
+  {
+    const agoraP = agAgora();
+    let passados = "";
+    for (let i = 0; i < 5; i++) {
+      const d0 = sem + i * MS_DIA;
+      const alt = Math.min(MS_DIA, agoraP - d0) / MS_MIN * AS_PX_MIN;
+      if (alt <= 0) continue;
+      passados += `<div class="as-passado" style="left:calc(${AS_PESOS.slice(0, i).reduce((x, y) => x + y, 0)} * 100% / ${AS_PESO_TOTAL} + ${i ? 1 : 0}px);width:calc(${AS_PESOS[i]} * 100% / ${AS_PESO_TOTAL} - ${i ? 1 : 0}px);top:0;height:${alt.toFixed(1)}px"></div>`;
+    }
+    const passadosEl = document.getElementById("as-passados");
+    if (passadosEl) passadosEl.innerHTML = passados;
+  }
   chamadosComData.forEach((c) => {
     if (!c.reservadoInicio || !c.reservadoFim || c.status === "Cancelado" || agendaStatusEscondido(c)) return;
     let ini = agDeIso(c.reservadoInicio), fim = agDeIso(c.reservadoFim);
@@ -14271,10 +14285,25 @@ function nfMostrarStatus(tipo, mensagem) {
   nfStatus.className = mensagem ? `status show ${tipo}` : "status";
 }
 
+// Valores por serviço escritos no texto ("... - R$ 120,00.") com a taxa do boleto embutida (dono, 02/12/2026): a taxa
+// inteira entra no ÚLTIMO valor, para a soma fechar com o total (que já sai com a taxa). Só mexe quando os valores do
+// texto somam exatamente o valor digitado; o campo do dono não muda (só a descrição montada). Igual em nota-sistema.js.
+function nfTaxaNosValoresDoTexto(frase, valorServico, taxa) {
+  if (!(taxa > 0) || !(valorServico > 0)) return frase;
+  const achados = [...frase.matchAll(/R\$\s*(\d[\d.]*(?:,\d{1,2})?)/g)];
+  if (!achados.length) return frase;
+  const centavos = (s) => Math.round(Number(s.replace(/\./g, "").replace(",", ".")) * 100);
+  const soma = achados.reduce((t, m) => t + centavos(m[1]), 0);
+  if (soma !== Math.round(valorServico * 100)) return frase;
+  const ultimo = achados[achados.length - 1];
+  const novo = nfReais((centavos(ultimo[1]) + Math.round(taxa * 100)) / 100);
+  return frase.slice(0, ultimo.index) + novo + frase.slice(ultimo.index + ultimo[0].length);
+}
+
 // "pagamento" (opcional) troca o fim da descrição: com boleto, vai o link do boleto no lugar dos dados do banco.
 function nfDescricao(pagamento) {
   const servico = nfCampos.servico.value.trim().replace(/\s+/g, " ");
-  const frase = servico && !/[.!?]$/.test(servico) ? servico + "." : servico;
+  const frase = nfTaxaNosValoresDoTexto(servico && !/[.!?]$/.test(servico) ? servico + "." : servico, valorDoCampo(nfCampos.valor), nfTaxaEmbutida());
   const total = nfValorTotal();
   const tipo = escolhaDoGrupo(nfTipoValor);
   let valores = "";
@@ -14297,11 +14326,14 @@ function nfAtualizarPrevia() {
   contador.classList.toggle("nf-contador-passou", texto.length > NF_LIMITE);
   const lidos = document.getElementById("nf-valores-lidos");
   if (nfValoresValidos()) {
-    const total = valorDoCampo(nfCampos.valor);
+    // Os mesmos números da descrição (02/12/2026): com a taxa do boleto já somada, quando ela é embutida.
+    const total = nfValorTotal();
+    const taxa = nfTaxaEmbutida();
+    const comTaxa = taxa > 0 ? ` (com taxa do boleto de ${nfReais(taxa)})` : "";
     const tipo = escolhaDoGrupo(nfTipoValor);
     const material = valorDoCampo(nfCampos.material);
-    lidos.textContent = tipo === "separado" ? `Valores lidos: material ${nfReais(material)} · mão de obra ${nfReais(total - material)} · total ${nfReais(total)}`
-      : `Valores lidos: total ${nfReais(total)}${tipo === "incluso" ? " (material incluso)" : ""}`;
+    lidos.textContent = tipo === "separado" ? `Valores lidos: material ${nfReais(material)} · mão de obra ${nfReais(total - material)} · total ${nfReais(total)}${comTaxa}`
+      : `Valores lidos: total ${nfReais(total)}${tipo === "incluso" ? " (material incluso)" : ""}${comTaxa}`;
     lidos.classList.remove("nf-valores-pendentes");
   } else {
     lidos.textContent = nfCampos.servico.value.trim() ? "Valores: toque em \"Aprimorar e ler valores\" para ler o valor escrito no texto." : "";
