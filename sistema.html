@@ -1829,7 +1829,7 @@
       <!-- ===================== Chamados ===================== -->
       <!-- Uma página só (08/11/2026): abre sempre em "Consultar"; "Criar chamado" é a outra aba. -->
       <div id="page-chamados" class="card page hidden">
-        <h1>Chamados</h1>
+        <h1>Consultar Chamados</h1>
 
         <div class="subtabs">
           <button type="button" class="subtab active" data-subpage="ch-consultar">Consultar</button>
@@ -1986,6 +1986,7 @@
 
         <!-- Aba "Criar chamado" -->
         <div id="subpage-ch-criar" class="subpage hidden">
+        <div class="chamado-novo-titulo" aria-hidden="true"><span class="chamado-novo-icone"></span>Novo chamado</div>
 
         <form id="chamado-form">
             <!-- Opção "Orçamento" tirada da criação (dono, 02/12/2026): sobra só Atendimento, então o grupo inteiro fica
@@ -2007,7 +2008,7 @@
 
             <div id="chamado-passo-cliente">
               <label for="chamado-busca-cliente">Cliente</label>
-              <input type="text" id="chamado-busca-cliente" placeholder="Nome, CNPJ/CPF ou contato" autocomplete="off" />
+              <input type="text" id="chamado-busca-cliente" placeholder="CNPJ / CPF ou nome" autocomplete="off" />
               <div id="chamado-lista-clientes" class="chamado-resultados"></div>
               <p id="chamado-cliente-status" class="doc-hint"></p>
             </div>
@@ -2032,15 +2033,18 @@
 
             <!-- Campos sempre abertos; sem cliente escolhido, clicar neles só avisa. -->
             <div id="chamado-campos" class="sem-cliente">
-            <label for="chamado-local-exato">Local exato (opcional)</label>
-            <input type="text" id="chamado-local-exato" placeholder="Ex: teto da garagem, subsolo" autocomplete="off" />
+            <div id="chamado-motivos">
+              <div class="chamado-motivo-linha">
+                <textarea id="chamado-descricao" rows="1" placeholder="Descreva o motivo do chamado e o local exato do condomínio ou empresa" aria-label="Descreva o motivo do chamado e o local exato do condomínio ou empresa"></textarea>
+                <button type="button" class="chamado-motivo-botao" id="chamado-motivo-mais" title="Adicionar outro campo" aria-label="Adicionar outro campo">+</button>
+              </div>
+            </div>
 
             <label for="chamado-chegada">Horário combinado com o cliente (opcional)</label>
             <input type="time" id="chamado-chegada" autocomplete="off" />
             <p class="doc-hint">Hora em que você precisa estar no local. O bloco da Agenda já conta o deslocamento.</p>
 
-            <label for="chamado-descricao">O que precisa ser feito</label>
-            <textarea id="chamado-descricao" rows="3" placeholder="Resumo do pedido do cliente"></textarea>
+            <input type="hidden" id="chamado-local-exato" />
 
             <label for="chamado-observacoes">Observações do serviço (interno)</label>
             <textarea id="chamado-observacoes" rows="2" placeholder="Material a comprar, ferramenta a alugar, restrição de acesso..."></textarea>

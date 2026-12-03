@@ -39,7 +39,10 @@ function mostrarToast(mensagem, acao, tipo) {
 // nesse caso raro.
 const erroInesperadoEl = document.getElementById("erro-inesperado");
 let erroInesperadoMostrado = false;
-function mostrarErroInesperado() {
+function mostrarErroInesperado(evento) {
+  // "ResizeObserver loop..." é um aviso inofensivo do navegador (o layout mudou dentro do próprio observador): não é erro do app.
+  const msg = String((evento && (evento.message || (evento.reason && evento.reason.message))) || "");
+  if (/ResizeObserver loop/i.test(msg)) { if (evento.stopImmediatePropagation) evento.stopImmediatePropagation(); return; }
   if (erroInesperadoMostrado) return; // um aviso já basta, não empilha
   erroInesperadoMostrado = true;
   erroInesperadoEl.classList.remove("hidden");
@@ -68,7 +71,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.03a";
+const APP_VERSION = "2026.12.03b";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -6135,6 +6138,32 @@ const chamadoListaLocais = document.getElementById("chamado-lista-locais");
 const chamadoLocalExatoInput = document.getElementById("chamado-local-exato");
 const chamadoChegadaInput = document.getElementById("chamado-chegada");
 const chamadoDescricaoInput = document.getElementById("chamado-descricao");
+// Campo "Descreva o motivo": comeca com 1 linha e cresce sozinho conforme o texto (sem arrastar manual).
+function chamadoMotivoAjustar(t) {
+  t.style.height = "auto";
+  t.style.height = t.scrollHeight + (t.offsetHeight - t.clientHeight) + "px";
+}
+function chamadoDescricaoAjustar() {
+  document.querySelectorAll("#chamado-campos textarea").forEach(chamadoMotivoAjustar);
+}
+const chamadoMotivos = document.getElementById("chamado-motivos");
+document.getElementById("chamado-campos").addEventListener("input", (e) => { if (e.target.matches("textarea")) chamadoMotivoAjustar(e.target); });
+window.addEventListener("resize", chamadoDescricaoAjustar);
+// Botao + na borda direita: abre outro campo igual logo abaixo (empurra o resto). Nos extras o botao vira "-" e remove o campo.
+function chamadoMotivoAdicionar(focar) {
+  const linha = document.createElement("div");
+  linha.className = "chamado-motivo-linha chamado-motivo-extra";
+  linha.innerHTML = '<textarea rows="1" placeholder="Descreva o motivo do chamado e o local exato do condomínio ou empresa" aria-label="Outro motivo do chamado"></textarea>' +
+    '<button type="button" class="chamado-motivo-botao" title="Remover este campo" aria-label="Remover este campo">−</button>';
+  chamadoMotivos.appendChild(linha);
+  linha.querySelector("button").addEventListener("click", () => linha.remove());
+  if (focar) linha.querySelector("textarea").focus();
+}
+document.getElementById("chamado-motivo-mais").addEventListener("click", () => chamadoMotivoAdicionar(true));
+chamadoMotivoAdicionar(false); // padrao: dois campos abertos
+function chamadoMotivosTexto() {
+  return [...chamadoMotivos.querySelectorAll("textarea")].map((t) => t.value.trim()).filter(Boolean).join("\n");
+}
 const chamadoObservacoesInput = document.getElementById("chamado-observacoes");
 const chamadoAnexosFotoInput = document.getElementById("chamado-anexos-foto");
 const chamadoAnexosDocInput = document.getElementById("chamado-anexos-doc");
@@ -6230,11 +6259,19 @@ function desenharResultadosBuscaChamado(termo) {
     : chamadosCadastros.map((c) => ({ c }));
 
   chamadosListaClientes.innerHTML = "";
+  // Menu flutuante com × para fechar (como o balão do navegador): não empurra o formulário.
+  const fechar = document.createElement("button");
+  fechar.type = "button";
+  fechar.className = "chamado-lista-fechar";
+  fechar.setAttribute("aria-label", "Fechar a lista");
+  fechar.textContent = "×";
+  fechar.addEventListener("click", () => { chamadoListaClientesMostrar(false); chamadosBusca.blur(); });
+  chamadosListaClientes.appendChild(fechar);
 
   if (!encontrados.length) {
-    chamadosListaClientes.innerHTML = termo
+    chamadosListaClientes.insertAdjacentHTML("beforeend", termo
       ? `<p class="doc-hint">Nenhum cliente encontrado.</p>`
-      : `<p class="doc-hint">Nenhum cadastro ainda.</p>`;
+      : `<p class="doc-hint">Nenhum cadastro ainda.</p>`);
     return;
   }
 
@@ -6249,17 +6286,39 @@ function desenharResultadosBuscaChamado(termo) {
   });
 }
 
+// A lista de clientes é um menu que aparece só enquanto a busca está em uso: abre ao focar/digitar e fecha ao escolher um cliente,
+// apertar Esc, clicar fora ou passar o foco (Tab) para outro campo. Fica com altura máxima e rola, para não empurrar o formulário.
+function chamadoListaClientesMostrar(mostrar) {
+  chamadosListaClientes.classList.toggle("hidden", !mostrar);
+}
+chamadoListaClientesMostrar(false);
 chamadosBusca.addEventListener("focus", async () => {
   await carregarCadastrosParaChamados();
   desenharResultadosBuscaChamado(chamadosBusca.value.trim());
+  if (document.activeElement === chamadosBusca) chamadoListaClientesMostrar(true);
 });
-chamadosBusca.addEventListener("input", () => desenharResultadosBuscaChamado(chamadosBusca.value.trim()));
+chamadosBusca.addEventListener("input", () => {
+  desenharResultadosBuscaChamado(chamadosBusca.value.trim());
+  chamadoListaClientesMostrar(true);
+});
+chamadosBusca.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { chamadoListaClientesMostrar(false); chamadosBusca.blur(); } });
+document.addEventListener("pointerdown", (ev) => {
+  if (chamadosListaClientes.classList.contains("hidden")) return;
+  if (ev.target.closest && ev.target.closest("#chamado-busca-cliente, #chamado-lista-clientes, .campo-x:has(#chamado-busca-cliente)")) return;
+  chamadoListaClientesMostrar(false);
+}, true);
+document.addEventListener("focusin", (ev) => {
+  if (chamadosListaClientes.classList.contains("hidden")) return;
+  if (ev.target.closest && ev.target.closest("#chamado-busca-cliente, #chamado-lista-clientes")) return;
+  chamadoListaClientesMostrar(false);
+});
 
 async function escolherClienteChamado(entidadeId) {
   chamadoClienteStatus.classList.remove("chamado-aviso-erro");
   chamadoClienteStatus.textContent = "Carregando dados do cliente...";
   chamadosBusca.value = "";
   chamadosListaClientes.innerHTML = "";
+  chamadoListaClientesMostrar(false);
 
   const cad = chamadosCadastros.find((c) => c.id === entidadeId);
 
@@ -6507,8 +6566,12 @@ function limparFormularioChamado() {
   chamadosBusca.value = "";
   chamadoLocalExatoInput.value = "";
   chamadoChegadaInput.value = "";
+  chamadoMotivos.querySelectorAll(".chamado-motivo-extra").forEach((l) => l.remove());
+  chamadoMotivoAdicionar(false);
   chamadoDescricaoInput.value = "";
+  chamadoDescricaoAjustar();
   chamadoObservacoesInput.value = "";
+  chamadoDescricaoAjustar();
   chamadoAnexosLista.innerHTML = "";
   mostrarChamadoStatus("neutral", "");
   // Volta pro padrão (Atendimento) -- não deixa o próximo chamado nascer
@@ -6527,7 +6590,7 @@ async function criarChamadoDeVerdade() {
     localId: chamadoLocalEscolhidoId,
     tipoChamado: escolhaDoGrupo(chamadoGrupoTipo) || "Atendimento",
     localExato: chamadoLocalExatoInput.value.trim(),
-    descricaoSolicitacao: chamadoDescricaoInput.value.trim(),
+    descricaoSolicitacao: chamadoMotivosTexto(),
     observacoesServico: chamadoObservacoesInput.value.trim(),
     // Chamado nasce sem agendamento -- ver CONTEXTO.md "Agendamento tirado
     // de Criar chamado" (14/09/2026). Data/horário continuam existindo no
@@ -6640,18 +6703,12 @@ function montarCardChamado(c, comData, termos = []) {
   }
 
   card.innerHTML = `
-    <div class="chamado-card-topo">
-      <span class="chamado-numero">#${rc(c.numero)}</span>
-      <span class="chamado-status-badge ${statusClasseChamado(c.status)}">${escapeHtml(c.status)}</span>
-    </div>
     ${ehOrcamento ? `<span class="chamado-tipo-badge">Orçamento${orcamentoPronto ? "" : " · em aberto"}</span>` : ""}
-    <strong>${rc(c.clienteNome)}</strong>
-    <p class="doc-hint">${rc(c.enderecoCopia)}${c.localExato ? " · " + rc(c.localExato) : ""}</p>
-    <p>${rc(c.descricaoSolicitacao)}</p>
-    ${c.contatoNome ? `<p class="doc-hint">Contato: ${rc(c.contatoNome)}${c.contatoWhatsApp ? " · " + rc(c.contatoWhatsApp) : ""}</p>` : ""}
+    <div class="chamado-card-nome-linha"><div class="chamado-card-linha1"><span class="chamado-numero">#${rc(c.numero)}</span><strong>${rc(c.clienteNome)}</strong><span class="chamado-status-badge ${statusClasseChamado(c.status)}">${escapeHtml(c.status)}</span></div><div class="chamado-card-linha2">${c.contatoNome ? (() => { const nome = String(c.contatoNome); const m = nome.match(/^([^([]*?)(\s*[([].*)?$/); return `<p class="doc-hint chamado-card-contato">Contato: <b class="chamado-contato-nome">${rc((m[1] || nome).trim())}</b>${m[2] ? rc(m[2]) : ""}</p>`; })() : ""}${criadoTexto}</div></div>
+    <p class="doc-hint chamado-card-endereco">${rc(c.enderecoCopia)}${c.localExato ? " · " + rc(c.localExato) : ""}</p>
+    <p class="chamado-card-descricao">${rc(c.descricaoSolicitacao)}</p>
     ${horarioTexto}
     ${orcamentoTexto}
-    ${criadoTexto}
     <div class="chamado-card-acoes">
       ${emAndamento ? `<button type="button" class="botao-abrir-atendimento">▶ Abrir atendimento</button>` : ""}
       ${podeIniciar ? `<button type="button" class="botao-iniciar-atendimento">${escapeHtml(rotuloIniciarAtendimento(c))}</button>` : ""}
@@ -20104,30 +20161,55 @@ document.addEventListener("visibilitychange", () => {
   if (autoSaiuEm && Date.now() - autoSaiuEm > 60000) autoAtualizarTudo(300, true);
 });
 
-// Chamados (tela larga): alinha ao pixel a busca de cliente com a busca da esquerda e o titulo "Novo chamado" com o "Chamados"
+// Chamados (tela larga): alinha ao pixel, com o menu da esquerda, a busca de cliente (e a busca da lista) com a caixa "Buscar" do
+// menu, a palavra "Cliente" com as setas ← → ↻, e o título "Novo chamado" com o "Chamados". O resto da página desce junto.
 (function chamadosAlinhar() {
   const pagina = document.getElementById("page-chamados");
   if (!pagina) return;
+  const centro = (el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+  const px = (v) => parseFloat(v) || 0;
   function alinhar() {
     const criar = document.getElementById("subpage-ch-criar");
     const passo = document.getElementById("chamado-passo-cliente");
     const esq = document.getElementById("chamados-busca");
-    const h1 = pagina.querySelector("h1");
-    if (!criar || !passo || !esq || !h1 || !criar.offsetParent || !esq.offsetParent) return;
-    criar.style.removeProperty("--ch-titulo");
-    passo.style.removeProperty("--ch-ajuste");
-    if (!window.matchMedia("(min-width: 2200px)").matches) return;
     const dir = document.getElementById("chamado-busca-cliente");
-    const tituloTopo = criar.getBoundingClientRect().top;
-    passo.style.setProperty("--ch-ajuste", (esq.getBoundingClientRect().top - dir.getBoundingClientRect().top) + "px");
-    criar.style.setProperty("--ch-titulo", (h1.getBoundingClientRect().top - tituloTopo) + "px");
+    const h1 = pagina.querySelector("h1");
+    // As três caixas de busca (menu, lista, cliente) ficam na altura da mais fina entre as que estão na tela.
+    const caixaMenuAlt = document.querySelector("#busca-rapida .busca-topo");
+    const trio = [caixaMenuAlt, esq, dir].filter(Boolean);
+    trio.forEach((e) => { e.style.height = ""; });
+    const alturas = trio.filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect().height);
+    if (alturas.length > 1) { const menor = Math.min(...alturas); trio.forEach((e) => { if (e.offsetParent) e.style.height = menor + "px"; }); }
+    if (!criar || !passo || !esq || !dir || !h1 || !criar.offsetParent || !esq.offsetParent) return;
+    const rotulo = passo.querySelector("label");
+    const faixa = esq.closest(".chamados-busca");
+    criar.style.removeProperty("--ch-titulo");
+    if (rotulo) { rotulo.style.marginTop = ""; rotulo.style.marginBottom = ""; }
+    if (faixa) faixa.style.marginTop = "";
+    if (!window.matchMedia("(min-width: 2200px)").matches) return;
+    const caixaMenu = document.querySelector("#busca-rapida .busca-topo");
+    const setas = document.getElementById("nav-setas-menu");
+    const sy = window.scrollY;
+    criar.style.setProperty("--ch-titulo", (h1.getBoundingClientRect().top - criar.getBoundingClientRect().top) + "px");
+    if (!caixaMenu || !setas || !caixaMenu.offsetHeight || !setas.offsetHeight || !rotulo || !faixa) return;
+    const alvoBusca = centro(caixaMenu) + sy;
+    const alvoRotulo = centro(setas) + sy;
+    faixa.style.marginTop = (px(getComputedStyle(faixa).marginTop) + alvoBusca - (centro(esq) + sy)) + "px";
+    rotulo.style.marginTop = (px(getComputedStyle(rotulo).marginTop) + alvoRotulo - (centro(rotulo) + sy)) + "px";
+    rotulo.style.marginBottom = (px(getComputedStyle(rotulo).marginBottom) + alvoBusca - (centro(dir) + sy)) + "px";
   }
   const rodar = () => { alinhar(); setTimeout(alinhar, 300); setTimeout(alinhar, 1100); };
   new MutationObserver(rodar).observe(pagina, { attributes: true, attributeFilter: ["class", "style", "hidden"] });
   window.addEventListener("resize", rodar);
   pagina.addEventListener("click", () => setTimeout(alinhar, 50));
   pagina.addEventListener("animationend", alinhar);
-  if (window.ResizeObserver) new ResizeObserver(alinhar).observe(pagina);
+  if (window.ResizeObserver) {
+    let quadro = 0;
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(quadro); quadro = requestAnimationFrame(alinhar); }); // fora do ciclo do observador, sem "loop"
+    ro.observe(pagina);
+    const menu = document.getElementById("sidebar");
+    if (menu) ro.observe(menu);
+  }
 })();
 
 // X para limpar em todo campo de busca do sistema. Os dois campos que já têm o seu (Chamados e fila da Agenda) e a busca

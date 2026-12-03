@@ -11734,3 +11734,158 @@ body:has(#page-chamados:not(.hidden)) .topbar {
 .campo-x-botao:hover{background:rgba(255,255,255,.1);color:var(--text);filter:none}
 .campo-x-botao[hidden]{display:none}
 /* FIM X EM TODO CAMPO DE BUSCA */
+
+/* CHAMADOS CARDS SEM DETALHES (endereco, descricao e data/hora ficam so na busca e no menu do chamado) */
+#page-chamados .chamado-card .chamado-card-endereco,
+#page-chamados .chamado-card .chamado-card-descricao,
+#page-chamados .chamado-card .chamado-card-horario{display:none}
+/* FIM CHAMADOS CARDS SEM DETALHES */
+
+/* CHAMADOS CARDS LINHAS PEQUENAS */
+#page-chamados .chamado-card .chamado-card-contato,
+#page-chamados .chamado-card .chamado-card-criado{font-size:.72rem;margin:2px 0 0}
+/* FIM CHAMADOS CARDS LINHAS PEQUENAS */
+
+/* CHAMADOS CARDS TOPO */
+#page-chamados .chamado-card-topo{align-items:flex-start}
+#page-chamados .chamado-card-status-col{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:0}
+#page-chamados .chamado-card .chamado-card-criado{font-size:.62rem;margin:0;text-align:right;white-space:nowrap}
+#page-chamados .chamado-card-topo .chamado-numero{font-size:.5rem}
+#page-chamados .chamado-card .chamado-card-contato{font-size:.62rem}
+/* FIM CHAMADOS CARDS TOPO */
+
+/* CHAMADOS CARDS TOPO ALINHADO: o # fica na mesma linha do "Criado em" */
+#page-chamados .chamado-card-topo{align-items:flex-end}
+@supports (align-items:last baseline){
+  #page-chamados .chamado-card-topo{align-items:last baseline}
+}
+/* FIM CHAMADOS CARDS TOPO ALINHADO */
+
+/* CHAMADOS CARDS NOME E CRIADO NA MESMA LINHA: # alinha com o selo; cliente alinha com o "Criado em" */
+#page-chamados .chamado-card-topo{align-items:center}
+@supports (align-items:last baseline){
+  #page-chamados .chamado-card-topo{align-items:center}
+}
+#page-chamados .chamado-card-nome-linha{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:8px}
+#page-chamados .chamado-card-nome-linha strong{margin:0;min-width:0}
+#page-chamados .chamado-card-nome-linha .chamado-card-criado{margin:0;flex:none;text-align:right;white-space:nowrap}
+/* FIM CHAMADOS CARDS NOME E CRIADO NA MESMA LINHA */
+
+/* CHAMADOS CARDS CODIGO NO TOPO E CONTATO EM DESTAQUE */
+#page-chamados .chamado-card-topo{align-items:flex-start}
+#page-chamados .chamado-card-topo .chamado-numero{line-height:1;margin-top:0}
+#page-chamados .chamado-card .chamado-card-contato{font-size:.86rem;font-weight:600;color:var(--text);margin:4px 0 0}
+/* FIM CHAMADOS CARDS CODIGO NO TOPO E CONTATO EM DESTAQUE */
+
+/* CHAMADOS CONTATO: so o nome em destaque, o resto da frase como era */
+#page-chamados .chamado-card .chamado-card-contato{font-size:.62rem;font-weight:400;color:var(--muted);margin:4px 0 0}
+#page-chamados .chamado-card .chamado-contato-nome{font-size:.74rem;font-weight:600;color:var(--text)}
+/* FIM CHAMADOS CONTATO */
+
+/* CHAMADOS CARDS SELO ABAIXO: # sozinho no topo; selo e "Criado em" na linha do cliente, topo do selo parelho com o cliente */
+#page-chamados .chamado-card-nome-linha{align-items:flex-start;margin-top:4px}
+#page-chamados .chamado-card-nome-linha strong{line-height:1.2}
+#page-chamados .chamado-card-nome-linha .chamado-card-status-col{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
+#page-chamados .chamado-card-nome-linha .chamado-status-badge{line-height:1.2}
+/* FIM CHAMADOS CARDS SELO ABAIXO */
+
+/* CHAMADOS CARDS GRADE: linha 1 = cliente | selo; linha 2 = contato | "Criado em"; cada par alinhado pelo centro */
+#page-chamados .chamado-card-nome-linha{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:2px;margin-top:4px}
+#page-chamados .chamado-card-nome-linha strong{grid-column:1;grid-row:1;margin:0;line-height:1.2}
+#page-chamados .chamado-card-nome-linha .chamado-status-badge{grid-column:2;grid-row:1;justify-self:end;line-height:1.2}
+#page-chamados .chamado-card-nome-linha .chamado-card-contato{grid-column:1;grid-row:2;margin:0;min-width:0}
+#page-chamados .chamado-card-nome-linha .chamado-card-criado{grid-column:2;grid-row:2;justify-self:end;margin:0;text-align:right;white-space:nowrap}
+/* FIM CHAMADOS CARDS GRADE */
+
+/* CHAMADOS CARDS DUAS LINHAS: cada linha alinhada pelo centro; contato nao quebra */
+#page-chamados .chamado-card-nome-linha{display:flex;flex-direction:column;gap:2px;margin-top:4px}
+#page-chamados .chamado-card-linha1,#page-chamados .chamado-card-linha2{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#page-chamados .chamado-card-linha1 strong{margin:0;line-height:1.2;min-width:0}
+#page-chamados .chamado-card-linha1 .chamado-status-badge{flex:none;line-height:1.2}
+#page-chamados .chamado-card-linha2 .chamado-card-contato{margin:0;min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-chamados .chamado-card-linha2 .chamado-card-criado{margin:0;flex:none;white-space:nowrap;text-align:right;margin-left:auto}
+/* FIM CHAMADOS CARDS DUAS LINHAS */
+
+/* CHAMADOS CARDS CODIGO AO LADO DO CLIENTE: # na frente do nome, alinhado a esquerda com o contato; selo e "Criado em" encostados na direita */
+#page-chamados .chamado-card-nome-linha{margin-top:0}
+#page-chamados .chamado-card-linha1{justify-content:flex-start;gap:6px}
+#page-chamados .chamado-card-linha1 .chamado-numero{flex:none;font-size:.5rem;line-height:1}
+#page-chamados .chamado-card-linha1 strong{flex:1 1 auto;text-align:left}
+#page-chamados .chamado-card-linha1 .chamado-status-badge{margin-left:auto}
+/* FIM CHAMADOS CARDS CODIGO AO LADO DO CLIENTE */
+#page-chamados .chamado-card-nome-linha{align-items:stretch;justify-content:flex-start;width:100%}
+
+/* CHAMADOS CARDS SELO QUEBRA, CLIENTE NAO: selo menor; selo grande quebra em duas linhas e o nome fica numa linha so */
+#page-chamados .chamado-card-linha1 strong{flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-chamados .chamado-card-linha1 .chamado-status-badge{flex:0 100 auto;min-width:0;white-space:normal;text-align:center;font-size:.66rem;padding:2px 8px;line-height:1.15;margin-left:auto}
+/* FIM CHAMADOS CARDS SELO QUEBRA, CLIENTE NAO */
+
+/* TRES BUSCAS DO MESMO TAMANHO: a caixa do menu fica na altura das outras duas (a mais fina) */
+.busca-menu .busca-topo{padding-top:6px;padding-bottom:6px;box-sizing:border-box}
+/* FIM TRES BUSCAS DO MESMO TAMANHO */
+
+/* CHAMADOS LISTA DE CLIENTES COMO MENU: altura maxima com rolagem */
+#chamado-lista-clientes{max-height:40vh;overflow-y:auto}
+/* FIM CHAMADOS LISTA DE CLIENTES COMO MENU */
+
+/* CHAMADOS LISTA DE CLIENTES FLUTUANTE (como o balao do navegador) */
+#chamado-passo-cliente{position:relative}
+#chamado-lista-clientes{position:absolute;left:0;right:0;z-index:50;margin-top:6px;padding:6px;background:#000;border:1px solid #343434;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.65);max-height:40vh;overflow-y:auto}
+#chamado-lista-clientes .chamado-lista-fechar{position:sticky;top:0;align-self:flex-end;flex:none;width:24px;height:24px;min-height:0;padding:0;margin:0 0 2px;border-radius:50%;background:#000;border:0;box-shadow:none;color:var(--muted);font-size:1.1rem;line-height:1;cursor:pointer;z-index:1}
+#chamado-lista-clientes .chamado-lista-fechar:hover{background:#222;color:var(--text);filter:none}
+/* FIM CHAMADOS LISTA DE CLIENTES FLUTUANTE */
+/* CHAMADOS BALAO FONTE MENOR */
+#chamado-lista-clientes{font-size:.8rem;padding:4px}
+#chamado-lista-clientes .chamado-resultado-item,#chamado-lista-clientes button:not(.chamado-lista-fechar),#chamado-lista-clientes p,#chamado-lista-clientes strong,#chamado-lista-clientes span,#chamado-lista-clientes small{font-size:.8rem !important;line-height:1.3}
+#chamado-lista-clientes .chamado-resultado-item{padding:6px 10px;min-height:0}
+/* FIM CHAMADOS BALAO FONTE MENOR */
+/* CHAMADOS BALAO SEM BLOCOS E FONTE MENOR */
+#chamado-lista-clientes{padding:2px 4px;gap:0}
+#chamado-lista-clientes .chamado-resultado-item,#chamado-lista-clientes button:not(.chamado-lista-fechar),#chamado-lista-clientes p,#chamado-lista-clientes strong,#chamado-lista-clientes span,#chamado-lista-clientes small{font-size:.68rem !important;line-height:1.25}
+#chamado-lista-clientes .chamado-resultado-item{background:transparent !important;border:0 !important;border-radius:6px;box-shadow:none;padding:4px 8px;margin:0}
+#chamado-lista-clientes .chamado-resultado-item:hover{background:#1c1c1c !important}
+/* FIM CHAMADOS BALAO SEM BLOCOS E FONTE MENOR */
+/* CHAMADOS BALAO X NA ALTURA DO 1o CLIENTE */
+#chamado-lista-clientes .chamado-lista-fechar{display:block;margin:0 0 -22px auto !important;height:22px;width:22px;align-self:flex-end}
+#chamado-lista-clientes .chamado-resultado-item{padding-right:28px}
+/* FIM CHAMADOS BALAO X NA ALTURA DO 1o CLIENTE */
+/* CHAMADOS CAMPOS MAIS AFASTADOS DA BUSCA DE CLIENTE */
+#chamado-campos{margin-top:28px}
+/* FIM CHAMADOS CAMPOS MAIS AFASTADOS DA BUSCA DE CLIENTE */
+/* CHAMADOS MOTIVO CRESCE SOZINHO */
+#chamado-descricao{resize:none;overflow:hidden;min-height:0}
+/* FIM CHAMADOS MOTIVO CRESCE SOZINHO */
+/* CHAMADOS MOTIVO COM BOTAO + NA BORDA DIREITA */
+#chamado-motivos{display:flex;flex-direction:column;gap:8px}
+.chamado-motivo-linha{position:relative}
+.chamado-motivo-linha textarea{display:block;width:100%;box-sizing:border-box;padding-right:44px}
+.chamado-motivo-botao{position:absolute;top:0;right:0;width:40px;height:40px;min-height:0;padding:0;margin:0;border:0;border-left:1px solid #3d3d3d;border-radius:0 10px 10px 0;background:transparent;box-shadow:none;color:#bdbdbd;font-size:1.2rem;line-height:1;cursor:pointer}
+.chamado-motivo-botao:hover{background:#1c1c1c;color:#fff;filter:none}
+/* FIM CHAMADOS MOTIVO COM BOTAO + NA BORDA DIREITA */
+/* CHAMADOS MOTIVO BOTAO NA ALTURA TOTAL DO CAMPO */
+.chamado-motivo-botao{top:0;bottom:0;height:auto}
+/* FIM CHAMADOS MOTIVO BOTAO NA ALTURA TOTAL DO CAMPO */
+/* CHAMADOS MOTIVO LINHA DO BOTAO NAO PASSA DO CAMPO */
+.chamado-motivo-linha textarea{margin:0}
+/* FIM CHAMADOS MOTIVO LINHA DO BOTAO NAO PASSA DO CAMPO */
+/* CHAMADOS MOTIVO BOTAO SO NA PRIMEIRA LINHA */
+.chamado-motivo-linha textarea{min-height:47px}
+.chamado-motivo-botao{top:0;bottom:auto;height:47px;display:flex;align-items:center;justify-content:center}
+/* FIM CHAMADOS MOTIVO BOTAO SO NA PRIMEIRA LINHA */
+/* CHAMADOS ESPACO GRANDE ENTRE MOTIVO E HORARIO COMBINADO */
+#chamado-campos label[for="chamado-chegada"]{margin-top:160px !important}
+/* FIM CHAMADOS ESPACO GRANDE ENTRE MOTIVO E HORARIO COMBINADO */
+/* CHAMADOS TEXTAREAS SEM ARRASTAR (crescem sozinhas) */
+#chamado-campos textarea{resize:none !important;overflow:hidden}
+/* FIM CHAMADOS TEXTAREAS SEM ARRASTAR */
+/* CHAMADOS TITULO NOVO CHAMADO COM SIMBOLO + */
+.chamado-novo-titulo{display:none}
+@media (min-width:2200px){
+  #page-chamados > #subpage-ch-criar::before{content:none;display:none}
+  .chamado-novo-titulo{display:flex;align-items:center;gap:12px;margin:0 0 12px;font-size:1.4rem;font-weight:700;letter-spacing:-0.01em;transform:translateY(var(--ch-titulo,0px))}
+  .chamado-novo-icone{flex:none;width:38px;height:38px;border-radius:11px;border:1px solid rgba(255,255,255,.18);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbbf24' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center / 21px 21px no-repeat;filter:brightness(0) invert(1)}
+}
+/* FIM CHAMADOS TITULO NOVO CHAMADO COM SIMBOLO + */
+/* CHAMADOS TITULO NOVO MESMA ALTURA DO H1 */
+@media (min-width:2200px){ .chamado-novo-titulo{height:40px;line-height:1.2} }
+/* FIM CHAMADOS TITULO NOVO MESMA ALTURA DO H1 */
