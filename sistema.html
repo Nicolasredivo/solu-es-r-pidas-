@@ -1871,6 +1871,7 @@
               <button type="button" data-filtro="semana" title="De hoje até sete dias à frente.">Esta semana</button>
               <button type="button" data-filtro="mes">Este mês</button>
             </div>
+            <button type="button" class="filtro-chip" id="chamados-cancelados-botao" title="Ver os chamados cancelados">Cancelados <b>0</b></button>
             <div class="chamados-legenda" id="chamados-legenda" role="group" aria-label="Filtrar por status">
               <button type="button" class="agenda-chip on" data-status="confirmado" aria-pressed="true"><i class="ag-pt ag-pt-azul"></i>Agendado <b>0</b></button>
               <button type="button" class="agenda-chip on" data-status="aguardando" aria-pressed="true"><i class="ag-pt ag-pt-ambar"></i>Aguardando <b>0</b></button>
@@ -1900,6 +1901,16 @@
         <div id="chamados-concluidos-bloco" class="hidden">
           <h2 class="titulo-bloco">Concluídos</h2>
           <div id="lista-chamados-concluidos"></div>
+        </div>
+
+        <!-- Página dos cancelados: abre pelo botão "Cancelados" ao lado de "Todos". Cancelado não aparece em nenhum outro lugar. -->
+        <div id="chamados-cancelados-vista" class="hidden">
+          <div class="rec-cab">
+            <button type="button" id="chamados-cancelados-voltar" class="rec-voltar">‹ Voltar</button>
+            <h2 class="titulo-bloco" style="margin:0">Chamados cancelados</h2>
+          </div>
+          <p id="chamados-cancelados-vazio" class="doc-hint hidden">Nenhum chamado cancelado.</p>
+          <div id="lista-chamados-cancelados"></div>
         </div>
 
         <!-- Um formulário só, reaproveitado por qualquer card ao clicar em

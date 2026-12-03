@@ -71,7 +71,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.03c";
+const APP_VERSION = "2026.12.03d";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -6879,17 +6879,38 @@ async function cancelarChamado(id, botao) {
 // túnel fora do ar, e responde na hora.
 
 let chamadosFiltroAtivo = "todos";
-// Legenda de status (igual a da Agenda): liga/desliga cada grupo. Cancelado nao entra: aparece sempre, como antes.
+// Legenda de status (igual a da Agenda): liga/desliga cada grupo. Cancelado nao aparece em lugar nenhum.
 const chamadosFiltroStatus = { confirmado: true, aguardando: true, andamento: true, concluido: true };
 function chamadoStatusLigado(c) {
-  if (c.status === "Cancelado") return true;
+  if (c.status === "Cancelado") return false; // cancelado some da lista (dono, 03/12/2026); o registro continua guardado
   return chamadosFiltroStatus[agendaClasseStatus(c.status, Boolean(c.reservadoInicio))];
 }
+function chamadosCanceladosLista() {
+  return chamadosSemData.concat(chamadosComData)
+    .filter((c) => c.status === "Cancelado")
+    .sort((x, y) => (Number(x.numero) || 0) - (Number(y.numero) || 0));
+}
+function chamadosCanceladosDesenhar() {
+  const lista = chamadosCanceladosLista();
+  const alvo = document.getElementById("lista-chamados-cancelados");
+  alvo.innerHTML = "";
+  lista.forEach((c) => alvo.appendChild(montarCardChamado(c, Boolean(c.reservadoInicio), [], { semEditar: true })));
+  document.getElementById("chamados-cancelados-vazio").classList.toggle("hidden", lista.length > 0);
+}
+function chamadosCanceladosAbrir(abrir) {
+  document.getElementById("subpage-ch-consultar").classList.toggle("vendo-cancelados", abrir);
+  document.getElementById("chamados-cancelados-vista").classList.toggle("hidden", !abrir);
+  if (abrir) { chamadosCanceladosDesenhar(); window.scrollTo(0, 0); }
+}
+document.getElementById("chamados-cancelados-botao").addEventListener("click", () => chamadosCanceladosAbrir(true));
+document.getElementById("chamados-cancelados-voltar").addEventListener("click", () => chamadosCanceladosAbrir(false));
 function chamadosLegendaAtualizar() {
   const contagem = { confirmado: 0, aguardando: 0, andamento: 0, concluido: 0 };
   chamadosComData.concat(chamadosSemData).forEach((c) => {
     if (c.status !== "Cancelado") contagem[agendaClasseStatus(c.status, Boolean(c.reservadoInicio))]++;
   });
+  document.querySelector("#chamados-cancelados-botao b").textContent = String(chamadosCanceladosLista().length);
+  if (document.getElementById("subpage-ch-consultar").classList.contains("vendo-cancelados")) chamadosCanceladosDesenhar();
   document.querySelectorAll("#chamados-legenda .agenda-chip").forEach((b) => {
     const k = b.dataset.status, ligado = Boolean(chamadosFiltroStatus[k]);
     b.classList.toggle("on", ligado);
@@ -7089,7 +7110,7 @@ function desenharListaChamados() {
   listaConcluidos.innerHTML = "";
   listaConcluidos.appendChild(pedacoConcluidos);
 
-  const total = chamadosSemData.length + chamadosComData.length;
+  const total = chamadosSemData.concat(chamadosComData).filter((c) => c.status !== "Cancelado").length;
   const mostrando = semData.length + comData.length + concluidos.length;
 
   // "Não achei" e "não tem nenhum" são situações diferentes, e quem lê
@@ -17612,7 +17633,7 @@ function buscaMontar() {
       if (clientes.length) grupos.push({ titulo: "Clientes", itens: clientes });
 
       const numero = (buscaRapidaCampo.value.match(/^\s*#?(\d{1,6})\s*$/) || [])[1];
-      const chamadosAchados = [...chamadosComData, ...chamadosSemData].filter((c) => (numero ? String(c.numero) === numero
+      const chamadosAchados = [...chamadosComData, ...chamadosSemData].filter((c) => c.status !== "Cancelado").filter((c) => (numero ? String(c.numero) === numero
         : normalizarTexto([c.clienteNome, c.enderecoCopia, c.descricaoSolicitacao].filter(Boolean).join(" ")).includes(termo))).slice(0, 5)
         .map((c) => ({
           titulo: `Chamado #${c.numero} · ${c.clienteNome || "Sem nome"}`,

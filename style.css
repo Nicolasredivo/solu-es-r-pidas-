@@ -12055,3 +12055,11 @@ body:has(#page-chamados:not(.hidden)) .topbar {
 #page-agenda .agenda-fila-card .chamado-card-contato{font-size:.64rem}
 #page-agenda .agenda-fila-card .chamado-card-criado{font-size:.6rem}
 /* FIM AGENDA FILA LETRAS MENORES */
+/* CHAMADOS PAGINA DOS CANCELADOS */
+#subpage-ch-consultar.vendo-cancelados > :not(#chamados-cancelados-vista){display:none !important}
+#page-chamados #chamados-cancelados-botao{display:inline-flex;align-items:center;gap:6px}
+#page-chamados #chamados-cancelados-botao b{font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+#chamados-cancelados-vista .rec-cab{margin-bottom:16px}
+#lista-chamados-cancelados{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:8px}
+@media (max-width:899px){ #lista-chamados-cancelados{display:flex;flex-direction:column} }
+/* FIM CHAMADOS PAGINA DOS CANCELADOS */
