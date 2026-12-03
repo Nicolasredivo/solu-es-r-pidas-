@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.02f";
+const APP_VERSION = "2026.12.03a";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -1865,8 +1865,10 @@ function desenharLista() {
   const visiveis = cadastros.filter((c) => {
     if (termo) {
       const texto = `${c.razaoSocial} ${c.nomeFantasia} ${c.contato}`.toLowerCase();
+      // Rua: confere o endereço dos locais de atendimento, sem ligar para acento ou maiúscula ("sao" acha "São").
+      const naRua = Boolean(c.enderecos) && normalizarTexto(c.enderecos).includes(normalizarTexto(termo));
       // Procurar por número ignora a pontuação do CPF/CNPJ.
-      if (!(texto.includes(termo) || (digitos !== "" && c.documento.includes(digitos)))) return false;
+      if (!(texto.includes(termo) || naRua || (digitos !== "" && c.documento.includes(digitos)))) return false;
     }
     if (docTipo === "cpf" && c.documento.length !== 11) return false;
     if (docTipo === "cnpj" && c.documento.length !== 14) return false;
@@ -20126,4 +20128,74 @@ document.addEventListener("visibilitychange", () => {
   pagina.addEventListener("click", () => setTimeout(alinhar, 50));
   pagina.addEventListener("animationend", alinhar);
   if (window.ResizeObserver) new ResizeObserver(alinhar).observe(pagina);
+})();
+
+// X para limpar em todo campo de busca do sistema. Os dois campos que já têm o seu (Chamados e fila da Agenda) e a busca
+// do menu ficam como estão; os demais ganham o botão no canto direito, que aparece só com algo digitado.
+(function campoBuscaComX() {
+  const ehBusca = (el) => {
+    if (!el || el.tagName !== "INPUT" || el.dataset.semX || el.dataset.comX) return false;
+    if (el.type !== "text" && el.type !== "search") return false;
+    if (el.closest(".campo-busca") && el.parentElement.querySelector(".campo-busca-limpar")) return false;
+    if (el.id === "busca-rapida-campo") return false;
+    const texto = `${el.id} ${el.placeholder || ""} ${el.getAttribute("aria-label") || ""}`;
+    return el.type === "search" || /(^|[\s-])(busca|pesquisa)|^\s*(buscar|pesquisar)|\sbuscar\s|buscar\s/i.test(texto);
+  };
+  const instancias = [];
+  function posicionar(i) {
+    const { el, botao } = i;
+    botao.style.top = `${el.offsetTop + (el.offsetHeight - 26) / 2}px`;
+    botao.style.left = `${el.offsetLeft + el.offsetWidth - 26 - 7}px`;
+  }
+  function atualizar(i) {
+    const mostrar = Boolean(i.el.value) && !i.el.disabled && i.el.offsetParent !== null;
+    if (mostrar === !i.botao.hidden) { if (mostrar) posicionar(i); return; }
+    i.botao.hidden = !mostrar;
+    if (mostrar) posicionar(i);
+  }
+  function ligar(el) {
+    if (!ehBusca(el) || !el.parentNode) return;
+    el.dataset.comX = "1";
+    const caixa = document.createElement("span");
+    caixa.className = "campo-x";
+    const cs = getComputedStyle(el);
+    if (cs.flexGrow !== "0" || cs.flexBasis !== "auto") { caixa.style.flex = `${cs.flexGrow} ${cs.flexShrink} ${cs.flexBasis}`; caixa.style.minWidth = "0"; }
+    if (cs.width && el.style.width) caixa.style.width = el.style.width;
+    el.parentNode.insertBefore(caixa, el);
+    const pai = getComputedStyle(el.parentNode === caixa ? caixa.parentNode : el.parentNode);
+    // Numa linha (flex) o campo ocupava a largura que sobrava; a caixa nova faz o mesmo.
+    if (!caixa.style.flex && pai.display.includes("flex") && pai.flexDirection.startsWith("row")) { caixa.style.flex = "1 1 0%"; caixa.style.minWidth = "0"; }
+    caixa.appendChild(el);
+    el.classList.add("campo-x-entrada");
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "campo-x-botao";
+    botao.setAttribute("aria-label", "Limpar o que foi digitado");
+    botao.title = "Limpar";
+    botao.textContent = "×";
+    botao.hidden = true;
+    botao.addEventListener("mousedown", (ev) => ev.preventDefault());
+    botao.addEventListener("click", () => {
+      el.value = "";
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      botao.hidden = true;
+      el.focus();
+    });
+    caixa.appendChild(botao);
+    const inst = { el, botao };
+    instancias.push(inst);
+    el.addEventListener("input", () => atualizar(inst));
+    el.addEventListener("focus", () => atualizar(inst));
+    atualizar(inst);
+  }
+  function varrer(raiz) {
+    if (raiz.nodeType !== 1) return;
+    if (raiz.tagName === "INPUT") ligar(raiz);
+    else raiz.querySelectorAll && raiz.querySelectorAll("input").forEach(ligar);
+  }
+  varrer(document.body);
+  new MutationObserver((muts) => muts.forEach((m) => m.addedNodes.forEach(varrer))).observe(document.body, { childList: true, subtree: true });
+  // Valor mudado pelo programa (limpar filtros, trocar de tela) não dispara "input": confere de vez em quando.
+  setInterval(() => { if (!document.hidden) instancias.forEach(atualizar); }, 500);
+  window.addEventListener("resize", () => instancias.forEach((i) => { if (!i.botao.hidden) posicionar(i); }));
 })();

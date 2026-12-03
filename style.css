@@ -11726,3 +11726,11 @@ body:has(#page-chamados:not(.hidden)) .topbar {
 #chamado-campos #chamado-salvar-botao{background:#000;border:1px solid #343434;box-shadow:none;color:#fff}
 #chamado-campos #chamado-salvar-botao:hover{border-color:#8a8a8a;filter:none}
 /* FIM CHAMADOS CAMPOS NEUTROS */
+
+/* X EM TODO CAMPO DE BUSCA */
+.campo-x{position:relative;display:block;max-width:100%}
+.campo-x > input.campo-x-entrada{padding-right:38px !important}
+.campo-x-botao{position:absolute;left:0;top:0;width:26px !important;min-width:26px;height:26px !important;min-height:0;box-sizing:border-box;padding:0;margin:0;border-radius:50%;background:transparent;border:0;box-shadow:none;color:var(--muted);font-size:1.2rem;line-height:1;cursor:pointer}
+.campo-x-botao:hover{background:rgba(255,255,255,.1);color:var(--text);filter:none}
+.campo-x-botao[hidden]{display:none}
+/* FIM X EM TODO CAMPO DE BUSCA */

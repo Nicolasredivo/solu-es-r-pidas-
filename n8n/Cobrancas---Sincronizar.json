@@ -392,14 +392,16 @@
         "fromEmail": "Soluções Rápidas <adm.solucoes.rapidas@gmail.com>",
         "toEmail": "={{ $json.para }}",
         "subject": "={{ $json.assunto }}",
-        "emailFormat": "html",
+        "emailFormat": "both",
         "html": "={{ $json.html }}",
         "options": {
           "appendAttribution": false,
           "fileAttachments": "={{ Object.keys($binary || {}).join(',') }}",
           "ccEmail": "={{ $json.cc || '' }}",
-          "bccEmail": "={{ $json.cco || '' }}"
-        }
+          "bccEmail": "={{ $json.cco || '' }}",
+          "replyTo": "adm.solucoes.rapidas@gmail.com"
+        },
+        "text": "={{ String($json.html || '')\n  .replace(/<a [^>]*href=\"([^\"]+)\"[^>]*>([\\s\\S]*?)<\\/a>/gi, (m, u, t) => t.replace(/<[^>]+>/g, '').trim() + ': ' + u)\n  .replace(/<br\\s*\\/?>/gi, '\\n').replace(/<\\/(p|div|tr|h[1-6]|li|table)>/gi, '\\n').replace(/<\\/td>/gi, '  ')\n  .replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')\n  .replace(/&quot;/g, '\"').replace(/&#39;/g, \"'\").replace(/[ \\t]+\\n/g, '\\n').replace(/\\n{3,}/g, '\\n\\n').trim() }}"
       },
       "credentials": {
         "smtp": {
@@ -419,7 +421,7 @@
         660
       ],
       "parameters": {
-        "jsCode": "const enviados = $('Lista lembretes').all().filter((i) => !i.json.nada);\nconst res = $input.all();\nlet baixados = [];\ntry { baixados = $('Baixa anexos').all(); } catch (e) { baixados = []; }\nconst lembretes = enviados.map((i, k) => ({ evento: i.json.evento, tipo: i.json.tipo, quantos: i.json.quantos,\n  anexos: baixados[k] ? baixados[k].json.anexosOk : 0, ok: !!(res[k] && res[k].json && !res[k].json.error && !res[k].json.nada) }));\nreturn [{ json: { lembretes } }];"
+        "jsCode": "const enviados = $('Lista lembretes').all().filter((i) => !i.json.nada);\nconst res = $input.all();\nlet baixados = [];\ntry { baixados = $('Baixa anexos').all(); } catch (e) { baixados = []; }\n// 24/11/2026: vai junto para quem foi (o histórico mostra) e o motivo, se não saiu.\nconst lembretes = enviados.map((i, k) => {\n  const j = (res[k] && res[k].json) || {};\n  const erro = j.error ? String(j.error.message || j.error.description || j.error || 'erro').slice(0, 200) : (res[k] ? '' : 'sem resposta do envio');\n  return { evento: i.json.evento, tipo: i.json.tipo, quantos: i.json.quantos, para: i.json.para || '', cc: i.json.cc || '', cco: i.json.cco || '',\n    anexos: baixados[k] ? baixados[k].json.anexosOk : 0, ok: !!(res[k] && !j.error && !j.nada), erro };\n});\nreturn [{ json: { lembretes } }];"
       }
     },
     {
