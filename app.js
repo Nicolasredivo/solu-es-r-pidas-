@@ -68,7 +68,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.02e";
+const APP_VERSION = "2026.12.02f";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -6254,6 +6254,7 @@ chamadosBusca.addEventListener("focus", async () => {
 chamadosBusca.addEventListener("input", () => desenharResultadosBuscaChamado(chamadosBusca.value.trim()));
 
 async function escolherClienteChamado(entidadeId) {
+  chamadoClienteStatus.classList.remove("chamado-aviso-erro");
   chamadoClienteStatus.textContent = "Carregando dados do cliente...";
   chamadosBusca.value = "";
   chamadosListaClientes.innerHTML = "";
@@ -6332,6 +6333,7 @@ async function escolherClienteChamado(entidadeId) {
   chamadoClienteStatus.textContent = "";
   chamadoPassoCliente.classList.add("hidden");
   chamadoClienteEscolhidoBox.classList.remove("hidden");
+  chamadoCamposBloqueio();
 
   ajustarAlturasAuto(chamadoForm.closest(".page"));
 }
@@ -6463,6 +6465,34 @@ function formatarHoraIso(iso) {
 
 // ----- criar chamado -----
 
+// Os campos do chamado ficam sempre abertos; sem cliente escolhido, tocar neles só avisa para escolher o cliente antes.
+const chamadoCamposEl = document.getElementById("chamado-campos");
+function chamadoCamposBloqueio() {
+  if (chamadoCamposEl) chamadoCamposEl.classList.toggle("sem-cliente", !chamadoClienteEscolhido);
+}
+function chamadoAvisoSemCliente() {
+  chamadoClienteStatus.textContent = "Selecione o cliente antes de preencher o chamado.";
+  chamadoClienteStatus.classList.add("chamado-aviso-erro");
+  const busca = document.getElementById("chamado-busca-cliente");
+  if (busca && !chamadoPassoCliente.classList.contains("hidden")) { busca.focus(); busca.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+}
+if (chamadoCamposEl) {
+  chamadoCamposEl.addEventListener("pointerdown", (ev) => {
+    if (chamadoClienteEscolhido) return;
+    ev.preventDefault();
+    chamadoAvisoSemCliente();
+  }, true);
+  chamadoCamposEl.addEventListener("focusin", (ev) => {
+    if (chamadoClienteEscolhido) return;
+    ev.target.blur();
+    chamadoAvisoSemCliente();
+  });
+  document.getElementById("chamado-busca-cliente").addEventListener("input", () => {
+    chamadoClienteStatus.classList.remove("chamado-aviso-erro");
+    if (chamadoClienteStatus.textContent.startsWith("Selecione o cliente")) chamadoClienteStatus.textContent = "";
+  });
+}
+
 function limparFormularioChamado() {
   chamadoClienteEscolhido = null;
   chamadoContatoEscolhidoId = "";
@@ -6471,6 +6501,7 @@ function limparFormularioChamado() {
   chamadosAnexosArquivos = [];
   chamadoClienteEscolhidoBox.classList.add("hidden");
   chamadoPassoCliente.classList.remove("hidden");
+  chamadoCamposBloqueio();
   chamadosBusca.value = "";
   chamadoLocalExatoInput.value = "";
   chamadoChegadaInput.value = "";
@@ -6927,8 +6958,11 @@ function desenharListaChamados() {
   const peneirando = termos.length > 0 || chamadosFiltroAtivo !== "todos";
   const cabe = (c) => chamadoPassaFiltro(c) && chamadoCombina(c, termos, digitosBusca);
 
-  const semData = chamadosSemData.filter(cabe);
-  const comData = chamadosComData.filter(cabe);
+  const porNumero = (x, y) => (Number(x.numero) || 0) - (Number(y.numero) || 0); // do mais antigo (menor número) ao mais recente
+  const semData = chamadosSemData.filter(cabe).sort(porNumero);
+  const comDataTodos = chamadosComData.filter(cabe).sort(porNumero);
+  const concluidos = comDataTodos.filter((c) => c.status === "Concluído");
+  const comData = comDataTodos.filter((c) => c.status !== "Concluído");
 
   // Monta fora da tela e encaixa de uma vez: com a lista inteira sendo
   // redesenhada a cada tecla, um appendChild por card faria o navegador
@@ -6945,8 +6979,16 @@ function desenharListaChamados() {
   listaChamadosComData.innerHTML = "";
   listaChamadosComData.appendChild(pedacoComData);
 
+  const blocoConcluidos = document.getElementById("chamados-concluidos-bloco");
+  const listaConcluidos = document.getElementById("lista-chamados-concluidos");
+  blocoConcluidos.classList.toggle("hidden", concluidos.length === 0);
+  const pedacoConcluidos = document.createDocumentFragment();
+  concluidos.forEach((c) => pedacoConcluidos.appendChild(montarCardChamado(c, true, termos)));
+  listaConcluidos.innerHTML = "";
+  listaConcluidos.appendChild(pedacoConcluidos);
+
   const total = chamadosSemData.length + chamadosComData.length;
-  const mostrando = semData.length + comData.length;
+  const mostrando = semData.length + comData.length + concluidos.length;
 
   // "Não achei" e "não tem nenhum" são situações diferentes, e quem lê
   // precisa saber qual das duas é -- senão parece que sumiu tudo.
@@ -7800,7 +7842,8 @@ function agendaAvaliarAlvoSobPonteiro() {
   const achar = (seletor) => (sob && sob.closest ? sob.closest(seletor) : null);
 
   // Concluído não volta pra fila: ele já aconteceu.
-  a.sobreFila = Boolean(achar(".agenda-painel")) && a.tipo === "mover" && a.chamado.status !== "Concluído";
+  // Chamado vindo da fila ("novo") também pode ser devolvido: soltar no painel só cancela, ele continua na fila.
+  a.sobreFila = Boolean(achar(".agenda-painel")) && ((a.tipo === "mover" && a.chamado.status !== "Concluído") || a.tipo === "novo");
   agendaPainelEl.classList.toggle("alvo-solta", a.sobreFila);
 
   // Segurar o chamado em cima do botão "Agora" leva a linha do tempo pro
@@ -7829,6 +7872,46 @@ function agendaAvaliarAlvoSobPonteiro() {
     a.zoomHover = null;
   }
 
+  // "Ir para o dia" com o chamado na mão: segurar em cima do botão abre o calendário; segurar em cima de um dia leva a
+  // agenda até ele (sem soltar o chamado); segurar nas setas ‹ › troca o mês. Sair do calendário fecha.
+  const miniWrap = achar(".agenda-mini-wrap");
+  a.miniSobre = Boolean(miniWrap);
+  let miniMudou = false;
+  if (miniWrap) {
+    a.miniForaDesde = 0;
+    const alvoMini = achar("[data-mini]") || achar("[data-dia]") || achar("#agenda-mini-abrir");
+    const chaveMini = alvoMini ? (alvoMini.dataset.mini ? "m" + alvoMini.dataset.mini : alvoMini.dataset.dia ? "d" + alvoMini.dataset.dia : "botao") : "";
+    const agoraMs = Date.now();
+    if (a.miniChave !== chaveMini) { a.miniChave = chaveMini; a.miniDesde = agoraMs; a.miniUltimo = 0; }
+    else if (chaveMini && agoraMs - (a.miniUltimo || a.miniDesde) > (a.miniUltimo ? 700 : 450)) {
+      a.miniUltimo = agoraMs;
+      if (chaveMini === "botao") {
+        if (agendaMiniEl.classList.contains("hidden")) { agendaMiniAbrirFechar(true); a.miniAbertoPorArraste = true; miniMudou = true; }
+      } else if (chaveMini[0] === "m") {
+        const d = new Date(agendaMiniMes);
+        agendaMiniMes = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + Number(alvoMini.dataset.mini), 1);
+        agendaMiniDesenhar();
+        miniMudou = true;
+      } else {
+        const dia = Number(alvoMini.dataset.dia);
+        if (agendaVista === "semana" || !agendaNivel().precisa) agendaIrPara(dia + 12 * MS_HORA);
+        else agendaIrPara(dia + AGENDA_DIA_INICIO_H * MS_HORA, agendaAlturaTela() * 0.15);
+        agendaMiniDesenhar();
+        a.miniUltimo = agoraMs + 100000; // só uma vez por dia em que passa
+        miniMudou = true;
+      }
+    }
+  } else {
+    a.miniChave = "";
+    // Só fecha depois de ficar fora um tempinho: o caminho do botão até o calendário passa por um vão.
+    if (a.miniAbertoPorArraste && !agendaMiniEl.classList.contains("hidden")) {
+      if (!a.miniForaDesde) a.miniForaDesde = Date.now();
+      else if (Date.now() - a.miniForaDesde > 900) { agendaMiniAbrirFechar(false); a.miniAbertoPorArraste = false; a.miniForaDesde = 0; miniMudou = true; }
+    }
+  }
+
+  if (a.miniAbertoPorArraste && !agendaMiniEl.classList.contains("hidden")) a.miniSobre = true; // sem rolar a agenda no vão até o calendário
+
   // Trocar horários só depois de segurar de propósito quase um segundo em
   // cima do outro bloco -- passar por cima correndo não pode fazer nada.
   const blocoEl = achar(".agenda-bloco");
@@ -7846,7 +7929,7 @@ function agendaAvaliarAlvoSobPonteiro() {
     a.trocaPronta = false;
   }
 
-  return antes !== `${a.sobreFila}|${a.trocaAlvo}|${a.trocaPronta}`;
+  return miniMudou || antes !== `${a.sobreFila}|${a.trocaAlvo}|${a.trocaPronta}`;
 }
 
 function agendaDesenharFantasma() {
@@ -7854,7 +7937,7 @@ function agendaDesenharFantasma() {
   if (!a || !a.ativo) return;
   const c = a.chamado;
   let texto;
-  if (a.sobreFila) texto = "Soltar aqui: tirar da agenda";
+  if (a.sobreFila) texto = a.tipo === "novo" ? "Soltar aqui: devolver ao menu" : "Soltar aqui: tirar da agenda";
   else if (a.trocaPronta) texto = "Soltar aqui: trocar horários";
   else if (a.alvo && a.alvo.semHorario) {
     texto = `${agFmt(a.alvo.ini, { day: "2-digit", month: "2-digit", year: "numeric" })} · horário a definir`;
@@ -7885,7 +7968,7 @@ function agendaPassoAuto() {
   const y = a.ponteiro.y;
   let direcao = 0, proximidade = 0;
   // Em cima do botão "Agora" a tela fica parada no agora (sem rolar pela borda).
-  if (a.zoomHover === "agora") {
+  if (a.zoomHover === "agora" || a.miniSobre) {
     // nada: direcao continua 0
   } else if (y < r.top + AGENDA_MARGEM_AUTO_PX && y > r.top - 200) {
     direcao = -1;
@@ -7923,6 +8006,7 @@ function agendaLimparArraste() {
   window.removeEventListener("pointerup", agendaAoSoltar);
   window.removeEventListener("pointercancel", agendaCancelarArraste);
   agendaFantasmaEl.classList.add("hidden");
+  if (a && a.miniAbertoPorArraste && !agendaMiniEl.classList.contains("hidden")) agendaMiniAbrirFechar(false);
   agendaPainelEl.classList.remove("alvo-solta");
   document.querySelectorAll(".agenda-nivel.alvo-arraste, #agenda-agora.alvo-arraste").forEach((el) => el.classList.remove("alvo-arraste"));
   agendaMarcarCardsArrastando();
@@ -7947,6 +8031,7 @@ async function agendaAoSoltar(evento) {
 
   const c = a.chamado;
 
+  if (a.sobreFila && a.tipo === "novo") return; // devolvido ao menu: nada muda
   if (a.sobreFila) {
     await agendaAplicar(
       [{ chamado: c, antes: agendaEstado(c), depois: agendaEstadoDeIntervalo(0) }],
@@ -8488,8 +8573,15 @@ function agendaSemanaIrPara(parede, ancoraPx) {
 // O ponteiro virou um instante: a coluna sob o mouse dá o dia e a altura dá a hora. Alça de cima/baixo só mexe na
 // hora, no dia do próprio chamado (esticar para outro dia seria outra coisa).
 // Largura relativa de cada coluna da semana (seg a dom): sábado e domingo mais estreitos. Igual ao CSS (.as-dias/.as-grade).
-const AS_PESOS = [1, 1, 1, 1, 1, 0.5, 0.5];
-const AS_PESO_TOTAL = AS_PESOS.reduce((x, y) => x + y, 0);
+let AS_PESOS = [1, 1, 1, 1, 1, 0.5, 0.5];
+let AS_PESO_TOTAL = AS_PESOS.reduce((x, y) => x + y, 0);
+// Dias que já passaram ficam estreitos como o fim de semana; o dia de hoje e os próximos mantêm a largura cheia.
+function agendaPesosDaSemana(sem, hoje) {
+  AS_PESOS = [0, 1, 2, 3, 4, 5, 6].map((i) => (i > 4 || sem + i * MS_DIA < hoje ? 0.5 : 1));
+  AS_PESO_TOTAL = AS_PESOS.reduce((x, y) => x + y, 0);
+  const tpl = AS_PESOS.map((p) => p + "fr").join(" ");
+  document.querySelectorAll("#page-agenda .as-dias, #page-agenda .as-grade").forEach((e) => { e.style.gridTemplateColumns = tpl; });
+}
 
 function agendaSemanaParede(clientY, deslocPx) {
   const a = agArraste;
@@ -8525,6 +8617,7 @@ function agendaSemanaDesenhar() {
   const idArrastado = arrastando && arrastando.tipo !== "novo" ? arrastando.chamado.id : "";
   const plano = arrastando && arrastando.tipo === "base" && arrastando.plano ? arrastando.plano : null;
   const hoje = agDia(agAgora());
+  agendaPesosDaSemana(sem, hoje);
 
   // Cabeçalho: um por dia, com o contador e os chamados "horário a definir" daquele dia.
   let cab = `<div class="as-cab-calha"></div><div class="as-dias">`;
@@ -8533,7 +8626,7 @@ function agendaSemanaDesenhar() {
     const r = agendaResumo(dia, dia + MS_DIA);
     const semHora = chamadosComData.filter((c) => c.reservadoInicio && !c.reservadoFim && c.status !== "Cancelado"
       && !agendaStatusEscondido(c) && agDia(agDeIso(c.reservadoInicio)) === dia);
-    cab += `<div class="as-dia-cab${dia === hoje ? " hoje" : ""}${i > 4 ? " as-fds" : ""}">` +
+    cab += `<div class="as-dia-cab${dia === hoje ? " hoje" : ""}${i > 4 ? " as-fds" : ""}${i <= 4 && dia < hoje ? " as-estreito" : ""}">` +
       `<div class="as-dia-nome">${escapeHtml(agFmt(dia, { weekday: "short" }).replace(".", ""))} <b>${agFmt(dia, { day: "2-digit" })}</b>` +
       `<small>${agFmt(dia, { month: "short" }).replace(".", "")}</small></div>` +
       `<div class="as-dia-resumo">${r.n ? `<span>${r.n} ${r.n === 1 ? "chamado" : "chamados"}</span>${r.ms ? `<span>${agendaDuracaoTexto(r.ms)} ${r.ms > MS_HORA ? "ocupadas" : "ocupada"}</span>` : ""}` : `<span>Livre</span>`}</div>` +
@@ -8542,6 +8635,7 @@ function agendaSemanaDesenhar() {
       `</div>`;
   }
   document.getElementById("as-cab").innerHTML = cab + `</div>`;
+  document.querySelectorAll("#page-agenda .as-dias, #page-agenda .as-grade").forEach((e) => { e.style.gridTemplateColumns = AS_PESOS.map((p) => p + "fr").join(" "); });
   const faixaSemana = (ini) => `${agFmt(ini, { day: "2-digit", month: "2-digit" })} a ${agFmt(ini + 6 * MS_DIA, { day: "2-digit", month: "2-digit" })}`;
   document.getElementById("agenda-sem-rotulo").textContent = faixaSemana(sem) + (sem === agendaSemanaDe(agAgora()) ? " · esta semana" : "");
   // As setas mostram para onde vão (semana anterior à esquerda, seguinte à direita).
@@ -9476,6 +9570,7 @@ sairBotao.addEventListener("click", () => {
   chamadoEditAnexosNovos = [];
   listaChamadosSemData.innerHTML = "";
   listaChamadosComData.innerHTML = "";
+  document.getElementById("lista-chamados-concluidos").innerHTML = "";
   chamadosListaClientes.innerHTML = "";
 
   // Agenda: fila, linha do tempo e o histórico de desfazer somem junto — o
@@ -20006,3 +20101,29 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) { autoSaiuEm = Date.now(); return; }
   if (autoSaiuEm && Date.now() - autoSaiuEm > 60000) autoAtualizarTudo(300, true);
 });
+
+// Chamados (tela larga): alinha ao pixel a busca de cliente com a busca da esquerda e o titulo "Novo chamado" com o "Chamados"
+(function chamadosAlinhar() {
+  const pagina = document.getElementById("page-chamados");
+  if (!pagina) return;
+  function alinhar() {
+    const criar = document.getElementById("subpage-ch-criar");
+    const passo = document.getElementById("chamado-passo-cliente");
+    const esq = document.getElementById("chamados-busca");
+    const h1 = pagina.querySelector("h1");
+    if (!criar || !passo || !esq || !h1 || !criar.offsetParent || !esq.offsetParent) return;
+    criar.style.removeProperty("--ch-titulo");
+    passo.style.removeProperty("--ch-ajuste");
+    if (!window.matchMedia("(min-width: 2200px)").matches) return;
+    const dir = document.getElementById("chamado-busca-cliente");
+    const tituloTopo = criar.getBoundingClientRect().top;
+    passo.style.setProperty("--ch-ajuste", (esq.getBoundingClientRect().top - dir.getBoundingClientRect().top) + "px");
+    criar.style.setProperty("--ch-titulo", (h1.getBoundingClientRect().top - tituloTopo) + "px");
+  }
+  const rodar = () => { alinhar(); setTimeout(alinhar, 300); setTimeout(alinhar, 1100); };
+  new MutationObserver(rodar).observe(pagina, { attributes: true, attributeFilter: ["class", "style", "hidden"] });
+  window.addEventListener("resize", rodar);
+  pagina.addEventListener("click", () => setTimeout(alinhar, 50));
+  pagina.addEventListener("animationend", alinhar);
+  if (window.ResizeObserver) new ResizeObserver(alinhar).observe(pagina);
+})();

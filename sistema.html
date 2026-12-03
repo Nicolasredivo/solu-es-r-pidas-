@@ -1889,6 +1889,11 @@
           <div id="lista-chamados-com-data"></div>
         </div>
 
+        <div id="chamados-concluidos-bloco" class="hidden">
+          <h2 class="titulo-bloco">Concluídos</h2>
+          <div id="lista-chamados-concluidos"></div>
+        </div>
+
         <!-- Um formulário só, reaproveitado por qualquer card ao clicar em
              "Editar" — evita duplicar os mesmos campos em cada item da
              lista. Cobre tudo do chamado, não só a data. -->
@@ -1983,11 +1988,12 @@
         <div id="subpage-ch-criar" class="subpage hidden">
 
         <form id="chamado-form">
-            <div class="grupo">
+            <!-- Opção "Orçamento" tirada da criação (dono, 02/12/2026): sobra só Atendimento, então o grupo inteiro fica
+                 escondido (continua aqui porque o app.js lê o tipo; para voltar: tirar o "hidden" e reativar o botão). -->
+            <div class="grupo hidden">
               <label>Tipo de chamado</label>
               <div class="opcoes" id="chamado-grupo-tipo">
                 <button type="button" class="opcao active" data-valor="Atendimento">Atendimento</button>
-                <button type="button" class="opcao" data-valor="Orçamento">Orçamento</button>
               </div>
               <!-- Some sozinho se o tipo escolhido for Atendimento (o padrão de
                    sempre) -- só aparece pra lembrar o que muda ao escolher
@@ -2022,31 +2028,34 @@
                 <label>Qual endereço?</label>
                 <div id="chamado-lista-locais" class="chamado-lista-picker"></div>
               </div>
+            </div>
 
-              <label for="chamado-local-exato">Local exato (opcional)</label>
-              <input type="text" id="chamado-local-exato" placeholder="Ex: teto da garagem, subsolo" autocomplete="off" />
+            <!-- Campos sempre abertos; sem cliente escolhido, clicar neles só avisa. -->
+            <div id="chamado-campos" class="sem-cliente">
+            <label for="chamado-local-exato">Local exato (opcional)</label>
+            <input type="text" id="chamado-local-exato" placeholder="Ex: teto da garagem, subsolo" autocomplete="off" />
 
-              <label for="chamado-chegada">Horário combinado com o cliente (opcional)</label>
-              <input type="time" id="chamado-chegada" autocomplete="off" />
-              <p class="doc-hint">Hora em que você precisa estar no local. O bloco da Agenda já conta o deslocamento.</p>
+            <label for="chamado-chegada">Horário combinado com o cliente (opcional)</label>
+            <input type="time" id="chamado-chegada" autocomplete="off" />
+            <p class="doc-hint">Hora em que você precisa estar no local. O bloco da Agenda já conta o deslocamento.</p>
 
-              <label for="chamado-descricao">O que precisa ser feito</label>
-              <textarea id="chamado-descricao" rows="3" placeholder="Resumo do pedido do cliente"></textarea>
+            <label for="chamado-descricao">O que precisa ser feito</label>
+            <textarea id="chamado-descricao" rows="3" placeholder="Resumo do pedido do cliente"></textarea>
 
-              <label for="chamado-observacoes">Observações do serviço (interno)</label>
-              <textarea id="chamado-observacoes" rows="2" placeholder="Material a comprar, ferramenta a alugar, restrição de acesso..."></textarea>
+            <label for="chamado-observacoes">Observações do serviço (interno)</label>
+            <textarea id="chamado-observacoes" rows="2" placeholder="Material a comprar, ferramenta a alugar, restrição de acesso..."></textarea>
 
-              <label>Fotos ou documentos (opcional, até 5MB cada)</label>
-              <div class="chamado-anexos-botoes">
-                <label id="chamado-anexos-foto-botao" for="chamado-anexos-foto" class="botao-secundario chamado-anexo-botao" tabindex="0">📷 Adicionar foto</label>
-                <input type="file" id="chamado-anexos-foto" accept="image/*" multiple class="hidden" />
-                <label id="chamado-anexos-doc-botao" for="chamado-anexos-doc" class="botao-secundario chamado-anexo-botao" tabindex="0">📄 Adicionar PDF</label>
-                <input type="file" id="chamado-anexos-doc" accept="application/pdf" multiple class="hidden" />
-              </div>
-              <div id="chamado-anexos-lista"></div>
+            <label>Fotos ou documentos (opcional, até 5MB cada)</label>
+            <div class="chamado-anexos-botoes">
+              <label id="chamado-anexos-foto-botao" for="chamado-anexos-foto" class="botao-secundario chamado-anexo-botao" tabindex="0">📷 Adicionar foto</label>
+              <input type="file" id="chamado-anexos-foto" accept="image/*" multiple class="hidden" />
+              <label id="chamado-anexos-doc-botao" for="chamado-anexos-doc" class="botao-secundario chamado-anexo-botao" tabindex="0">📄 Adicionar PDF</label>
+              <input type="file" id="chamado-anexos-doc" accept="application/pdf" multiple class="hidden" />
+            </div>
+            <div id="chamado-anexos-lista"></div>
 
-              <button type="submit" id="chamado-salvar-botao">Criar chamado</button>
-              <div id="chamado-status" class="status"></div>
+            <button type="submit" id="chamado-salvar-botao">Criar chamado</button>
+            <div id="chamado-status" class="status"></div>
             </div>
           </form>
         </div>
