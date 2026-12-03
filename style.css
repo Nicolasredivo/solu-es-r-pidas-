@@ -11889,3 +11889,169 @@ body:has(#page-chamados:not(.hidden)) .topbar {
 /* CHAMADOS TITULO NOVO MESMA ALTURA DO H1 */
 @media (min-width:2200px){ .chamado-novo-titulo{height:40px;line-height:1.2} }
 /* FIM CHAMADOS TITULO NOVO MESMA ALTURA DO H1 */
+/* CHAMADOS SEM PALAVRA CLIENTE + MENU DE 3 PONTINHOS NO CARD */
+#chamado-passo-cliente .chamado-rotulo-oculto{display:flex;height:0;margin-top:0;margin-bottom:0;padding:0;overflow:hidden}
+#page-chamados .chamado-card{position:relative;overflow:visible}
+#page-chamados .chamado-card.menu-aberto{z-index:20}
+@media (min-width:900px){ #page-chamados .chamado-card{min-height:0} }
+#page-chamados .chamado-menu-botao{flex:none;align-self:center;width:22px;height:22px;min-height:0;margin:0;padding:0;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:1px solid #343434;border-radius:6px;box-shadow:none;color:#bdbdbd;cursor:pointer}
+#page-chamados .chamado-menu-botao svg{width:14px;height:14px;fill:currentColor;stroke:none}
+#page-chamados .chamado-menu-botao:hover,#page-chamados .chamado-card.menu-aberto .chamado-menu-botao{background:#1c1c1c;color:#fff;border-color:#5a5a5a;filter:none}
+#page-chamados .chamado-card-nome-linha.tem-menu .chamado-card-linha2{padding-right:28px}
+#page-chamados .chamado-card .chamado-card-acoes{display:none;position:absolute;top:36px;right:12px;z-index:30;margin:0;padding:4px;min-width:150px;grid-template-columns:none;flex-direction:column;gap:0;background:#000;border:1px solid #343434;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.65)}
+#page-chamados .chamado-card.menu-aberto .chamado-card-acoes{display:flex}
+#page-chamados .chamado-card .chamado-card-acoes button,#page-chamados .chamado-card .chamado-card-acoes button.botao-secundario,#page-chamados .chamado-card .chamado-card-acoes button:not(.botao-secundario){width:100%;height:auto;min-height:0;padding:6px 10px;margin:0;background:transparent;border:0;box-shadow:none;border-radius:6px;text-align:left;font-size:.72rem;font-weight:500;color:var(--text)}
+#page-chamados .chamado-card .chamado-card-acoes button:hover{background:#1c1c1c;filter:none}
+#page-chamados .chamado-card .chamado-card-acoes button.botao-perigo{color:#e5534b}
+/* FIM CHAMADOS SEM PALAVRA CLIENTE + MENU DE 3 PONTINHOS NO CARD */
+/* CHAMADOS MENU 3 PONTINHOS NA ALTURA DA LEGENDA */
+#page-chamados .chamado-menu-botao{width:18px;height:18px}
+#page-chamados .chamado-menu-botao svg{width:12px;height:12px}
+#page-chamados .chamado-card-nome-linha.tem-menu .chamado-card-linha2{padding-right:24px}
+#page-chamados .chamado-card .chamado-card-acoes{top:32px}
+/* FIM CHAMADOS MENU 3 PONTINHOS NA ALTURA DA LEGENDA */
+/* CHAMADOS FILTRO UNICO COM LISTA */
+#page-chamados .chamados-filtros{position:relative;overflow:visible}
+#page-chamados #chamados-filtro-botao{display:inline-flex;align-items:center;gap:6px;background:#343434;border-color:#343434;color:var(--text)}
+#page-chamados #chamados-filtro-botao svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chamados-filtro-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:40;min-width:140px;padding:4px;display:flex;flex-direction:column;background:#000;border:1px solid #343434;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.65)}
+.chamados-filtro-menu.hidden{display:none}
+.chamados-filtro-menu button{width:100%;margin:0;padding:6px 10px;min-height:0;background:transparent;border:0;box-shadow:none;border-radius:6px;text-align:left;font-size:.72rem;font-weight:500;color:var(--text)}
+.chamados-filtro-menu button:hover{background:#1c1c1c;filter:none}
+.chamados-filtro-menu button.ativo{color:#fff;font-weight:700}
+/* FIM CHAMADOS FILTRO UNICO COM LISTA */
+/* AGENDA FILTRO DA FILA UNICO COM LISTA */
+#page-agenda .agenda-periodo{position:relative}
+#page-agenda #agenda-periodo-botao{display:inline-flex;align-items:center;gap:4px}
+#page-agenda #agenda-periodo-botao svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.agenda-periodo-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:40;min-width:140px;padding:4px;display:flex;flex-direction:column;background:#000;border:1px solid #343434;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.65)}
+.agenda-periodo-menu.hidden{display:none}
+.agenda-periodo-menu button{width:100%;margin:0;padding:6px 10px;min-height:0;background:transparent;border:0;box-shadow:none;border-radius:6px;text-align:left;font-size:.72rem;font-weight:500;color:var(--text)}
+.agenda-periodo-menu button:hover{background:#1c1c1c;filter:none}
+.agenda-periodo-menu button.ativo{color:#fff;font-weight:700}
+/* FIM AGENDA FILTRO DA FILA UNICO COM LISTA */
+/* CHAMADOS LEGENDA CLICAVEL (igual a da Agenda) */
+#page-chamados .chamados-filtros{align-items:center}
+#page-chamados .chamados-legenda{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+#page-chamados .agenda-chip{display:inline-flex;align-items:center;gap:8px;width:auto;min-height:28px;height:28px;margin:0;padding:0 12px 0 10px;border:1px solid #343434;border-radius:6px;background:#1b1b1b;box-shadow:none;color:var(--text);font-size:.78rem;font-weight:600;line-height:1;cursor:pointer;white-space:nowrap}
+#page-chamados .agenda-chip b{font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted)}
+#page-chamados .agenda-chip:hover{border-color:#4a4a4a;filter:none}
+#page-chamados .agenda-chip:not(.on){background:transparent;color:var(--muted);text-decoration:line-through}
+#page-chamados .agenda-chip:not(.on) .ag-pt{background:transparent}
+/* FIM CHAMADOS LEGENDA CLICAVEL */
+
+/* AGENDA FILA COM O VISUAL DOS CARDS DE CHAMADOS (gerado a partir dos blocos CHAMADOS CARDS...) */
+#page-agenda .agenda-fila-card{background: #242424; border: 1px solid #343434; border-radius: 8px; margin: 0; padding: 12px; display: flex; flex-direction: column; gap: 0; min-width: 0; overflow: hidden;}
+#page-agenda .agenda-fila-card mark{background: rgba(255, 255, 255, 0.18);}
+#page-agenda .agenda-fila-card strong{margin: 8px 0 2px;}
+#page-agenda .agenda-fila-card p.doc-hint{margin: 2px 0 0;}
+#page-agenda .agenda-fila-card p{margin: 4px 0 0; overflow-wrap: anywhere;}
+#page-agenda .chamado-card-topo{margin-bottom: 0;}
+#page-agenda .chamado-status-badge,
+#page-agenda .chamado-tipo-badge{border-radius: 6px;}
+#page-agenda .chamado-tipo-badge{align-self: flex-start; margin-top: 8px; border-color: #343434;}
+#page-agenda .chamado-card-acoes{margin-top: auto; padding-top: 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;}
+#page-agenda .chamado-card-acoes:empty{display: none;}
+#page-agenda .chamado-card-acoes button{width: 100%; min-height: 34px; height: 34px; margin: 0; padding: 0 8px; font-size: 0.82rem; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+#page-agenda .chamado-card-acoes button.botao-secundario{background: transparent; border: 1px solid #343434; color: var(--text);}
+#page-agenda .chamado-card-acoes button.botao-perigo{color: #e5534b;}
+#page-agenda .chamado-card-acoes button:not(.botao-secundario){background: #343434; border: 1px solid #343434; color: var(--text); box-shadow: none;}
+@media (min-width: 900px){
+  #page-agenda .agenda-fila-card{min-height: 280px;}
+}
+#page-agenda .chamado-card-acoes button{min-height:26px;height:26px;font-size:.72rem;padding:0 6px;border-radius:6px}
+#page-agenda .chamado-card-acoes{gap:6px}
+#page-agenda .chamado-card-topo .chamado-numero{font-size:.68rem}
+#page-agenda .agenda-fila-card .chamado-card-endereco,
+#page-agenda .agenda-fila-card .chamado-card-descricao,
+#page-agenda .agenda-fila-card .chamado-card-horario{display:none}
+#page-agenda .agenda-fila-card .chamado-card-contato,
+#page-agenda .agenda-fila-card .chamado-card-criado{font-size:.72rem;margin:2px 0 0}
+#page-agenda .chamado-card-topo{align-items:flex-start}
+#page-agenda .chamado-card-status-col{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:0}
+#page-agenda .agenda-fila-card .chamado-card-criado{font-size:.62rem;margin:0;text-align:right;white-space:nowrap}
+#page-agenda .chamado-card-topo .chamado-numero{font-size:.5rem}
+#page-agenda .agenda-fila-card .chamado-card-contato{font-size:.62rem}
+#page-agenda .chamado-card-topo{align-items:flex-end}
+#page-agenda .chamado-card-topo{align-items:center}
+#page-agenda .chamado-card-nome-linha{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:8px}
+#page-agenda .chamado-card-nome-linha strong{margin:0;min-width:0}
+#page-agenda .chamado-card-nome-linha .chamado-card-criado{margin:0;flex:none;text-align:right;white-space:nowrap}
+#page-agenda .chamado-card-topo{align-items:flex-start}
+#page-agenda .chamado-card-topo .chamado-numero{line-height:1;margin-top:0}
+#page-agenda .agenda-fila-card .chamado-card-contato{font-size:.86rem;font-weight:600;color:var(--text);margin:4px 0 0}
+#page-agenda .agenda-fila-card .chamado-card-contato{font-size:.62rem;font-weight:400;color:var(--muted);margin:4px 0 0}
+#page-agenda .agenda-fila-card .chamado-contato-nome{font-size:.74rem;font-weight:600;color:var(--text)}
+#page-agenda .chamado-card-nome-linha{align-items:flex-start;margin-top:4px}
+#page-agenda .chamado-card-nome-linha strong{line-height:1.2}
+#page-agenda .chamado-card-nome-linha .chamado-card-status-col{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
+#page-agenda .chamado-card-nome-linha .chamado-status-badge{line-height:1.2}
+#page-agenda .chamado-card-nome-linha{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:2px;margin-top:4px}
+#page-agenda .chamado-card-nome-linha strong{grid-column:1;grid-row:1;margin:0;line-height:1.2}
+#page-agenda .chamado-card-nome-linha .chamado-status-badge{grid-column:2;grid-row:1;justify-self:end;line-height:1.2}
+#page-agenda .chamado-card-nome-linha .chamado-card-contato{grid-column:1;grid-row:2;margin:0;min-width:0}
+#page-agenda .chamado-card-nome-linha .chamado-card-criado{grid-column:2;grid-row:2;justify-self:end;margin:0;text-align:right;white-space:nowrap}
+#page-agenda .chamado-card-nome-linha{display:flex;flex-direction:column;gap:2px;margin-top:4px}
+#page-agenda .chamado-card-linha1,
+#page-agenda .chamado-card-linha2{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#page-agenda .chamado-card-linha1 strong{margin:0;line-height:1.2;min-width:0}
+#page-agenda .chamado-card-linha1 .chamado-status-badge{flex:none;line-height:1.2}
+#page-agenda .chamado-card-linha2 .chamado-card-contato{margin:0;min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-agenda .chamado-card-linha2 .chamado-card-criado{margin:0;flex:none;white-space:nowrap;text-align:right;margin-left:auto}
+#page-agenda .chamado-card-nome-linha{margin-top:0}
+#page-agenda .chamado-card-linha1{justify-content:flex-start;gap:6px}
+#page-agenda .chamado-card-linha1 .chamado-numero{flex:none;font-size:.5rem;line-height:1}
+#page-agenda .chamado-card-linha1 strong{flex:1 1 auto;text-align:left}
+#page-agenda .chamado-card-linha1 .chamado-status-badge{margin-left:auto}
+#page-agenda .chamado-card-nome-linha{align-items:stretch;justify-content:flex-start;width:100%}
+#page-agenda .chamado-card-linha1 strong{flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-agenda .chamado-card-linha1 .chamado-status-badge{flex:0 100 auto;min-width:0;white-space:normal;text-align:center;font-size:.66rem;padding:2px 8px;line-height:1.15;margin-left:auto}
+#page-agenda .agenda-fila-card{position:relative;overflow:visible}
+#page-agenda .agenda-fila-card.menu-aberto{z-index:20}
+@media (min-width:900px){
+  #page-agenda .agenda-fila-card{min-height:0}
+}
+#page-agenda .chamado-menu-botao{flex:none;align-self:center;width:22px;height:22px;min-height:0;margin:0;padding:0;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:1px solid #343434;border-radius:6px;box-shadow:none;color:#bdbdbd;cursor:pointer}
+#page-agenda .chamado-menu-botao svg{width:14px;height:14px;fill:currentColor;stroke:none}
+#page-agenda .chamado-menu-botao:hover,
+#page-agenda .agenda-fila-card.menu-aberto .chamado-menu-botao{background:#1c1c1c;color:#fff;border-color:#5a5a5a;filter:none}
+#page-agenda .chamado-card-nome-linha.tem-menu .chamado-card-linha2{padding-right:28px}
+#page-agenda .agenda-fila-card .chamado-card-acoes{display:none;position:absolute;top:36px;right:12px;z-index:30;margin:0;padding:4px;min-width:150px;grid-template-columns:none;flex-direction:column;gap:0;background:#000;border:1px solid #343434;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.65)}
+#page-agenda .agenda-fila-card.menu-aberto .chamado-card-acoes{display:flex}
+#page-agenda .agenda-fila-card .chamado-card-acoes button,
+#page-agenda .agenda-fila-card .chamado-card-acoes button.botao-secundario,
+#page-agenda .agenda-fila-card .chamado-card-acoes button:not(.botao-secundario){width:100%;height:auto;min-height:0;padding:6px 10px;margin:0;background:transparent;border:0;box-shadow:none;border-radius:6px;text-align:left;font-size:.72rem;font-weight:500;color:var(--text)}
+#page-agenda .agenda-fila-card .chamado-card-acoes button:hover{background:#1c1c1c;filter:none}
+#page-agenda .agenda-fila-card .chamado-card-acoes button.botao-perigo{color:#e5534b}
+#page-agenda .chamado-menu-botao{width:18px;height:18px}
+#page-agenda .chamado-menu-botao svg{width:12px;height:12px}
+#page-agenda .chamado-card-nome-linha.tem-menu .chamado-card-linha2{padding-right:24px}
+#page-agenda .agenda-fila-card .chamado-card-acoes{top:32px}
+#page-agenda .agenda-fila-card{margin:0 0 8px}
+#page-agenda .agenda-fila-card:has(.chamado-status-aguardando),#page-agenda .agenda-fila-card:has(.chamado-status-agendado),#page-agenda .agenda-fila-card:has(.chamado-status-andamento){border-left-color:#343434}
+#page-agenda .agenda-fila-card:hover,#page-agenda .agenda-fila-card.agendado{background:#242424}
+#page-agenda .agenda-fila-card:hover{border-color:#5a5a5a}
+/* FIM AGENDA FILA COM O VISUAL DOS CARDS DE CHAMADOS */
+/* AGENDA FILA: ajustes finos para ficar identica a Consultar chamados */
+#page-agenda .agenda-fila-card .chamado-numero{font-weight:400;letter-spacing:normal}
+#page-agenda .agenda-fila-card .chamado-card-linha1 strong{font-size:1rem;line-height:1.2;margin:0}
+#page-agenda .agenda-fila-card .chamado-status-badge{border-radius:6px;letter-spacing:normal}
+#page-agenda .agenda-fila-card .chamado-card-contato,#page-agenda .agenda-fila-card .chamado-card-criado{line-height:normal}
+#page-agenda .agenda-fila-card .chamado-card-criado{color:var(--muted)}
+/* FIM AGENDA FILA AJUSTES FINOS */
+/* CARDS: "Criado em" rente a direita, na linha do botao de 3 pontinhos */
+#page-chamados .chamado-card-nome-linha.tem-menu .chamado-card-linha2,
+#page-agenda .agenda-fila-card .chamado-card-nome-linha.tem-menu .chamado-card-linha2{padding-right:0}
+/* FIM CARDS CRIADO EM RENTE A DIREITA */
+/* CARDS: legenda nunca fica menor que a sua maior palavra (nao invade o botao de 3 pontinhos) */
+#page-chamados .chamado-card-linha1 .chamado-status-badge,
+#page-agenda .agenda-fila-card .chamado-card-linha1 .chamado-status-badge{min-width:min-content}
+/* FIM CARDS LEGENDA MIN-CONTENT */
+/* AGENDA FILA: letras menores (legenda sem quebrar) e nome do cliente quebrando para baixo, sem "..." (so na Agenda) */
+#page-agenda .agenda-fila-card .chamado-card-linha1 strong{font-size:.86rem;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;flex:1 1 0;min-width:0}
+#page-agenda .agenda-fila-card .chamado-card-linha1 .chamado-status-badge{font-size:.58rem;white-space:nowrap;min-width:max-content;padding:2px 6px;flex:none;align-self:flex-start}
+#page-agenda .agenda-fila-card .chamado-card-linha1 .chamado-menu-botao{align-self:flex-start}
+#page-agenda .agenda-fila-card .chamado-card-linha1 .chamado-numero{font-size:.46rem;align-self:flex-start;margin-top:5px}
+#page-agenda .agenda-fila-card .chamado-card-contato{font-size:.64rem}
+#page-agenda .agenda-fila-card .chamado-card-criado{font-size:.6rem}
+/* FIM AGENDA FILA LETRAS MENORES */

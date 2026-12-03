@@ -71,7 +71,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.03b";
+const APP_VERSION = "2026.12.03c";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -6649,7 +6649,12 @@ function statusClasseChamado(status) {
   return "";
 }
 
-function montarCardChamado(c, comData, termos = []) {
+function chamadoMenusFechar() {
+  document.querySelectorAll(".chamado-card.menu-aberto").forEach((k) => k.classList.remove("menu-aberto"));
+}
+document.addEventListener("click", (e) => { if (!e.target.closest(".chamado-menu-botao")) chamadoMenusFechar(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") chamadoMenusFechar(); });
+function montarCardChamado(c, comData, termos = [], opcoes = {}) {
   const card = document.createElement("div");
   card.className = "chamado-card";
 
@@ -6704,7 +6709,7 @@ function montarCardChamado(c, comData, termos = []) {
 
   card.innerHTML = `
     ${ehOrcamento ? `<span class="chamado-tipo-badge">Orçamento${orcamentoPronto ? "" : " · em aberto"}</span>` : ""}
-    <div class="chamado-card-nome-linha"><div class="chamado-card-linha1"><span class="chamado-numero">#${rc(c.numero)}</span><strong>${rc(c.clienteNome)}</strong><span class="chamado-status-badge ${statusClasseChamado(c.status)}">${escapeHtml(c.status)}</span></div><div class="chamado-card-linha2">${c.contatoNome ? (() => { const nome = String(c.contatoNome); const m = nome.match(/^([^([]*?)(\s*[([].*)?$/); return `<p class="doc-hint chamado-card-contato">Contato: <b class="chamado-contato-nome">${rc((m[1] || nome).trim())}</b>${m[2] ? rc(m[2]) : ""}</p>`; })() : ""}${criadoTexto}</div></div>
+    <div class="chamado-card-nome-linha"><div class="chamado-card-linha1"><span class="chamado-numero">#${rc(c.numero)}</span><strong>${rc(c.clienteNome)}</strong><span class="chamado-status-badge ${statusClasseChamado(c.status)}">${escapeHtml(c.status === "Aguardando confirmação de data" ? "Aguardando agendamento" : c.status)}</span>${(emAndamento || podeIniciar || podeAgir) ? `<button type="button" class="chamado-menu-botao" aria-label="Mais opções" aria-haspopup="true" title="Mais opções"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button>` : ""}</div><div class="chamado-card-linha2">${c.contatoNome ? (() => { const nome = String(c.contatoNome); const m = nome.match(/^([^([]*?)(\s*[([].*)?$/); return `<p class="doc-hint chamado-card-contato">Contato: <b class="chamado-contato-nome">${rc((m[1] || nome).trim())}</b>${m[2] ? rc(m[2]) : ""}</p>`; })() : ""}${criadoTexto}</div></div>
     <p class="doc-hint chamado-card-endereco">${rc(c.enderecoCopia)}${c.localExato ? " · " + rc(c.localExato) : ""}</p>
     <p class="chamado-card-descricao">${rc(c.descricaoSolicitacao)}</p>
     ${horarioTexto}
@@ -6719,15 +6724,31 @@ function montarCardChamado(c, comData, termos = []) {
     </div>
   `;
 
+  // Botao de 3 pontinhos (canto superior direito): abre a lista com as acoes que antes eram botoes no rodape do cartao.
+  const menuBotao = card.querySelector(".chamado-menu-botao");
+  if (menuBotao) {
+    card.querySelector(".chamado-card-nome-linha").classList.add("tem-menu");
+    menuBotao.addEventListener("click", (evento) => {
+      evento.stopPropagation();
+      const abrir = !card.classList.contains("menu-aberto");
+      chamadoMenusFechar();
+      card.classList.toggle("menu-aberto", abrir);
+      menuBotao.setAttribute("aria-expanded", abrir ? "true" : "false");
+    });
+    card.querySelector(".chamado-card-acoes").addEventListener("click", () => chamadoMenusFechar());
+  }
+
   // Tocar no cartão edita o chamado (sem botão "Editar", pedido do dono 31/10/2026).
   // Os botões do cartão continuam fazendo só o que dizem; selecionar texto não abre.
-  card.classList.add("chamado-card-editavel");
-  card.title = "Toque para editar o chamado";
-  card.addEventListener("click", (evento) => {
-    if (evento.target.closest("button, a, input, select, textarea")) return;
-    if (String(window.getSelection && window.getSelection()).trim()) return;
-    abrirEdicaoChamado(c);
-  });
+  if (!opcoes.semEditar) { // na fila da Agenda o clique tem outro papel (arrastar / pular para o bloco)
+    card.classList.add("chamado-card-editavel");
+    card.title = "Toque para editar o chamado";
+    card.addEventListener("click", (evento) => {
+      if (evento.target.closest("button, a, input, select, textarea")) return;
+      if (String(window.getSelection && window.getSelection()).trim()) return;
+      abrirEdicaoChamado(c);
+    });
+  }
 
   const abrirAtendimentoBotao = card.querySelector(".botao-abrir-atendimento");
   if (abrirAtendimentoBotao) abrirAtendimentoBotao.addEventListener("click", () => abrirAtendimentoDoChamado(c.id));
@@ -6858,6 +6879,24 @@ async function cancelarChamado(id, botao) {
 // túnel fora do ar, e responde na hora.
 
 let chamadosFiltroAtivo = "todos";
+// Legenda de status (igual a da Agenda): liga/desliga cada grupo. Cancelado nao entra: aparece sempre, como antes.
+const chamadosFiltroStatus = { confirmado: true, aguardando: true, andamento: true, concluido: true };
+function chamadoStatusLigado(c) {
+  if (c.status === "Cancelado") return true;
+  return chamadosFiltroStatus[agendaClasseStatus(c.status, Boolean(c.reservadoInicio))];
+}
+function chamadosLegendaAtualizar() {
+  const contagem = { confirmado: 0, aguardando: 0, andamento: 0, concluido: 0 };
+  chamadosComData.concat(chamadosSemData).forEach((c) => {
+    if (c.status !== "Cancelado") contagem[agendaClasseStatus(c.status, Boolean(c.reservadoInicio))]++;
+  });
+  document.querySelectorAll("#chamados-legenda .agenda-chip").forEach((b) => {
+    const k = b.dataset.status, ligado = Boolean(chamadosFiltroStatus[k]);
+    b.classList.toggle("on", ligado);
+    b.setAttribute("aria-pressed", String(ligado));
+    b.querySelector("b").textContent = String(contagem[k]);
+  });
+}
 
 // Tira acento e caixa. "sao" acha "São", "MONTE" acha "monte". (semAcento()
 // está definida lá em cima, perto de normalizarTexto -- mesma função, os dois
@@ -6949,6 +6988,7 @@ function chamadoPassaFiltro(c) {
   const hoje = new Date();
   hoje.setHours(0, 0, 0, 0);
   if (chamadosFiltroAtivo === "hoje") return dia.getTime() === hoje.getTime();
+  if (chamadosFiltroAtivo === "mes") return dia.getFullYear() === hoje.getFullYear() && dia.getMonth() === hoje.getMonth();
   if (chamadosFiltroAtivo === "semana") {
     const limite = new Date(hoje);
     limite.setDate(limite.getDate() + 7);
@@ -6999,23 +7039,26 @@ function realcar(texto, termos) {
 function limparBuscaEFiltros() {
   chamadosBuscaInput.value = "";
   chamadosFiltroAtivo = "todos";
+  Object.keys(chamadosFiltroStatus).forEach((k) => { chamadosFiltroStatus[k] = true; });
   marcarFiltroAtivo();
   desenharListaChamados();
 }
 
 function marcarFiltroAtivo() {
-  chamadosFiltrosEl.querySelectorAll(".filtro-chip").forEach((b) => {
+  const menu = document.getElementById("chamados-filtro-menu");
+  menu.querySelectorAll("button").forEach((b) => {
     const ativo = b.dataset.filtro === chamadosFiltroAtivo;
     b.classList.toggle("ativo", ativo);
-    b.setAttribute("aria-pressed", ativo ? "true" : "false");
+    if (ativo) document.getElementById("chamados-filtro-rotulo").textContent = b.textContent;
   });
 }
 
 function desenharListaChamados() {
   const termos = termosDaBusca(chamadosBuscaInput.value);
   const digitosBusca = digitosDaBusca(chamadosBuscaInput.value);
-  const peneirando = termos.length > 0 || chamadosFiltroAtivo !== "todos";
-  const cabe = (c) => chamadoPassaFiltro(c) && chamadoCombina(c, termos, digitosBusca);
+  const peneirando = termos.length > 0 || chamadosFiltroAtivo !== "todos" || Object.values(chamadosFiltroStatus).some((v) => !v);
+  const cabe = (c) => chamadoPassaFiltro(c) && chamadoStatusLigado(c) && chamadoCombina(c, termos, digitosBusca);
+  chamadosLegendaAtualizar();
 
   const porNumero = (x, y) => (Number(x.numero) || 0) - (Number(y.numero) || 0); // do mais antigo (menor número) ao mais recente
   const semData = chamadosSemData.filter(cabe).sort(porNumero);
@@ -7080,13 +7123,34 @@ chamadosBuscaLimpar.addEventListener("click", () => {
 
 // Um ouvinte no grupo todo, não um por botão: assim não sobra listener
 // pendurado se algum filtro for adicionado ou tirado do HTML depois.
-chamadosFiltrosEl.addEventListener("click", (event) => {
-  const chip = event.target.closest(".filtro-chip");
+function chamadosFiltroMenuFechar() {
+  document.getElementById("chamados-filtro-menu").classList.add("hidden");
+  document.getElementById("chamados-filtro-botao").setAttribute("aria-expanded", "false");
+}
+document.getElementById("chamados-legenda").addEventListener("click", (ev) => {
+  const chip = ev.target.closest(".agenda-chip");
   if (!chip) return;
-  chamadosFiltroAtivo = chip.dataset.filtro;
-  marcarFiltroAtivo();
+  chamadosFiltroStatus[chip.dataset.status] = !chamadosFiltroStatus[chip.dataset.status];
   desenharListaChamados();
 });
+chamadosFiltrosEl.addEventListener("click", (event) => {
+  const botao = document.getElementById("chamados-filtro-botao");
+  const menu = document.getElementById("chamados-filtro-menu");
+  if (event.target.closest("#chamados-filtro-botao")) {
+    const abrir = menu.classList.contains("hidden");
+    menu.classList.toggle("hidden", !abrir);
+    botao.setAttribute("aria-expanded", abrir ? "true" : "false");
+    return;
+  }
+  const item = event.target.closest("#chamados-filtro-menu button");
+  if (!item) return;
+  chamadosFiltroAtivo = item.dataset.filtro;
+  marcarFiltroAtivo();
+  chamadosFiltroMenuFechar();
+  desenharListaChamados();
+});
+document.addEventListener("click", (e) => { if (!e.target.closest("#chamados-filtros")) chamadosFiltroMenuFechar(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") chamadosFiltroMenuFechar(); });
 
 chamadosLimparTudoBotao.addEventListener("click", limparBuscaEFiltros);
 
@@ -8272,6 +8336,7 @@ agendaConteudo.addEventListener("pointerdown", (evento) => {
 
 agendaListaEl.addEventListener("pointerdown", (evento) => {
   if (evento.button !== 0) return;
+  if (evento.target.closest(".chamado-menu-botao, .chamado-card-acoes")) return; // o menu de 3 pontinhos nao inicia arraste
   const cardEl = evento.target.closest(".agenda-fila-card");
   // Já agendado: não arrasta daqui (arrastar é no próprio bloco da linha do
   // tempo) -- o clique dele é tratado no listener de "click" logo abaixo.
@@ -8283,6 +8348,7 @@ agendaListaEl.addEventListener("pointerdown", (evento) => {
 });
 
 agendaListaEl.addEventListener("click", (evento) => {
+  if (evento.target.closest(".chamado-menu-botao, .chamado-card-acoes")) return;
   const cardEl = evento.target.closest(".agenda-fila-card");
   if (!cardEl || cardEl.dataset.agendado !== "1") return;
   const c = agendaAcharChamado(cardEl.dataset.id);
@@ -8443,13 +8509,28 @@ document.getElementById("agenda-legenda").addEventListener("click", (ev) => {
   agendaRedesenhar();
 });
 
+function agendaPeriodoMenuFechar() {
+  document.getElementById("agenda-periodo-menu").classList.add("hidden");
+  document.getElementById("agenda-periodo-botao").setAttribute("aria-expanded", "false");
+}
 document.getElementById("agenda-periodo").addEventListener("click", (ev) => {
-  const b = ev.target.closest(".agenda-periodo-btn");
+  const menu = document.getElementById("agenda-periodo-menu");
+  if (ev.target.closest("#agenda-periodo-botao")) {
+    const abrir = menu.classList.contains("hidden");
+    menu.classList.toggle("hidden", !abrir);
+    document.getElementById("agenda-periodo-botao").setAttribute("aria-expanded", abrir ? "true" : "false");
+    return;
+  }
+  const b = ev.target.closest("#agenda-periodo-menu button");
   if (!b) return;
   agendaFiltroPeriodo = b.dataset.periodo;
-  document.querySelectorAll("#agenda-periodo .agenda-periodo-btn").forEach((x) => x.classList.toggle("active", x === b));
+  menu.querySelectorAll("button").forEach((x) => x.classList.toggle("ativo", x === b));
+  document.getElementById("agenda-periodo-rotulo").textContent = b.textContent;
+  agendaPeriodoMenuFechar();
   agendaDesenharFila();
 });
+document.addEventListener("click", (e) => { if (!e.target.closest("#agenda-periodo")) agendaPeriodoMenuFechar(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") agendaPeriodoMenuFechar(); });
 
 // ----- contador por dia (5) e barra do dia fixa (1) -----
 
@@ -8857,38 +8938,14 @@ function agendaViraSemanaNoArraste(a) {
 // ----- fila da direita -----
 
 function montarCardFila(c, termos = []) {
+  // Mesmo cartao de "Consultar chamados" (visual e menu de 3 pontinhos); aqui so ganha o que a fila da Agenda precisa
+  // para arrastar e para pular ate o bloco. Quem ja tem lugar na agenda nao arrasta daqui.
   const agendado = Boolean(c.reservadoInicio);
-  const card = document.createElement("div");
-  card.className = "agenda-fila-card" + (agendado ? " agendado" : "");
+  const card = montarCardChamado(c, agendado, termos, { semEditar: true });
+  card.classList.add("agenda-fila-card");
+  if (agendado) card.classList.add("agendado");
   card.dataset.id = c.id;
   if (agendado) card.dataset.agendado = "1";
-
-  const rc = (t) => realcar(t, termos);
-
-  // Quem já tem lugar na agenda mostra onde -- é o que dá pra clicar em vez
-  // de arrastar (arrastar continua sendo feito no próprio bloco da linha do
-  // tempo, não daqui).
-  let linhaHorario = "";
-  if (agendado) {
-    const ini = agDeIso(c.reservadoInicio);
-    const dataTxt = agFmt(ini, { day: "2-digit", month: "2-digit" });
-    const horaTxt = c.reservadoFim
-      ? `${agHoraStr(ini)} → ${agHoraStr(agDeIso(c.reservadoFim))}`
-      : "horário a definir";
-    linhaHorario = `<p class="agenda-fila-horario">📅 ${escapeHtml(dataTxt)} · ${escapeHtml(horaTxt)}</p>`;
-  }
-
-  card.innerHTML = `
-    <div class="agenda-fila-topo">
-      <span class="chamado-numero">#${rc(String(c.numero))}</span>
-      <span class="chamado-status-badge ${statusClasseChamado(c.status)}">${escapeHtml(c.status)}</span>
-    </div>
-    ${c.tipoChamado === "Orçamento" ? `<span class="chamado-tipo-badge">Orçamento</span>` : ""}
-    <strong>${rc(c.clienteNome || "Sem nome")}</strong>
-    ${linhaHorario}
-    <p>${rc(c.enderecoCopia || "")}</p>
-    ${c.descricaoSolicitacao ? `<p>${rc(c.descricaoSolicitacao)}</p>` : ""}
-  `;
   return card;
 }
 

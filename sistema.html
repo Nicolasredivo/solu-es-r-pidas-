@@ -1864,11 +1864,19 @@
                entra no texto procurado. Repetir isso em botão seria ruído. -->
           <div class="chamados-filtros" id="chamados-filtros" role="group"
                aria-label="Filtrar chamados">
-            <button type="button" class="filtro-chip ativo" data-filtro="todos" aria-pressed="true">Todos</button>
-            <button type="button" class="filtro-chip" data-filtro="hoje" aria-pressed="false">Hoje</button>
-            <button type="button" class="filtro-chip" data-filtro="semana" aria-pressed="false" title="De hoje até sete dias à frente.">7 dias</button>
-            <button type="button" class="filtro-chip" data-filtro="sem-data" aria-pressed="false" title="Chamados que ainda não foram para a agenda.">Sem data</button>
-            <button type="button" class="filtro-chip" data-filtro="cancelado" aria-pressed="false">Cancelados</button>
+            <button type="button" class="filtro-chip ativo" id="chamados-filtro-botao" aria-haspopup="true" aria-expanded="false" title="Filtrar chamados"><span id="chamados-filtro-rotulo">Todos</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+            <div class="chamados-filtro-menu hidden" id="chamados-filtro-menu">
+              <button type="button" data-filtro="todos">Todos</button>
+              <button type="button" data-filtro="hoje">Hoje</button>
+              <button type="button" data-filtro="semana" title="De hoje até sete dias à frente.">Esta semana</button>
+              <button type="button" data-filtro="mes">Este mês</button>
+            </div>
+            <div class="chamados-legenda" id="chamados-legenda" role="group" aria-label="Filtrar por status">
+              <button type="button" class="agenda-chip on" data-status="confirmado" aria-pressed="true"><i class="ag-pt ag-pt-azul"></i>Agendado <b>0</b></button>
+              <button type="button" class="agenda-chip on" data-status="aguardando" aria-pressed="true"><i class="ag-pt ag-pt-ambar"></i>Aguardando <b>0</b></button>
+              <button type="button" class="agenda-chip on" data-status="andamento" aria-pressed="true"><i class="ag-pt ag-pt-roxo"></i>Em andamento <b>0</b></button>
+              <button type="button" class="agenda-chip on" data-status="concluido" aria-pressed="true"><i class="ag-pt ag-pt-cinza"></i>Concluído <b>0</b></button>
+            </div>
           </div>
 
           <p class="doc-hint chamados-contagem" id="chamados-contagem" aria-live="polite"></p>
@@ -2007,8 +2015,8 @@
             </div>
 
             <div id="chamado-passo-cliente">
-              <label for="chamado-busca-cliente">Cliente</label>
-              <input type="text" id="chamado-busca-cliente" placeholder="CNPJ / CPF ou nome" autocomplete="off" />
+              <label for="chamado-busca-cliente" class="chamado-rotulo-oculto"></label>
+              <input type="text" id="chamado-busca-cliente" placeholder="CNPJ / CPF ou nome" aria-label="Cliente: CNPJ, CPF ou nome" autocomplete="off" />
               <div id="chamado-lista-clientes" class="chamado-resultados"></div>
               <p id="chamado-cliente-status" class="doc-hint"></p>
             </div>
@@ -2135,10 +2143,13 @@
             <p class="doc-hint">Arraste um chamado da fila para a linha do tempo pra agendar. Arraste de volta pra cá pra tirar da agenda. Clique num que já está marcado pra pular até ele.</p>
 
             <div class="agenda-periodo" id="agenda-periodo" role="group" aria-label="Filtrar a fila por data do agendamento">
-              <button type="button" class="agenda-periodo-btn active" data-periodo="todos">Todos</button>
-              <button type="button" class="agenda-periodo-btn" data-periodo="hoje" title="Só os chamados agendados para hoje">Hoje</button>
-              <button type="button" class="agenda-periodo-btn" data-periodo="semana" title="Só os chamados agendados de segunda a domingo desta semana">Esta semana</button>
-              <button type="button" class="agenda-periodo-btn" data-periodo="mes" title="Só os chamados agendados neste mês">Este mês</button>
+              <button type="button" class="agenda-periodo-btn active" id="agenda-periodo-botao" aria-haspopup="true" aria-expanded="false" title="Filtrar por data do agendamento"><span id="agenda-periodo-rotulo">Todos</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+              <div class="agenda-periodo-menu hidden" id="agenda-periodo-menu">
+                <button type="button" data-periodo="todos">Todos</button>
+                <button type="button" data-periodo="hoje" title="Só os chamados agendados para hoje">Hoje</button>
+                <button type="button" data-periodo="semana" title="Só os chamados agendados de segunda a domingo desta semana">Esta semana</button>
+                <button type="button" data-periodo="mes" title="Só os chamados agendados neste mês">Este mês</button>
+              </div>
             </div>
 
             <div class="campo-busca campo-busca-fila">
