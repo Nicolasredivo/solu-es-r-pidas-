@@ -71,7 +71,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.08c";
+const APP_VERSION = "2026.12.08d";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -6321,17 +6321,13 @@ async function carregarCadastrosParaChamados() {
   }
 }
 
-// Sem termo nenhum, mostra TODOS os cadastros (já vêm ordenados por nome do
-// n8n) -- dá pra rolar e escolher com o mouse sem precisar digitar nada.
-// Digitando, vira busca normal, limitada aos 15 melhores resultados.
+// A lista só aparece depois de digitar (dono, 08/12/2026), com os 15 melhores resultados.
 function desenharResultadosBuscaChamado(termo) {
-  const encontrados = termo
-    ? chamadosCadastros
-        .map((c) => ({ c, pontos: pontuaCadastroChamado(c, termo) }))
-        .filter((x) => x.pontos > 0)
-        .sort((a, b) => b.pontos - a.pontos)
-        .slice(0, 15)
-    : chamadosCadastros.map((c) => ({ c }));
+  const encontrados = chamadosCadastros
+    .map((c) => ({ c, pontos: pontuaCadastroChamado(c, termo) }))
+    .filter((x) => x.pontos > 0)
+    .sort((a, b) => b.pontos - a.pontos)
+    .slice(0, 15);
 
   chamadosListaClientes.innerHTML = "";
   // Menu flutuante com × para fechar (como o balão do navegador): não empurra o formulário.
@@ -6344,9 +6340,7 @@ function desenharResultadosBuscaChamado(termo) {
   chamadosListaClientes.appendChild(fechar);
 
   if (!encontrados.length) {
-    chamadosListaClientes.insertAdjacentHTML("beforeend", termo
-      ? `<p class="doc-hint">Nenhum cliente encontrado.</p>`
-      : `<p class="doc-hint">Nenhum cadastro ainda.</p>`);
+    chamadosListaClientes.insertAdjacentHTML("beforeend", `<p class="doc-hint">Nenhum cliente encontrado.</p>`);
     return;
   }
 
@@ -6367,15 +6361,16 @@ function chamadoListaClientesMostrar(mostrar) {
   chamadosListaClientes.classList.toggle("hidden", !mostrar);
 }
 chamadoListaClientesMostrar(false);
+function chamadoBuscaAtualizar() {
+  const termo = chamadosBusca.value.trim();
+  if (termo) desenharResultadosBuscaChamado(termo);
+  chamadoListaClientesMostrar(Boolean(termo) && document.activeElement === chamadosBusca);
+}
 chamadosBusca.addEventListener("focus", async () => {
   await carregarCadastrosParaChamados();
-  desenharResultadosBuscaChamado(chamadosBusca.value.trim());
-  if (document.activeElement === chamadosBusca) chamadoListaClientesMostrar(true);
+  chamadoBuscaAtualizar();
 });
-chamadosBusca.addEventListener("input", () => {
-  desenharResultadosBuscaChamado(chamadosBusca.value.trim());
-  chamadoListaClientesMostrar(true);
-});
+chamadosBusca.addEventListener("input", chamadoBuscaAtualizar);
 chamadosBusca.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { chamadoListaClientesMostrar(false); chamadosBusca.blur(); } });
 document.addEventListener("pointerdown", (ev) => {
   if (chamadosListaClientes.classList.contains("hidden")) return;

@@ -114,6 +114,7 @@ Chave em `C:\Users\rediv\chave-n8n.txt` (fora do repositório e do OneDrive; n8n
 - **2026.12.08a:** Removida a página branca do Financeiro novo (menu, saldo e estilos).
 - **2026.12.08b:** Busca de Arquivos voltava a perder o foco a cada letra: o X de limpar movia o campo (agora devolve foco e cursor).
 - **Publicado 2026.12.08c (08/12)** — Agenda, painel lateral: botão "Criar chamado" azul suave, centralizado acima de uma linha alinhada à dos dias (app.js `agendaAlinharLinha`); abaixo o botão de janelas (abre só a consulta, sem abas: classe `so-consultar`), "Todos" + legendas ("Andamento") e a busca; fila sem concluídos/cancelados. Consultar Chamados: seção "Em andamento" acima de "Agendados"; Em andamento/Agendados/Concluídos mostram 10 por vez com "Exibir mais" (mais antigos primeiro). Concluídos por período no calendário e de 10 em 10 na consulta (fluxo `listar-chamados` já no ar: `concluidos` = "todos" ou texto JSON `{de,ate}` / `{pular,limite}`). "Criar chamado" abre só o formulário em largura total (classe `so-criar`).
+- **Publicado 2026.12.08d (08/12)** — Novo chamado: a lista de clientes só aparece depois de digitar (15 melhores) e as linhas não se sobrepõem.
 - Botão "Navegar até lá" do Atendimento (2 linhas sem commit) foi DESCARTADO pelo dono em 30/11.
 - Teste visual sem login: no painel do navegador em `localhost:8099` gravar `sr_sessao` falso e `n8n_base_url=http://127.0.0.1:9` (nunca no site publicado), desregistrar o service worker e limpar caches antes de recarregar (senão vem a versão velha).
 

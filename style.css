@@ -12013,3 +12013,6 @@ body:has(#page-chamados:not(.hidden)) .topbar {
 #page-chamados.so-criar .chamado-novo-icone { flex: none; width: 38px; height: 38px; border-radius: 11px; border: 1px solid rgba(255,255,255,.18); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbbf24' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center / 21px 21px no-repeat; filter: brightness(0) invert(1); }
 #page-chamados.so-criar #chamado-passo-cliente { top: 0; }
 #page-chamados.so-criar #chamado-passo-cliente label.chamado-rotulo-oculto { margin: 0 !important; }
+
+/* Lista de clientes do chamado: as linhas não se espremem umas sobre as outras (08/12/2026). */
+#chamado-lista-clientes > * { flex-shrink: 0; }
