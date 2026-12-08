@@ -1934,15 +1934,21 @@
           <label for="edit-chamado-local-exato">Local exato (opcional)</label>
           <input type="text" id="edit-chamado-local-exato" placeholder="Ex: teto da garagem, subsolo" autocomplete="off" />
 
-          <label for="edit-chamado-chegada">Horário combinado com o cliente (opcional)</label>
-          <input type="time" id="edit-chamado-chegada" autocomplete="off" />
-          <p class="doc-hint">Hora em que você precisa estar no local. O bloco da Agenda já conta o deslocamento.</p>
+          <label class="chegada-pergunta" for="edit-chamado-chegada-sim">
+            <span>Existe um horário específico combinado para o atendimento?</span>
+            <input type="checkbox" class="chegada-sim" id="edit-chamado-chegada-sim" />
+          </label>
+          <div class="chegada-horas hidden" id="edit-chamado-chegada-horas">
+            <span>Início</span>
+            <input type="time" id="edit-chamado-chegada" autocomplete="off" aria-label="Horário de início" />
+            <span>Fim</span>
+            <input type="time" id="edit-chamado-chegada-fim" autocomplete="off" aria-label="Horário de final" />
+          </div>
 
           <label for="edit-chamado-descricao">O que precisa ser feito</label>
           <textarea id="edit-chamado-descricao" rows="3"></textarea>
 
-          <label for="edit-chamado-observacoes">Observações do serviço (interno)</label>
-          <textarea id="edit-chamado-observacoes" rows="2"></textarea>
+          <textarea id="edit-chamado-observacoes" rows="2" placeholder="Alguma observação ou instrução adicional para o serviço?" aria-label="Alguma observação ou instrução adicional para o serviço?"></textarea>
 
           <div id="edit-chamado-anexos-atuais-bloco" class="hidden">
             <label>Anexos já salvos</label>
@@ -2056,28 +2062,25 @@
             <div id="chamado-campos" class="sem-cliente">
             <div id="chamado-motivos">
               <div class="chamado-motivo-linha">
-                <textarea id="chamado-descricao" rows="1" placeholder="Descreva o motivo do chamado e o local exato do condomínio ou empresa" aria-label="Descreva o motivo do chamado e o local exato do condomínio ou empresa"></textarea>
+                <textarea id="chamado-descricao" rows="1" placeholder="Descreva o motivo do chamado e o local exato em que deve ser realizado o serviço dentro do condomínio ou empresa" aria-label="Descreva o motivo do chamado e o local exato em que deve ser realizado o serviço dentro do condomínio ou empresa"></textarea>
                 <button type="button" class="chamado-motivo-botao" id="chamado-motivo-mais" title="Adicionar outro campo" aria-label="Adicionar outro campo">+</button>
               </div>
             </div>
 
-            <label for="chamado-chegada">Horário combinado com o cliente (opcional)</label>
-            <input type="time" id="chamado-chegada" autocomplete="off" />
-            <p class="doc-hint">Hora em que você precisa estar no local. O bloco da Agenda já conta o deslocamento.</p>
+            <label class="chegada-pergunta" for="chamado-chegada-sim">
+              <span>Existe um horário específico combinado para o atendimento?</span>
+              <input type="checkbox" class="chegada-sim" id="chamado-chegada-sim" />
+            </label>
+            <div class="chegada-horas hidden" id="chamado-chegada-horas">
+              <span>Início</span>
+              <input type="time" id="chamado-chegada" autocomplete="off" aria-label="Horário de início" />
+              <span>Fim</span>
+              <input type="time" id="chamado-chegada-fim" autocomplete="off" aria-label="Horário de final" />
+            </div>
 
             <input type="hidden" id="chamado-local-exato" />
 
-            <label for="chamado-observacoes">Observações do serviço (interno)</label>
-            <textarea id="chamado-observacoes" rows="2" placeholder="Material a comprar, ferramenta a alugar, restrição de acesso..."></textarea>
-
-            <label>Fotos ou documentos (opcional, até 5MB cada)</label>
-            <div class="chamado-anexos-botoes">
-              <label id="chamado-anexos-foto-botao" for="chamado-anexos-foto" class="botao-secundario chamado-anexo-botao" tabindex="0">📷 Adicionar foto</label>
-              <input type="file" id="chamado-anexos-foto" accept="image/*" multiple class="hidden" />
-              <label id="chamado-anexos-doc-botao" for="chamado-anexos-doc" class="botao-secundario chamado-anexo-botao" tabindex="0">📄 Adicionar PDF</label>
-              <input type="file" id="chamado-anexos-doc" accept="application/pdf" multiple class="hidden" />
-            </div>
-            <div id="chamado-anexos-lista"></div>
+            <textarea id="chamado-observacoes" rows="2" placeholder="Alguma observação ou instrução adicional para o serviço?" aria-label="Alguma observação ou instrução adicional para o serviço?"></textarea>
 
             <button type="submit" id="chamado-salvar-botao">Criar chamado</button>
             <div id="chamado-status" class="status"></div>

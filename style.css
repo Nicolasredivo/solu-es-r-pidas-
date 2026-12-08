@@ -11771,7 +11771,7 @@ body:has(#page-chamados:not(.hidden)) .topbar {
 .chamado-motivo-botao{top:0;bottom:auto;height:47px;display:flex;align-items:center;justify-content:center}
 /* FIM CHAMADOS MOTIVO BOTAO SO NA PRIMEIRA LINHA */
 /* CHAMADOS ESPACO GRANDE ENTRE MOTIVO E HORARIO COMBINADO */
-#chamado-campos label[for="chamado-chegada"]{margin-top:160px !important}
+#chamado-campos label[for="chamado-chegada-sim"]{margin-top:160px !important}
 /* FIM CHAMADOS ESPACO GRANDE ENTRE MOTIVO E HORARIO COMBINADO */
 /* CHAMADOS TEXTAREAS SEM ARRASTAR (crescem sozinhas) */
 #chamado-campos textarea{resize:none !important;overflow:hidden}
@@ -12016,3 +12016,30 @@ body:has(#page-chamados:not(.hidden)) .topbar {
 
 /* Lista de clientes do chamado: as linhas não se espremem umas sobre as outras (08/12/2026). */
 #chamado-lista-clientes > * { flex-shrink: 0; }
+/* Horário combinado: pergunta com o quadradinho "Sim" ao lado */
+label.chegada-pergunta{display:flex;width:fit-content;max-width:100%;align-items:center;gap:10px;cursor:pointer}
+input.chegada-sim,#chamado-campos input.chegada-sim{appearance:none;-webkit-appearance:none;flex:none;width:40px;height:26px;min-height:0;margin:0;padding:0;display:grid;place-content:center;border:1px solid #5a5a5a;border-radius:6px;background:#2a2a2a;cursor:pointer}
+input.chegada-sim:checked,#chamado-campos input.chegada-sim:checked{background:#2563eb;border-color:#2563eb}
+input.chegada-sim:checked::after{content:"Sim";color:#fff;font-size:13px;font-weight:600;line-height:1}
+.chegada-horas{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.chegada-horas.hidden{display:none}
+.chegada-horas input[type=time]{width:140px !important;max-width:100%;margin:0 !important}
+.chegada-horas span:not(:first-child){margin-left:14px}
+#chamado-observacoes,#edit-chamado-observacoes{margin-top:32px !important}
+/* Foto e PDF dentro de cada campo de motivo, no canto direito */
+.chamado-motivo-linha textarea{padding-right:350px}
+.chamado-motivo-anexo-botoes{position:absolute;top:0;right:48px;height:47px;display:flex;align-items:center;gap:6px}
+label.chamado-motivo-anexo{margin:0 !important;padding:6px 10px;border:1px solid #3d3d3d;border-radius:8px;font-size:.85rem;line-height:1.2;color:#bdbdbd;white-space:nowrap;cursor:pointer}
+label.chamado-motivo-anexo:hover{background:#1c1c1c;color:#fff}
+.chamado-motivo-anexos{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.chamado-motivo-anexos:empty{display:none}
+@media (max-width:1000px){.chamado-motivo-linha textarea{padding-right:44px}.chamado-motivo-anexo-botoes{position:static;height:auto;margin-top:6px}}
+.chamado-anexo-item button.chamado-anexo-remover{width:auto;flex:none;margin:0;min-height:0}
+#chamado-campos #chamado-salvar-botao{width:auto !important;min-width:200px;align-self:flex-start;display:block;margin-left:0 !important;margin-right:auto !important;padding-left:24px;padding-right:24px}
+/* Rodapé do menu menor */
+#usuario-conectado.usuario-conectado{font-size:.72rem !important}
+#sair.sidebar-item.sair,#sair .sidebar-texto{font-size:.82rem !important}
+#sair.sidebar-item.sair{min-height:0;padding-top:4px;padding-bottom:4px}
+#sair.sidebar-item.sair svg{width:15px;height:15px}
+#conexao .conexao-texto{font-size:.68rem !important}
+#versao-app.versao-app{font-size:.62rem !important;padding-top:1px;padding-bottom:1px}

@@ -115,6 +115,7 @@ create table "Chamados" (
   "Observacoes_Servico" text,
   "Status" text,                     -- Aguardando confirmação de data | Agendado | Em andamento | Concluído | Cancelado
   "Horario_Combinado_Cliente" text,  -- HH:MM
+  "Horario_Combinado_Fim" text,  -- HH:MM
   "Reservado_Inicio" timestamptz,
   "Duracao_Escolhida" text,          -- 1h | 2h | 3h | Período manhã | Período tarde | Dia inteiro
   "Reservado_Fim" timestamptz,

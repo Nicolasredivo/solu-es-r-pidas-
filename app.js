@@ -71,7 +71,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.08e";
+const APP_VERSION = "2026.12.08f";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -6137,6 +6137,29 @@ const chamadoLocalEscolhaBox = document.getElementById("chamado-local-escolha");
 const chamadoListaLocais = document.getElementById("chamado-lista-locais");
 const chamadoLocalExatoInput = document.getElementById("chamado-local-exato");
 const chamadoChegadaInput = document.getElementById("chamado-chegada");
+// Quadradinho "Sim" do horário combinado: marcado mostra o campo da hora; desmarcado esvazia e esconde.
+function chegadaSincronizar(campo) {
+  const tem = !!(campo.value || document.getElementById(campo.id + "-fim").value);
+  document.getElementById(campo.id + "-sim").checked = tem;
+  document.getElementById(campo.id + "-horas").classList.toggle("hidden", !tem);
+}
+// Texto do horário combinado: início e fim são independentes (pode ter só um).
+function horarioCombinadoTexto(c) {
+  const ini = c.horarioCombinadoCliente || "";
+  const fim = c.horarioCombinadoFim || "";
+  if (ini && fim) return `${ini} às ${fim}`;
+  return ini || (fim ? `até ${fim}` : "");
+}
+["chamado-chegada", "edit-chamado-chegada"].forEach((id) => {
+  const campo = document.getElementById(id);
+  const sim = document.getElementById(id + "-sim");
+  const fim = document.getElementById(id + "-fim");
+  sim.addEventListener("change", () => {
+    if (!sim.checked) campo.value = fim.value = "";
+    document.getElementById(id + "-horas").classList.toggle("hidden", !sim.checked);
+    if (sim.checked) campo.focus();
+  });
+});
 const chamadoDescricaoInput = document.getElementById("chamado-descricao");
 // Campo "Descreva o motivo": comeca com 1 linha e cresce sozinho conforme o texto (sem arrastar manual).
 function chamadoMotivoAjustar(t) {
@@ -6153,23 +6176,66 @@ window.addEventListener("resize", chamadoDescricaoAjustar);
 function chamadoMotivoAdicionar(focar) {
   const linha = document.createElement("div");
   linha.className = "chamado-motivo-linha chamado-motivo-extra";
-  linha.innerHTML = '<textarea rows="1" placeholder="Descreva o motivo do chamado e o local exato do condomínio ou empresa" aria-label="Outro motivo do chamado"></textarea>' +
+  linha.innerHTML = '<textarea rows="1" placeholder="Descreva o motivo do chamado e o local exato em que deve ser realizado o serviço dentro do condomínio ou empresa" aria-label="Outro motivo do chamado"></textarea>' +
     '<button type="button" class="chamado-motivo-botao" title="Remover este campo" aria-label="Remover este campo">−</button>';
   chamadoMotivos.appendChild(linha);
-  linha.querySelector("button").addEventListener("click", () => linha.remove());
+  linha.querySelector("button").addEventListener("click", () => { soltarAnexos(linha.chamadoAnexos); linha.remove(); });
+  chamadoMotivoMontarAnexos(linha);
   if (focar) linha.querySelector("textarea").focus();
 }
+// Cada campo de motivo tem os próprios botões de foto e PDF e a própria lista de arquivos.
+function chamadoMotivoMontarAnexos(linha) {
+  linha.chamadoAnexos = [];
+  const botoes = document.createElement("div");
+  botoes.className = "chamado-motivo-anexo-botoes";
+  const lista = document.createElement("div");
+  lista.className = "chamado-motivo-anexos";
+  const desenhar = () => {
+    lista.innerHTML = "";
+    linha.chamadoAnexos.forEach((a, i) => {
+      const item = document.createElement("div");
+      item.className = "chamado-anexo-item";
+      item.innerHTML = (a.contentType.startsWith("image/") ? `<img src="${a.url}" alt="" />` : `<span class="chamado-anexo-icone">📄</span>`) +
+        `<span class="chamado-anexo-nome">${escapeHtml(a.filename)}</span>` +
+        `<button type="button" class="chamado-anexo-remover" title="Remover ${escapeHtml(a.filename)}" aria-label="Remover ${escapeHtml(a.filename)}">×</button>`;
+      item.querySelector("button").addEventListener("click", () => {
+        soltarAnexo(linha.chamadoAnexos[i]);
+        linha.chamadoAnexos.splice(i, 1);
+        desenhar();
+      });
+      lista.appendChild(item);
+    });
+  };
+  [["📷 Adicionar foto", "image/*"], ["📄 Adicionar PDF", "application/pdf"]].forEach(([texto, aceita]) => {
+    const rotulo = document.createElement("label");
+    rotulo.className = "chamado-motivo-anexo";
+    rotulo.tabIndex = 0;
+    rotulo.textContent = texto;
+    const entrada = document.createElement("input");
+    entrada.type = "file";
+    entrada.accept = aceita;
+    entrada.multiple = true;
+    entrada.className = "hidden";
+    entrada.addEventListener("change", () =>
+      processaArquivosSelecionados(entrada, linha.chamadoAnexos, mostrarChamadoStatus, desenhar));
+    rotulo.appendChild(entrada);
+    ligarBotaoAnexoTeclado(rotulo);
+    botoes.appendChild(rotulo);
+  });
+  linha.querySelector("textarea").after(botoes);
+  linha.appendChild(lista);
+  linha.desenharAnexos = desenhar;
+}
+function chamadoMotivosAnexos() {
+  return [...chamadoMotivos.children].flatMap((l) => l.chamadoAnexos || []);
+}
+chamadoMotivoMontarAnexos(chamadoMotivos.querySelector(".chamado-motivo-linha"));
 document.getElementById("chamado-motivo-mais").addEventListener("click", () => chamadoMotivoAdicionar(true));
 chamadoMotivoAdicionar(false); // padrao: dois campos abertos
 function chamadoMotivosTexto() {
   return [...chamadoMotivos.querySelectorAll("textarea")].map((t) => t.value.trim()).filter(Boolean).join("\n");
 }
 const chamadoObservacoesInput = document.getElementById("chamado-observacoes");
-const chamadoAnexosFotoInput = document.getElementById("chamado-anexos-foto");
-const chamadoAnexosDocInput = document.getElementById("chamado-anexos-doc");
-const chamadoAnexosFotoBotao = document.getElementById("chamado-anexos-foto-botao");
-const chamadoAnexosDocBotao = document.getElementById("chamado-anexos-doc-botao");
-const chamadoAnexosLista = document.getElementById("chamado-anexos-lista");
 const chamadoForm = document.getElementById("chamado-form");
 const chamadoSalvarBotao = document.getElementById("chamado-salvar-botao");
 const chamadoStatus = document.getElementById("chamado-status");
@@ -6188,7 +6254,6 @@ let chamadosPaginaCarregada = false;
 let chamadoClienteEscolhido = null;
 let chamadoContatoEscolhidoId = "";
 let chamadoLocalEscolhidoId = "";
-let chamadosAnexosArquivos = [];
 let chamadosSemData = [];
 let chamadosComData = [];
 
@@ -6497,26 +6562,6 @@ function arquivoParaBase64(arquivo) {
   });
 }
 
-function desenharAnexosChamado() {
-  chamadoAnexosLista.innerHTML = "";
-  chamadosAnexosArquivos.forEach((a, i) => {
-    const item = document.createElement("div");
-    item.className = "chamado-anexo-item";
-    const ehImagem = a.contentType.startsWith("image/");
-    item.innerHTML = (ehImagem ? `<img src="${a.url}" alt="" />` : `<span class="chamado-anexo-icone">📄</span>`) +
-      `<span class="chamado-anexo-nome">${escapeHtml(a.filename)}</span>` +
-      // O nome do arquivo entra no rótulo porque com vários anexos na lista
-      // um "Remover" solto não diz qual deles o botão remove.
-      `<button type="button" class="chamado-anexo-remover" title="Remover ${escapeHtml(a.filename)}" aria-label="Remover ${escapeHtml(a.filename)}">×</button>`;
-    item.querySelector(".chamado-anexo-remover").addEventListener("click", () => {
-      soltarAnexo(chamadosAnexosArquivos[i]);
-      chamadosAnexosArquivos.splice(i, 1);
-      desenharAnexosChamado();
-    });
-    chamadoAnexosLista.appendChild(item);
-  });
-}
-
 // Mesma ideia, pro formulário de edição — anexos que já estavam salvos só
 // são mostrados (nome do arquivo), sem opção de excluir por enquanto; o que
 // esta tela adiciona são anexos novos, que se juntam aos existentes.
@@ -6576,12 +6621,8 @@ function ligarBotaoAnexoTeclado(labelEl) {
     }
   });
 }
-[chamadoAnexosFotoBotao, chamadoAnexosDocBotao, editChamadoAnexosFotoBotao, editChamadoAnexosDocBotao].forEach(ligarBotaoAnexoTeclado);
+[editChamadoAnexosFotoBotao, editChamadoAnexosDocBotao].forEach(ligarBotaoAnexoTeclado);
 
-chamadoAnexosFotoInput.addEventListener("change", () =>
-  processaArquivosSelecionados(chamadoAnexosFotoInput, chamadosAnexosArquivos, mostrarChamadoStatus, desenharAnexosChamado));
-chamadoAnexosDocInput.addEventListener("change", () =>
-  processaArquivosSelecionados(chamadoAnexosDocInput, chamadosAnexosArquivos, mostrarChamadoStatus, desenharAnexosChamado));
 
 editChamadoAnexosFotoInput.addEventListener("change", () =>
   processaArquivosSelecionados(editChamadoAnexosFotoInput, chamadoEditAnexosNovos, mostrarEditChamadoStatus, desenharAnexosNovosEdicao));
@@ -6628,21 +6669,22 @@ function limparFormularioChamado() {
   chamadoClienteEscolhido = null;
   chamadoContatoEscolhidoId = "";
   chamadoLocalEscolhidoId = "";
-  soltarAnexos(chamadosAnexosArquivos);
-  chamadosAnexosArquivos = [];
   chamadoClienteEscolhidoBox.classList.add("hidden");
   chamadoPassoCliente.classList.remove("hidden");
   chamadoCamposBloqueio();
   chamadosBusca.value = "";
   chamadoLocalExatoInput.value = "";
   chamadoChegadaInput.value = "";
+  document.getElementById("chamado-chegada-fim").value = "";
+  chegadaSincronizar(chamadoChegadaInput);
+  soltarAnexos(chamadoMotivosAnexos());
+  [...chamadoMotivos.children].forEach((l) => { l.chamadoAnexos.length = 0; l.desenharAnexos(); });
   chamadoMotivos.querySelectorAll(".chamado-motivo-extra").forEach((l) => l.remove());
   chamadoMotivoAdicionar(false);
   chamadoDescricaoInput.value = "";
   chamadoDescricaoAjustar();
   chamadoObservacoesInput.value = "";
   chamadoDescricaoAjustar();
-  chamadoAnexosLista.innerHTML = "";
   mostrarChamadoStatus("neutral", "");
   // Volta pro padrão (Atendimento) -- não deixa o próximo chamado nascer
   // Orçamento só porque foi o último tipo escolhido.
@@ -6672,9 +6714,10 @@ async function criarChamadoDeVerdade() {
     // Hora em que precisa estar no local (opcional). Não é agendamento: a
     // Agenda continua sendo quem reserva o bloco.
     horarioCombinadoCliente: chamadoChegadaInput.value,
+    horarioCombinadoFim: document.getElementById("chamado-chegada-fim").value,
     // Viaja como texto JSON num campo só, mesmo padrão de "locais"/"contatos"
     // no Cadastro: URLSearchParams não sabe serializar um array de verdade.
-    anexos: JSON.stringify(chamadosAnexosArquivos.map((a) => ({ filename: a.filename, contentType: a.contentType, base64: a.base64 }))),
+    anexos: JSON.stringify(chamadoMotivosAnexos().map((a) => ({ filename: a.filename, contentType: a.contentType, base64: a.base64 }))),
   };
 
   let resposta;
@@ -6738,7 +6781,7 @@ function montarCardChamado(c, comData, termos = [], opcoes = {}) {
       ? `${formatarHoraIso(c.reservadoInicio)} às ${formatarHoraIso(c.reservadoFim)}`
       : "horário ainda não definido";
     horarioTexto = `<p class="chamado-card-horario">${dataFmt} · ${horas}` +
-      `${c.horarioCombinadoCliente ? ` (chegar às ${escapeHtml(c.horarioCombinadoCliente)})` : ""}</p>`;
+      `${horarioCombinadoTexto(c) ? ` (combinado: ${escapeHtml(horarioCombinadoTexto(c))})` : ""}</p>`;
   }
 
   const criadoTexto = c.criadoEm
@@ -7038,6 +7081,7 @@ function textoBuscavelChamado(c) {
     c.status,
     c.tipoChamado === "Orçamento" ? "Orçamento" : "",
     c.horarioCombinadoCliente,
+    c.horarioCombinadoFim,
     c.reservadoInicio ? new Date(c.reservadoInicio).toLocaleDateString("pt-BR") : "",
   ].filter(Boolean).join(" ");
 }
@@ -7569,7 +7613,7 @@ function agendaConteudoBloco(c, ini, fim, alturaPx) {
     // A data do agendamento (dd/mm/aa) vem junto do horário, no mesmo estilo.
     const dataCurta = agFmt(ini, { day: "2-digit", month: "2-digit", year: "2-digit" });
     html += `<div class="agenda-bloco-linha">${dataCurta} · ${agHoraStr(ini)} → ${agHoraStr(fim)} · ${agendaDuracaoTexto(fim - ini)}</div>`;
-    if (c.horarioCombinadoCliente) html += `<div class="agenda-bloco-linha agenda-bloco-chegada">⏰ Chegar às ${escapeHtml(c.horarioCombinadoCliente)}</div>`;
+    if (horarioCombinadoTexto(c)) html += `<div class="agenda-bloco-linha agenda-bloco-chegada">⏰ Combinado: ${escapeHtml(horarioCombinadoTexto(c))}</div>`;
   }
   if (alturaPx >= 49) {
     html += `<div class="agenda-bloco-linha">Chamado #${escapeHtml(String(c.numero))}` +
@@ -8861,7 +8905,7 @@ function agendaSemanaConteudo(c, ini, fim, altura, inicioAqui) {
   let html = `<span class="agenda-bloco-num">#${escapeHtml(String(c.numero))}</span><div class="agenda-bloco-titulo">${concluido ? "✔ " : ""}${nome}</div>`;
   if (altura >= 41) html += `<div class="agenda-bloco-linha">${agHoraStr(ini)} → ${agHoraStr(fim)}</div>`;
   // (O local exato saiu do bloco a pedido do dono, 02/12/2026; para voltar: linha "agenda-bloco-meta" com c.localExato.)
-  if (altura >= 60 && c.horarioCombinadoCliente) html += `<div class="agenda-bloco-linha agenda-bloco-chegada">⏰ ${escapeHtml(c.horarioCombinadoCliente)}</div>`;
+  if (altura >= 60 && horarioCombinadoTexto(c)) html += `<div class="agenda-bloco-linha agenda-bloco-chegada">⏰ ${escapeHtml(horarioCombinadoTexto(c))}</div>`;
   return html;
 }
 
@@ -9485,6 +9529,8 @@ async function abrirEdicaoChamado(chamado) {
   // O campo é de hora (HH:MM). Texto livre antigo ("depois das 14h") não cabe
   // nele: fica em branco e, se continuar em branco, o valor antigo não é tocado.
   editChamadoChegada.value = /^\d{2}:\d{2}$/.test(chamado.horarioCombinadoCliente || "") ? chamado.horarioCombinadoCliente : "";
+  document.getElementById("edit-chamado-chegada-fim").value = /^\d{2}:\d{2}$/.test(chamado.horarioCombinadoFim || "") ? chamado.horarioCombinadoFim : "";
+  chegadaSincronizar(editChamadoChegada);
   editChamadoDescricao.value = chamado.descricaoSolicitacao || "";
   editChamadoObservacoes.value = chamado.observacoesServico || "";
 
@@ -9576,6 +9622,8 @@ async function salvarEdicaoChamado() {
     descricaoSolicitacao: editChamadoDescricao.value.trim(),
     ...(editChamadoChegada.value || /^\d{2}:\d{2}$/.test(chamadoEditandoAtual.horarioCombinadoCliente || "")
       ? { horarioCombinadoCliente: editChamadoChegada.value } : {}),
+    ...(document.getElementById("edit-chamado-chegada-fim").value || chamadoEditandoAtual.horarioCombinadoFim
+      ? { horarioCombinadoFim: document.getElementById("edit-chamado-chegada-fim").value } : {}),
     observacoesServico: editChamadoObservacoes.value.trim(),
     anexosNovos: JSON.stringify(chamadoEditAnexosNovos.map((a) => ({ filename: a.filename, contentType: a.contentType, base64: a.base64 }))),
   };
@@ -10075,6 +10123,7 @@ function mostrarAlertaHorarioCombinado(movidos) {
       irParaConsultarChamados();
       await abrirEdicaoChamado(x);
       if (m.sugestaoHorarioCombinado) editChamadoChegada.value = m.sugestaoHorarioCombinado;
+      chegadaSincronizar(editChamadoChegada);
       editChamadoChegada.focus();
       linha.remove();
       if (!caixa.querySelector(".alerta-horario-combinado-linha")) caixa.remove();
@@ -10223,7 +10272,7 @@ function desenharAtendimento() {
     ${atalhos ? `<div class="atendimento-atalhos">${atalhos}</div>` : ""}
 
     <dl class="atendimento-dados">
-      ${c.horarioCombinadoCliente ? `<dt>Chegada combinada</dt><dd><strong>${escapeHtml(c.horarioCombinadoCliente)}</strong></dd>` : ""}
+      ${horarioCombinadoTexto(c) ? `<dt>Horário combinado</dt><dd><strong>${escapeHtml(horarioCombinadoTexto(c))}</strong></dd>` : ""}
       <dt>Endereço</dt>
       <dd>${escapeHtml(c.enderecoCopia || "—")}${c.localExato ? `<span class="atendimento-local">${escapeHtml(c.localExato)}</span>` : ""}</dd>
       ${c.contatoNome ? `<dt>Contato</dt><dd>${escapeHtml(c.contatoNome)}${c.contatoWhatsApp ? " · " + escapeHtml(c.contatoWhatsApp) : ""}</dd>` : ""}
