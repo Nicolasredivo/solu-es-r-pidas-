@@ -71,7 +71,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.08a";
+const APP_VERSION = "2026.12.08b";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -20304,7 +20304,11 @@ document.addEventListener("visibilitychange", () => {
     const pai = getComputedStyle(el.parentNode === caixa ? caixa.parentNode : el.parentNode);
     // Numa linha (flex) o campo ocupava a largura que sobrava; a caixa nova faz o mesmo.
     if (!caixa.style.flex && pai.display.includes("flex") && pai.flexDirection.startsWith("row")) { caixa.style.flex = "1 1 0%"; caixa.style.minWidth = "0"; }
+    // Mudar o campo de lugar tira o foco: telas que redesenham a busca a cada letra (Arquivos) paravam de escrever.
+    const focado = document.activeElement === el;
+    const cursor = focado ? [el.selectionStart, el.selectionEnd] : null;
     caixa.appendChild(el);
+    if (focado) { el.focus({ preventScroll: true }); el.setSelectionRange(cursor[0], cursor[1]); }
     el.classList.add("campo-x-entrada");
     const botao = document.createElement("button");
     botao.type = "button";

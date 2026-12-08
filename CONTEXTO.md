@@ -112,6 +112,7 @@ Chave em `C:\Users\rediv\chave-n8n.txt` (fora do repositório e do OneDrive; n8n
 - **2026.12.03d:** **Cancelado some** da lista de Consultar, da busca geral e de qualquer outro lugar; o botão **"Cancelados n"** (ao lado de "Todos") abre uma página só com eles (`chamadosCanceladosAbrir`, classe `vendo-cancelados`, "‹ Voltar"); os registros seguem guardados no banco (nada foi apagado).
 - **2026.12.03e:** Página dos cancelados: sem a legenda escrita; cada card ganha um **carimbo "CANCELADO"** (círculo + faixa tracejada inclinada, SVG em `#lista-chamados-cancelados .chamado-card::after`, 42% translúcido, no meio, sem bloquear clique; fonte Impact).
 - **2026.12.08a:** Removida a página branca do Financeiro novo (menu, saldo e estilos).
+- **2026.12.08b:** Busca de Arquivos voltava a perder o foco a cada letra: o X de limpar movia o campo (agora devolve foco e cursor).
 - Botão "Navegar até lá" do Atendimento (2 linhas sem commit) foi DESCARTADO pelo dono em 30/11.
 - Teste visual sem login: no painel do navegador em `localhost:8099` gravar `sr_sessao` falso e `n8n_base_url=http://127.0.0.1:9` (nunca no site publicado), desregistrar o service worker e limpar caches antes de recarregar (senão vem a versão velha).
 
