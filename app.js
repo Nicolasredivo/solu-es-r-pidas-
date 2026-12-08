@@ -71,7 +71,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.08d";
+const APP_VERSION = "2026.12.08e";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -15569,7 +15569,13 @@ async function carregarNotas() {
   nfAmbiente = r.ambiente || "";
   document.getElementById("nf-aviso-testes").classList.toggle("hidden", nfAmbiente !== "Testes");
   // Em produção, as notas de teste não aparecem; no ambiente de testes, aparecem marcadas.
-  const notas = (r.notas || []).filter((n) => nfAmbiente === "Testes" || n.ambiente !== "Testes").slice(0, 50);
+  // Da mais recente para a mais antiga pela data de emissão (cada CNPJ tem a própria numeração).
+  // Sem data de emissão (erro ou em andamento) fica no topo.
+  const quando = (n) => String(n.emitidaEm || "9999");
+  const notas = (r.notas || [])
+    .filter((n) => nfAmbiente === "Testes" || n.ambiente !== "Testes")
+    .sort((a, b) => quando(b).localeCompare(quando(a)))
+    .slice(0, 50);
   nfLista.innerHTML = "";
   nfListaStatus.textContent = notas.length ? "" : "Nenhuma nota emitida pelo sistema ainda.";
   notas.forEach((n) => {
