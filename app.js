@@ -71,7 +71,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.08f";
+const APP_VERSION = "2026.12.08g";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -6096,17 +6096,11 @@ const editChamadoLocalEscolhaBox = document.getElementById("edit-chamado-local-e
 const editChamadoListaLocais = document.getElementById("edit-chamado-lista-locais");
 const editChamadoLocalExato = document.getElementById("edit-chamado-local-exato");
 const editChamadoChegada = document.getElementById("edit-chamado-chegada");
-const editChamadoDescricao = document.getElementById("edit-chamado-descricao");
+const editChamadoMotivos = document.getElementById("edit-chamado-motivos");
 const editChamadoObservacoes = document.getElementById("edit-chamado-observacoes");
 const editChamadoAnexosAtuaisBloco = document.getElementById("edit-chamado-anexos-atuais-bloco");
 const editChamadoAnexosAtuais = document.getElementById("edit-chamado-anexos-atuais");
-const editChamadoAnexosFotoInput = document.getElementById("edit-chamado-anexos-foto");
-const editChamadoAnexosDocInput = document.getElementById("edit-chamado-anexos-doc");
-const editChamadoAnexosFotoBotao = document.getElementById("edit-chamado-anexos-foto-botao");
-const editChamadoAnexosDocBotao = document.getElementById("edit-chamado-anexos-doc-botao");
-const editChamadoAnexosLista = document.getElementById("edit-chamado-anexos-lista");
 const editChamadoSalvarBotao = document.getElementById("edit-chamado-salvar");
-const editChamadoCancelarFormBotao = document.getElementById("edit-chamado-cancelar-form");
 const editChamadoStatus = document.getElementById("edit-chamado-status");
 
 const orcamentoBox = document.getElementById("orcamento-box");
@@ -6143,6 +6137,19 @@ function chegadaSincronizar(campo) {
   document.getElementById(campo.id + "-sim").checked = tem;
   document.getElementById(campo.id + "-horas").classList.toggle("hidden", !tem);
 }
+// Lista própria de horários (de 15 em 15 min): o reloginho do navegador rolava rápido demais na rodinha do mouse.
+document.querySelectorAll("select.chegada-hora").forEach((s) => {
+  s.add(new Option("--:--", ""));
+  // Manhã das 08:00 às 11:30 e tarde das 13:30 às 18:00.
+  for (let m = 8 * 60; m <= 18 * 60; m += 15) if (m <= 11 * 60 + 30 || m >= 13 * 60 + 30) s.add(new Option(String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0")));
+});
+// Horário salvo fora dessa lista entra nela, para não se perder.
+function horaPor(campo, hora) {
+  if (hora && ![...campo.options].some((o) => o.value === hora)) {
+    campo.add(new Option(hora), [...campo.options].find((o) => o.value > hora) || null);
+  }
+  campo.value = hora;
+}
 // Texto do horário combinado: início e fim são independentes (pode ter só um).
 function horarioCombinadoTexto(c) {
   const ini = c.horarioCombinadoCliente || "";
@@ -6172,19 +6179,22 @@ function chamadoDescricaoAjustar() {
 const chamadoMotivos = document.getElementById("chamado-motivos");
 document.getElementById("chamado-campos").addEventListener("input", (e) => { if (e.target.matches("textarea")) chamadoMotivoAjustar(e.target); });
 window.addEventListener("resize", chamadoDescricaoAjustar);
+// A altura certa só dá para medir com o campo na tela: reajusta quando a lista de motivos aparece ou muda de largura.
+new ResizeObserver(() => requestAnimationFrame(chamadoDescricaoAjustar)).observe(chamadoMotivos);
 // Botao + na borda direita: abre outro campo igual logo abaixo (empurra o resto). Nos extras o botao vira "-" e remove o campo.
-function chamadoMotivoAdicionar(focar) {
+function chamadoMotivoAdicionar(focar, destino = chamadoMotivos, statusFn = mostrarChamadoStatus) {
   const linha = document.createElement("div");
   linha.className = "chamado-motivo-linha chamado-motivo-extra";
   linha.innerHTML = '<textarea rows="1" placeholder="Descreva o motivo do chamado e o local exato em que deve ser realizado o serviço dentro do condomínio ou empresa" aria-label="Outro motivo do chamado"></textarea>' +
     '<button type="button" class="chamado-motivo-botao" title="Remover este campo" aria-label="Remover este campo">−</button>';
-  chamadoMotivos.appendChild(linha);
+  destino.appendChild(linha);
   linha.querySelector("button").addEventListener("click", () => { soltarAnexos(linha.chamadoAnexos); linha.remove(); });
-  chamadoMotivoMontarAnexos(linha);
+  chamadoMotivoMontarAnexos(linha, statusFn);
   if (focar) linha.querySelector("textarea").focus();
+  return linha;
 }
 // Cada campo de motivo tem os próprios botões de foto e PDF e a própria lista de arquivos.
-function chamadoMotivoMontarAnexos(linha) {
+function chamadoMotivoMontarAnexos(linha, statusFn = mostrarChamadoStatus) {
   linha.chamadoAnexos = [];
   const botoes = document.createElement("div");
   botoes.className = "chamado-motivo-anexo-botoes";
@@ -6217,7 +6227,7 @@ function chamadoMotivoMontarAnexos(linha) {
     entrada.multiple = true;
     entrada.className = "hidden";
     entrada.addEventListener("change", () =>
-      processaArquivosSelecionados(entrada, linha.chamadoAnexos, mostrarChamadoStatus, desenhar));
+      processaArquivosSelecionados(entrada, linha.chamadoAnexos, statusFn, desenhar));
     rotulo.appendChild(entrada);
     ligarBotaoAnexoTeclado(rotulo);
     botoes.appendChild(rotulo);
@@ -6226,14 +6236,36 @@ function chamadoMotivoMontarAnexos(linha) {
   linha.appendChild(lista);
   linha.desenharAnexos = desenhar;
 }
-function chamadoMotivosAnexos() {
-  return [...chamadoMotivos.children].flatMap((l) => l.chamadoAnexos || []);
+function chamadoMotivosAnexos(destino = chamadoMotivos) {
+  return [...destino.children].flatMap((l) => l.chamadoAnexos || []);
 }
+// Na edição os motivos voltam um por campo (cada linha do texto salvo), com pelo menos dois.
+function edicaoMotivosMontar(texto) {
+  soltarAnexos(chamadoMotivosAnexos(editChamadoMotivos));
+  editChamadoMotivos.innerHTML = "";
+  const partes = String(texto || "").split("\n").map((t) => t.trim()).filter(Boolean);
+  for (let i = 0; i < Math.max(2, partes.length); i++) {
+    const linha = chamadoMotivoAdicionar(false, editChamadoMotivos, mostrarEditChamadoStatus);
+    linha.querySelector("textarea").value = partes[i] || "";
+    if (i) continue;
+    const botao = linha.querySelector(".chamado-motivo-botao");
+    const mais = botao.cloneNode();
+    mais.textContent = "+";
+    mais.title = "Adicionar outro campo";
+    mais.setAttribute("aria-label", "Adicionar outro campo");
+    mais.addEventListener("click", () => chamadoMotivoAdicionar(true, editChamadoMotivos, mostrarEditChamadoStatus));
+    botao.replaceWith(mais);
+  }
+}
+function edicaoMotivosTexto() {
+  return [...editChamadoMotivos.querySelectorAll("textarea")].map((t) => t.value.trim().replace(/\s*\n\s*/g, " ")).filter(Boolean).join("\n");
+}
+editChamadoMotivos.addEventListener("input", (e) => { if (e.target.matches("textarea")) chamadoMotivoAjustar(e.target); });
 chamadoMotivoMontarAnexos(chamadoMotivos.querySelector(".chamado-motivo-linha"));
 document.getElementById("chamado-motivo-mais").addEventListener("click", () => chamadoMotivoAdicionar(true));
 chamadoMotivoAdicionar(false); // padrao: dois campos abertos
 function chamadoMotivosTexto() {
-  return [...chamadoMotivos.querySelectorAll("textarea")].map((t) => t.value.trim()).filter(Boolean).join("\n");
+  return [...chamadoMotivos.querySelectorAll("textarea")].map((t) => t.value.trim().replace(/\s*\n\s*/g, " ")).filter(Boolean).join("\n");
 }
 const chamadoObservacoesInput = document.getElementById("chamado-observacoes");
 const chamadoForm = document.getElementById("chamado-form");
@@ -6334,7 +6366,6 @@ async function chamadosBuscarTudo() {
 let chamadoEditandoAtual = null;
 let chamadoEditContatoEscolhidoId = "";
 let chamadoEditLocalEscolhidoId = "";
-let chamadoEditAnexosNovos = [];
 
 function mostrarChamadoStatus(tipo, mensagem) {
   chamadoStatus.textContent = mensagem;
@@ -6562,29 +6593,6 @@ function arquivoParaBase64(arquivo) {
   });
 }
 
-// Mesma ideia, pro formulário de edição — anexos que já estavam salvos só
-// são mostrados (nome do arquivo), sem opção de excluir por enquanto; o que
-// esta tela adiciona são anexos novos, que se juntam aos existentes.
-function desenharAnexosNovosEdicao() {
-  editChamadoAnexosLista.innerHTML = "";
-  chamadoEditAnexosNovos.forEach((a, i) => {
-    const item = document.createElement("div");
-    item.className = "chamado-anexo-item";
-    const ehImagem = a.contentType.startsWith("image/");
-    item.innerHTML = (ehImagem ? `<img src="${a.url}" alt="" />` : `<span class="chamado-anexo-icone">📄</span>`) +
-      `<span class="chamado-anexo-nome">${escapeHtml(a.filename)}</span>` +
-      // O nome do arquivo entra no rótulo porque com vários anexos na lista
-      // um "Remover" solto não diz qual deles o botão remove.
-      `<button type="button" class="chamado-anexo-remover" title="Remover ${escapeHtml(a.filename)}" aria-label="Remover ${escapeHtml(a.filename)}">×</button>`;
-    item.querySelector(".chamado-anexo-remover").addEventListener("click", () => {
-      soltarAnexo(chamadoEditAnexosNovos[i]);
-      chamadoEditAnexosNovos.splice(i, 1);
-      desenharAnexosNovosEdicao();
-    });
-    editChamadoAnexosLista.appendChild(item);
-  });
-}
-
 // Um input pra foto (accept="image/*") e outro pra PDF (accept="application/
 // pdf"), em vez de um só misturando os dois tipos: no celular, um "accept"
 // puro de imagem é o que faz o navegador abrir a galeria de fotos direto,
@@ -6621,13 +6629,8 @@ function ligarBotaoAnexoTeclado(labelEl) {
     }
   });
 }
-[editChamadoAnexosFotoBotao, editChamadoAnexosDocBotao].forEach(ligarBotaoAnexoTeclado);
 
 
-editChamadoAnexosFotoInput.addEventListener("change", () =>
-  processaArquivosSelecionados(editChamadoAnexosFotoInput, chamadoEditAnexosNovos, mostrarEditChamadoStatus, desenharAnexosNovosEdicao));
-editChamadoAnexosDocInput.addEventListener("change", () =>
-  processaArquivosSelecionados(editChamadoAnexosDocInput, chamadoEditAnexosNovos, mostrarEditChamadoStatus, desenharAnexosNovosEdicao));
 
 // ----- conflito de horário -----
 
@@ -6785,7 +6788,7 @@ function montarCardChamado(c, comData, termos = [], opcoes = {}) {
   }
 
   const criadoTexto = c.criadoEm
-    ? `<p class="doc-hint chamado-card-criado">Criado em ${new Date(c.criadoEm).toLocaleDateString("pt-BR")} às ${formatarHoraIso(c.criadoEm)}</p>`
+    ? `<p class="doc-hint chamado-card-criado">Criado em ${new Date(c.criadoEm).toLocaleDateString("pt-BR")} às ${formatarHoraIso(c.criadoEm)}${horarioCombinadoTexto(c) ? `<span class="chamado-card-combinado"><span class="chamado-card-relogio">⏰</span> ${escapeHtml(horarioCombinadoTexto(c))}</span>` : ""}</p>`
     : "";
 
   // Cancelado e Concluído continuam aparecendo na lista -- só não fazem
@@ -6824,7 +6827,7 @@ function montarCardChamado(c, comData, termos = [], opcoes = {}) {
     ${ehOrcamento ? `<span class="chamado-tipo-badge">Orçamento${orcamentoPronto ? "" : " · em aberto"}</span>` : ""}
     <div class="chamado-card-nome-linha"><div class="chamado-card-linha1"><span class="chamado-numero">#${rc(c.numero)}</span><strong>${rc(c.clienteNome)}</strong><span class="chamado-status-badge ${statusClasseChamado(c.status)}">${escapeHtml(c.status === "Aguardando confirmação de data" ? "Aguardando agendamento" : c.status)}</span>${(emAndamento || podeIniciar || podeAgir) ? `<button type="button" class="chamado-menu-botao" aria-label="Mais opções" aria-haspopup="true" title="Mais opções"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button>` : ""}</div><div class="chamado-card-linha2">${c.contatoNome ? (() => { const nome = String(c.contatoNome); const m = nome.match(/^([^([]*?)(\s*[([].*)?$/); return `<p class="doc-hint chamado-card-contato">Contato: <b class="chamado-contato-nome">${rc((m[1] || nome).trim())}</b>${m[2] ? rc(m[2]) : ""}</p>`; })() : ""}${criadoTexto}</div></div>
     <p class="doc-hint chamado-card-endereco">${rc(c.enderecoCopia)}${c.localExato ? " · " + rc(c.localExato) : ""}</p>
-    <p class="chamado-card-descricao">${rc(c.descricaoSolicitacao)}</p>
+    <div class="chamado-card-descricao">${String(c.descricaoSolicitacao || "").split("\n").map((t) => t.trim()).filter(Boolean).map((t) => `<p>${rc(t)}</p>`).join("")}</div>
     ${horarioTexto}
     ${orcamentoTexto}
     <div class="chamado-card-acoes">
@@ -8417,7 +8420,7 @@ function agendaFecharMenu() {
 }
 
 function agendaAbrirMenu(c, x, y) {
-  agendaMenuEl.innerHTML = `<strong>#${escapeHtml(String(c.numero))} — ${escapeHtml(c.clienteNome || "")}</strong>` +
+  agendaMenuEl.innerHTML = `<strong><span class="agenda-menu-numero">#${escapeHtml(String(c.numero))}</span> ${escapeHtml(c.clienteNome || "")}</strong>` +
     `<p>${escapeHtml(c.status || "")}</p>`;
 
   const opcao = (rotulo, aoClicar, classeExtra) => {
@@ -8429,12 +8432,15 @@ function agendaAbrirMenu(c, x, y) {
     agendaMenuEl.appendChild(b);
   };
 
+  const verCard = () => opcao("Ver card completo", () => abrirEdicaoChamado(c, { somenteVer: true }));
+
   // Acontecendo agora: início, confirmação, concluir e cancelar ficam pro fim
   // do atendimento -- mexer nisso aqui deixaria a visita pendurada. O FIM
   // previsto é só uma estimativa e pode esticar (empurrando os seguintes) ou
   // encolher pela alça de baixo do bloco.
   if (c.status === "Em andamento") {
     opcao("▶ Abrir atendimento", () => abrirAtendimentoDoChamado(c.id), "agenda-menu-principal");
+    verCard();
     const dica = document.createElement("p");
     dica.className = "doc-hint";
     dica.textContent = "Pra mudar o fim previsto, arraste a borda de baixo do bloco.";
@@ -8443,12 +8449,16 @@ function agendaAbrirMenu(c, x, y) {
   }
   // Concluído já aconteceu, mas continua editável: dá pra corrigir o horário
   // (arrastando o bloco ou as bordas) e os detalhes.
-  // Sem opções aqui (editar fica só na aba Chamados): o menu nem abre.
-  if (c.status === "Concluído") return agendaFecharMenu();
+  // Aqui só dá para ver (editar fica na aba Chamados).
+  if (c.status === "Concluído") {
+    verCard();
+    return agendaPosicionarMenu(x, y);
+  }
   if (podeIniciarAtendimento(c)) {
     opcao(rotuloIniciarAtendimento(c), () => iniciarAtendimento(c), "agenda-menu-principal");
   }
 
+  verCard();
   opcao("Marcar concluído", () => {
     if (!confirm(`Marcar o Chamado #${c.numero} (${c.clienteNome}) como concluído?`)) return;
     concluirChamado(c.id, null);
@@ -9145,6 +9155,7 @@ const agendaFilaBuscaLimpar = document.getElementById("agenda-fila-busca-limpar"
 // Mesmo motor de busca de "Consultar chamados" (termosDaBusca/chamadoCombina/
 // realcar, lá em cima) -- só muda ONDE ele filtra. Concluído some daqui igual
 // Cancelado: já não é mais "chamado ativo" pra agendar/ajustar.
+const agendaGrupoFila = (c) => (c.status === "Em andamento" ? 1 : c.status === "Aguardando confirmação de data" || !c.reservadoInicio ? 0 : 2);
 function agendaDesenharFila() {
   const termos = termosDaBusca(agendaFilaBuscaInput.value);
   const digitosBusca = digitosDaBusca(agendaFilaBuscaInput.value);
@@ -9156,7 +9167,8 @@ function agendaDesenharFila() {
   const todos = ativos
     .filter((c) => chamadoCombina(c, termos, digitosBusca))
     .filter((c) => !agendaStatusEscondido(c) && agendaPeriodoOk(c)) // AGENDA FUNCOES ROBSON: legenda e "Hoje / Esta semana"
-    .sort((a, b) => (Number(a.numero) || 0) - (Number(b.numero) || 0)); // pelo número do chamado, do mais antigo (menor) ao mais recente
+    // Primeiro os aguardando, depois os em andamento e por fim os agendados; em cada grupo, do mais antigo (menor número) ao mais recente.
+    .sort((a, b) => agendaGrupoFila(a) - agendaGrupoFila(b) || (Number(a.numero) || 0) - (Number(b.numero) || 0));
 
   agendaListaEl.innerHTML = "";
   if (!todos.length) {
@@ -9521,26 +9533,90 @@ setInterval(lembreteAtualizar, 60000);
 // (ver CONTEXTO.md 14/09/2026) — o cliente em si também não muda, só o que
 // foi pedido, onde, e pra quem.
 
-async function abrirEdicaoChamado(chamado) {
+// Ao lado do nome do cliente: contato, cargo (se tiver) e data de abertura.
+function edicaoCabecalhoInfo(chamado, cadastro) {
+  const alvo = chamadoEditarTitulo.querySelector(".chamado-editar-info");
+  if (!alvo) return;
+  edicaoContatoEsconder();
+  const contato = String(chamado.contatoNome || "").trim();
+  const cargo = cadastro && cadastro.cargo && !/[([]/.test(contato) ? ` (${cadastro.cargo})` : "";
+  const aberto = chamado.criadoEm ? `Aberto em ${new Date(chamado.criadoEm).toLocaleDateString("pt-BR")}` : "";
+  alvo.innerHTML = "";
+  if (contato) {
+    const nome = document.createElement("span");
+    nome.className = "chamado-editar-contato";
+    nome.tabIndex = 0;
+    nome.textContent = contato;
+    edicaoContatoLigar(nome, cadastro || { nome: contato, whatsapps: chamado.contatoWhatsApp ? [chamado.contatoWhatsApp] : [] });
+    alvo.append(nome, cargo);
+    if (aberto) alvo.append(" · ");
+  }
+  alvo.append(aberto);
+}
+
+// Balãozinho com o cadastro do contato: no computador aparece com o mouse em cima; no celular, um toque mostra e outro esconde.
+function edicaoContatoEsconder() {
+  const aberto = document.getElementById("chamado-contato-flutuante");
+  if (aberto) aberto.remove();
+}
+function edicaoContatoMostrar(alvo, ct) {
+  edicaoContatoEsconder();
+  const caixa = document.createElement("div");
+  caixa.id = "chamado-contato-flutuante";
+  const linha = (rotulo, valor) => {
+    if (!valor) return;
+    const p = document.createElement("p");
+    const r = document.createElement("span");
+    r.textContent = rotulo;
+    p.append(r, valor);
+    caixa.appendChild(p);
+  };
+  linha("Nome", ct.nome);
+  linha("Cargo", ct.cargo);
+  linha("Empresa", (ct.empresas || []).join("\n"));
+  linha("WhatsApp", (ct.whatsapps || []).join("\n"));
+  linha("E-mail", (ct.emails || []).join("\n"));
+  linha("Observações", ct.observacoes);
+  chamadoEditarBox.appendChild(caixa);
+  const a = alvo.getBoundingClientRect();
+  const b = chamadoEditarBox.getBoundingClientRect();
+  caixa.style.top = a.bottom - b.top + chamadoEditarBox.scrollTop + 6 + "px";
+  caixa.style.left = Math.max(12, Math.min(a.left - b.left, chamadoEditarBox.clientWidth - caixa.offsetWidth - 12)) + "px";
+}
+function edicaoContatoLigar(nome, ct) {
+  let toque = false;
+  nome.addEventListener("pointerdown", (e) => { toque = e.pointerType !== "mouse"; });
+  nome.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") edicaoContatoMostrar(nome, ct); });
+  nome.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") edicaoContatoEsconder(); });
+  nome.addEventListener("click", () => {
+    if (!toque) return;
+    if (document.getElementById("chamado-contato-flutuante")) edicaoContatoEsconder();
+    else edicaoContatoMostrar(nome, ct);
+  });
+}
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".chamado-editar-contato, #chamado-contato-flutuante")) edicaoContatoEsconder();
+});
+
+async function abrirEdicaoChamado(chamado, { somenteVer = false } = {}) {
+  chamadoEditarBox.style.translate = ""; // abre sempre no meio da tela
   chamadoEditandoAtual = chamado;
-  chamadoEditarTitulo.textContent = `Chamado #${chamado.numero} — ${chamado.clienteNome}`;
+  chamadoEditarTitulo.innerHTML = `<small class="chamado-editar-numero">#${escapeHtml(String(chamado.numero))}</small> ${escapeHtml(chamado.clienteNome || "")}<span class="chamado-editar-info"></span>`;
+  edicaoCabecalhoInfo(chamado, null);
 
   editChamadoLocalExato.value = chamado.localExato || "";
   // O campo é de hora (HH:MM). Texto livre antigo ("depois das 14h") não cabe
   // nele: fica em branco e, se continuar em branco, o valor antigo não é tocado.
-  editChamadoChegada.value = /^\d{2}:\d{2}$/.test(chamado.horarioCombinadoCliente || "") ? chamado.horarioCombinadoCliente : "";
-  document.getElementById("edit-chamado-chegada-fim").value = /^\d{2}:\d{2}$/.test(chamado.horarioCombinadoFim || "") ? chamado.horarioCombinadoFim : "";
+  horaPor(editChamadoChegada, /^\d{2}:\d{2}$/.test(chamado.horarioCombinadoCliente || "") ? chamado.horarioCombinadoCliente : "");
+  horaPor(document.getElementById("edit-chamado-chegada-fim"), /^\d{2}:\d{2}$/.test(chamado.horarioCombinadoFim || "") ? chamado.horarioCombinadoFim : "");
   chegadaSincronizar(editChamadoChegada);
-  editChamadoDescricao.value = chamado.descricaoSolicitacao || "";
+  edicaoMotivosMontar(chamado.descricaoSolicitacao);
   editChamadoObservacoes.value = chamado.observacoesServico || "";
 
-  soltarAnexos(chamadoEditAnexosNovos);
-  chamadoEditAnexosNovos = [];
-  editChamadoAnexosLista.innerHTML = "";
   if (chamado.anexos && chamado.anexos.length) {
     editChamadoAnexosAtuaisBloco.classList.remove("hidden");
     editChamadoAnexosAtuais.innerHTML = chamado.anexos
-      .map((a) => `<p class="doc-hint">📎 ${escapeHtml(a.filename)}</p>`).join("");
+      .map((a) => `<p class="doc-hint">📎 ${a.url ? `<a href="${escapeHtml(a.url)}" target="_blank" rel="noopener">${escapeHtml(a.filename)}</a>` : escapeHtml(a.filename)}</p>`).join("");
   } else {
     editChamadoAnexosAtuaisBloco.classList.add("hidden");
     editChamadoAnexosAtuais.innerHTML = "";
@@ -9548,8 +9624,10 @@ async function abrirEdicaoChamado(chamado) {
 
   mostrarEditChamadoStatus("neutral", "");
 
+  edicaoModoVer(somenteVer);
   chamadoEditarBox.classList.remove("hidden");
-  chamadoEditarBox.scrollIntoView({ behavior: "smooth", block: "start" });
+  chamadoEditarBox.scrollTop = 0;
+  editChamadoMotivos.querySelectorAll("textarea").forEach(chamadoMotivoAjustar);
 
   // Endereço e contato: só mostra escolha se o cliente tiver mais de um.
   // Carrega depois de abrir a caixa, pra não atrasar a abertura da tela.
@@ -9566,8 +9644,18 @@ async function abrirEdicaoChamado(chamado) {
     ]);
     const listaLocais = (locaisResp && locaisResp.locais) || [];
     const listaContatos = (contatosResp && contatosResp.contatos) || [];
+    // O chamado guarda só o nome do contato; o cargo vem do cadastro dele.
+    const doChamado = listaContatos.find((ct) => ct.nome === chamado.contatoNome);
+    if (doChamado && chamadoEditandoAtual === chamado) {
+      edicaoCabecalhoInfo(chamado, doChamado);
+      // A empresa onde o contato trabalha só vem no cadastro de contatos (sem atrasar o resto da tela).
+      buscarContatosSalvos().then(() => {
+        const completo = contatosCadastrados.find((ct) => ct.id === doChamado.id);
+        if (completo) doChamado.empresas = completo.empresas;
+      });
+    }
 
-    if (listaLocais.length > 1) {
+    if (!somenteVer && listaLocais.length > 1) {
       editChamadoLocalEscolhaBox.classList.remove("hidden");
       listaLocais.forEach((loc) => {
         const nomeLoc = loc.nome || loc.endereco || "Sem nome";
@@ -9585,7 +9673,7 @@ async function abrirEdicaoChamado(chamado) {
       });
     }
 
-    if (listaContatos.length > 1) {
+    if (!somenteVer && listaContatos.length > 1) {
       editChamadoContatoEscolhaBox.classList.remove("hidden");
       listaContatos.forEach((ct) => {
         const nomeCt = ct.nome || ct.whatsapps[0] || ct.emails[0] || "Sem nome";
@@ -9605,9 +9693,59 @@ async function abrirEdicaoChamado(chamado) {
   }
 }
 
-editChamadoCancelarFormBotao.addEventListener("click", () => {
+// "Ver card completo": o mesmo balão, só para olhar (sem campos vazios, botões de arquivo nem Salvar).
+function edicaoModoVer(ver) {
+  chamadoEditarBox.classList.toggle("somente-ver", ver);
+  editChamadoObservacoes.readOnly = ver;
+  editChamadoObservacoes.classList.toggle("hidden", ver && !editChamadoObservacoes.value.trim());
+  const sim = document.getElementById("edit-chamado-chegada-sim");
+  [sim, editChamadoChegada, document.getElementById("edit-chamado-chegada-fim")].forEach((c) => { c.disabled = ver; });
+  chamadoEditarBox.querySelector('label[for="edit-chamado-chegada-sim"]').classList.toggle("hidden", ver && !sim.checked);
+  if (!ver) return;
+  [...editChamadoMotivos.children].forEach((linha, i) => {
+    const campo = linha.querySelector("textarea");
+    campo.readOnly = true;
+    if (i && !campo.value) linha.remove();
+    else if (!campo.value) linha.classList.add("hidden");
+  });
+}
+
+// O balão fica no meio da tela, por cima de tudo (o fundo some junto quando ele está escondido).
+const chamadoEditarFundo = document.createElement("div");
+chamadoEditarFundo.id = "chamado-editar-fundo";
+chamadoEditarFundo.appendChild(chamadoEditarBox);
+document.body.appendChild(chamadoEditarFundo);
+function fecharEdicaoChamado() {
+  edicaoContatoEsconder();
   chamadoEditarBox.classList.add("hidden");
   chamadoEditandoAtual = null;
+}
+document.getElementById("chamado-editar-x").addEventListener("click", fecharEdicaoChamado);
+// Clicar e segurar numa parte vazia do balão arrasta ele pela tela (só com o mouse; no celular o dedo continua rolando).
+chamadoEditarBox.addEventListener("pointerdown", (e) => {
+  if (e.pointerType !== "mouse" || e.button !== 0) return;
+  if (e.target.closest("button, input, textarea, select, label, a, .chamado-editar-contato, #chamado-contato-flutuante")) return;
+  const caixa = chamadoEditarBox.getBoundingClientRect();
+  if (e.clientX - caixa.left - chamadoEditarBox.clientLeft >= chamadoEditarBox.clientWidth) return; // barra de rolagem
+  e.preventDefault();
+  const [x0, y0] = (chamadoEditarBox.style.translate || "0px 0px").split(" ").map(parseFloat).concat(0);
+  const mover = (m) => {
+    // Sempre sobra um pedaço do alto do balão na tela para pegar de volta.
+    const dx = Math.min(Math.max(m.clientX - e.clientX, 80 - caixa.right), innerWidth - 80 - caixa.left);
+    const dy = Math.min(Math.max(m.clientY - e.clientY, -caixa.top), innerHeight - 60 - caixa.top);
+    chamadoEditarBox.style.translate = `${x0 + dx}px ${y0 + dy}px`;
+  };
+  const soltar = () => {
+    window.removeEventListener("pointermove", mover);
+    window.removeEventListener("pointerup", soltar);
+    window.removeEventListener("pointercancel", soltar);
+  };
+  window.addEventListener("pointermove", mover);
+  window.addEventListener("pointerup", soltar);
+  window.addEventListener("pointercancel", soltar);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !chamadoEditarBox.classList.contains("hidden")) fecharEdicaoChamado();
 });
 
 async function salvarEdicaoChamado() {
@@ -9619,13 +9757,13 @@ async function salvarEdicaoChamado() {
     contatoId: chamadoEditContatoEscolhidoId,
     localId: chamadoEditLocalEscolhidoId,
     localExato: editChamadoLocalExato.value.trim(),
-    descricaoSolicitacao: editChamadoDescricao.value.trim(),
+    descricaoSolicitacao: edicaoMotivosTexto(),
     ...(editChamadoChegada.value || /^\d{2}:\d{2}$/.test(chamadoEditandoAtual.horarioCombinadoCliente || "")
       ? { horarioCombinadoCliente: editChamadoChegada.value } : {}),
     ...(document.getElementById("edit-chamado-chegada-fim").value || chamadoEditandoAtual.horarioCombinadoFim
       ? { horarioCombinadoFim: document.getElementById("edit-chamado-chegada-fim").value } : {}),
     observacoesServico: editChamadoObservacoes.value.trim(),
-    anexosNovos: JSON.stringify(chamadoEditAnexosNovos.map((a) => ({ filename: a.filename, contentType: a.contentType, base64: a.base64 }))),
+    anexosNovos: JSON.stringify(chamadoMotivosAnexos(editChamadoMotivos).map((a) => ({ filename: a.filename, contentType: a.contentType, base64: a.base64 }))),
   };
 
   let respostaEdicao;
@@ -9883,8 +10021,8 @@ sairBotao.addEventListener("click", () => {
   chamadosPrefixo = 0;
   chamadoEditandoAtual = null;
   chamadoEditContatoEscolhidoId = "";
-  soltarAnexos(chamadoEditAnexosNovos);
-  chamadoEditAnexosNovos = [];
+  soltarAnexos(chamadoMotivosAnexos(editChamadoMotivos));
+  editChamadoMotivos.innerHTML = "";
   listaChamadosSemData.innerHTML = "";
   listaChamadosComData.innerHTML = "";
   document.getElementById("lista-chamados-andamento").innerHTML = "";
@@ -9902,7 +10040,6 @@ sairBotao.addEventListener("click", () => {
   agendaListaEl.innerHTML = "";
   agendaItensEl.innerHTML = "";
   agendaAtualizarBotoesHistorico();
-  editChamadoAnexosLista.innerHTML = "";
   chamadoEditarBox.classList.add("hidden");
   mostrarChamadosListaStatus("neutral", "");
   limparFormularioChamado();
@@ -10122,7 +10259,7 @@ function mostrarAlertaHorarioCombinado(movidos) {
       if (!x) return;
       irParaConsultarChamados();
       await abrirEdicaoChamado(x);
-      if (m.sugestaoHorarioCombinado) editChamadoChegada.value = m.sugestaoHorarioCombinado;
+      if (m.sugestaoHorarioCombinado) horaPor(editChamadoChegada, m.sugestaoHorarioCombinado);
       chegadaSincronizar(editChamadoChegada);
       editChamadoChegada.focus();
       linha.remove();
@@ -16832,7 +16969,8 @@ function criarBotaoDesfazer() {
 // Nos outros, fica no canto de cima à direita do bloco.
 function porBotaoNoBloco(botao, bloco) {
   const canto = bloco.querySelector(":scope > .local-topo, :scope > .contato-topo");
-  const barra = bloco.querySelector(":scope > .detalhe-acoes");
+  // No chamado (criar e balão) ele vai ao lado do botão de salvar, para não cair em cima dos campos.
+  const barra = bloco.querySelector(":scope > .detalhe-acoes") || bloco.querySelector(".chamado-acoes-linha");
   if (canto) {
     botao.classList.add("na-barra");
     canto.prepend(botao);

@@ -1919,6 +1919,7 @@
              "Editar" — evita duplicar os mesmos campos em cada item da
              lista. Cobre tudo do chamado, não só a data. -->
         <div id="chamado-editar-box" class="chamado-editar-box hidden">
+          <button type="button" id="chamado-editar-x" title="Fechar" aria-label="Fechar">×</button>
           <h2 class="titulo-bloco" id="chamado-editar-titulo">Editar chamado</h2>
 
           <div id="edit-chamado-contato-escolha" class="hidden">
@@ -1931,8 +1932,9 @@
             <div id="edit-chamado-lista-locais" class="chamado-lista-picker"></div>
           </div>
 
-          <label for="edit-chamado-local-exato">Local exato (opcional)</label>
-          <input type="text" id="edit-chamado-local-exato" placeholder="Ex: teto da garagem, subsolo" autocomplete="off" />
+          <input type="hidden" id="edit-chamado-local-exato" />
+
+          <div id="edit-chamado-motivos"></div>
 
           <label class="chegada-pergunta" for="edit-chamado-chegada-sim">
             <span>Existe um horário específico combinado para o atendimento?</span>
@@ -1940,13 +1942,10 @@
           </label>
           <div class="chegada-horas hidden" id="edit-chamado-chegada-horas">
             <span>Início</span>
-            <input type="time" id="edit-chamado-chegada" autocomplete="off" aria-label="Horário de início" />
-            <span>Fim</span>
-            <input type="time" id="edit-chamado-chegada-fim" autocomplete="off" aria-label="Horário de final" />
+            <select id="edit-chamado-chegada" class="chegada-hora" aria-label="Horário de início"></select>
+            <span>até</span>
+            <select id="edit-chamado-chegada-fim" class="chegada-hora" aria-label="Até que horário"></select>
           </div>
-
-          <label for="edit-chamado-descricao">O que precisa ser feito</label>
-          <textarea id="edit-chamado-descricao" rows="3"></textarea>
 
           <textarea id="edit-chamado-observacoes" rows="2" placeholder="Alguma observação ou instrução adicional para o serviço?" aria-label="Alguma observação ou instrução adicional para o serviço?"></textarea>
 
@@ -1955,17 +1954,8 @@
             <div id="edit-chamado-anexos-atuais"></div>
           </div>
 
-          <label>Adicionar mais fotos/documentos (opcional, até 5MB cada)</label>
-          <div class="chamado-anexos-botoes">
-            <label id="edit-chamado-anexos-foto-botao" for="edit-chamado-anexos-foto" class="botao-secundario chamado-anexo-botao" tabindex="0">📷 Adicionar foto</label>
-            <input type="file" id="edit-chamado-anexos-foto" accept="image/*" multiple class="hidden" />
-            <label id="edit-chamado-anexos-doc-botao" for="edit-chamado-anexos-doc" class="botao-secundario chamado-anexo-botao" tabindex="0">📄 Adicionar PDF</label>
-            <input type="file" id="edit-chamado-anexos-doc" accept="application/pdf" multiple class="hidden" />
-          </div>
-          <div id="edit-chamado-anexos-lista"></div>
-
-          <button type="button" id="edit-chamado-salvar">Salvar</button>
-          <button type="button" id="edit-chamado-cancelar-form" class="botao-secundario">Fechar</button>
+          <div class="chamado-editar-acoes chamado-acoes-linha">
+            <button type="button" id="edit-chamado-salvar">Salvar</button>          </div>
           <div id="edit-chamado-status" class="status"></div>
         </div>
 
@@ -2073,16 +2063,16 @@
             </label>
             <div class="chegada-horas hidden" id="chamado-chegada-horas">
               <span>Início</span>
-              <input type="time" id="chamado-chegada" autocomplete="off" aria-label="Horário de início" />
-              <span>Fim</span>
-              <input type="time" id="chamado-chegada-fim" autocomplete="off" aria-label="Horário de final" />
+              <select id="chamado-chegada" class="chegada-hora" aria-label="Horário de início"></select>
+              <span>até</span>
+              <select id="chamado-chegada-fim" class="chegada-hora" aria-label="Até que horário"></select>
             </div>
 
             <input type="hidden" id="chamado-local-exato" />
 
             <textarea id="chamado-observacoes" rows="2" placeholder="Alguma observação ou instrução adicional para o serviço?" aria-label="Alguma observação ou instrução adicional para o serviço?"></textarea>
 
-            <button type="submit" id="chamado-salvar-botao">Criar chamado</button>
+            <div class="chamado-acoes-linha"><button type="submit" id="chamado-salvar-botao">Criar chamado</button></div>
             <div id="chamado-status" class="status"></div>
             </div>
           </form>
