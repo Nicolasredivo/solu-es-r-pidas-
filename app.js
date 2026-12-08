@@ -71,7 +71,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.08b";
+const APP_VERSION = "2026.12.08c";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -6191,6 +6191,81 @@ let chamadoLocalEscolhidoId = "";
 let chamadosAnexosArquivos = [];
 let chamadosSemData = [];
 let chamadosComData = [];
+
+// Concluídos antigos (08/12/2026): o servidor manda os abertos de qualquer data e os concluídos do mês passado em
+// diante. Os mais antigos vêm só quando o calendário chega neles (ou na consulta) e ficam guardados nesta sessão.
+const chamadosAntigos = new Map(); // id -> chamado concluído antigo já buscado
+const chamadosMesesPedidos = new Set(); // "AAAA-MM"
+let chamadosConcluidosDesde = ""; // vazio = ainda não carregou
+let chamadosTemMaisAntigos = false;
+let chamadosTudoPedido = false;
+
+function chamadosJuntarAntigos() {
+  const ids = new Set(chamadosSemData.concat(chamadosComData).map((c) => c.id));
+  chamadosAntigos.forEach((c, id) => { if (!ids.has(id)) (c.reservadoInicio ? chamadosComData : chamadosSemData).push(c); });
+  chamadosComData.sort((a, b) => new Date(a.reservadoInicio) - new Date(b.reservadoInicio));
+}
+
+async function chamadosBuscarAntigos(pedido) {
+  // O envio é um formulário: objeto vai como texto JSON.
+  const dados = await pedirAoN8n("listar-chamados", { concluidos: typeof pedido === "string" ? pedido : JSON.stringify(pedido) });
+  if (!dados || !dados.ok) throw new Error("sem resposta");
+  const vieram = (dados.semData || []).concat(dados.comData || []).filter((c) => c.status === "Concluído");
+  const novos = vieram.filter((c) => !chamadosAntigos.has(c.id));
+  if (!novos.length) return vieram.length;
+  novos.forEach((c) => chamadosAntigos.set(c.id, c));
+  chamadosJuntarAntigos();
+  desenharListaChamados();
+  desenharAgenda();
+  return vieram.length;
+}
+
+// Consulta: o servidor manda os concluídos de 10 em 10, do mais antigo para o mais novo (dono, 08/12/2026).
+// chamadosPrefixo = quantos dos mais antigos já vieram; a lista não passa disso enquanto houver mais.
+let chamadosTotalConcluidos = 0;
+let chamadosPrefixo = 0;
+let chamadosPaginaEmCurso = false;
+
+function chamadosFaltamAntigos() { return chamadosTemMaisAntigos && !chamadosTudoPedido; }
+
+async function chamadosBuscarPagina() {
+  const falta = Math.min(chamadosLimite.concluidos, chamadosTotalConcluidos) - chamadosPrefixo;
+  if (!chamadosFaltamAntigos() || chamadosPaginaEmCurso || falta <= 0) return;
+  chamadosPaginaEmCurso = true;
+  let vieram = 0;
+  try {
+    vieram = await chamadosBuscarAntigos({ pular: chamadosPrefixo, limite: falta });
+    chamadosPrefixo += vieram;
+  } catch (err) {
+    mostrarChamadosListaStatus("error", "Não consegui buscar os concluídos antigos.");
+  }
+  chamadosPaginaEmCurso = false;
+  desenharListaChamados();
+}
+
+// Chamado pelo desenho do calendário: busca os meses visíveis e os vizinhos que ainda não vieram.
+function chamadosPedirPeriodo(ini, fim) {
+  if (!chamadosTemMaisAntigos || chamadosTudoPedido) return;
+  const folga = 28 * 24 * 3600 * 1000;
+  [ini - folga, ini, fim, fim + folga].forEach((t) => {
+    const mes = new Date(t).toISOString().slice(0, 7);
+    if (mes + "-01" >= chamadosConcluidosDesde || chamadosMesesPedidos.has(mes)) return;
+    chamadosMesesPedidos.add(mes);
+    chamadosBuscarAntigos({ de: mes + "-01", ate: mes + "-31" }).catch(() => chamadosMesesPedidos.delete(mes));
+  });
+}
+
+async function chamadosBuscarTudo() {
+  if (!chamadosTemMaisAntigos || chamadosTudoPedido) return;
+  chamadosTudoPedido = true;
+  try {
+    await chamadosBuscarAntigos("todos");
+  } catch (err) {
+    chamadosTudoPedido = false;
+    mostrarChamadosListaStatus("error", "Não consegui buscar os concluídos antigos.");
+  }
+  desenharListaChamados();
+}
 let chamadoEditandoAtual = null;
 let chamadoEditContatoEscolhidoId = "";
 let chamadoEditLocalEscolhidoId = "";
@@ -6915,7 +6990,8 @@ function chamadosLegendaAtualizar() {
     const k = b.dataset.status, ligado = Boolean(chamadosFiltroStatus[k]);
     b.classList.toggle("on", ligado);
     b.setAttribute("aria-pressed", String(ligado));
-    b.querySelector("b").textContent = String(contagem[k]);
+    // Com concluídos antigos ainda no servidor, o número é o total de lá.
+    b.querySelector("b").textContent = String(k === "concluido" && chamadosFaltamAntigos() ? chamadosTotalConcluidos : contagem[k]);
   });
 }
 
@@ -7074,6 +7150,24 @@ function marcarFiltroAtivo() {
   });
 }
 
+// Em andamento, Agendados e Concluídos desenham 10 por vez, os mais antigos primeiro (dono, 08/12/2026).
+const CHAMADOS_POR_VEZ = 10;
+const chamadosLimite = { andamento: CHAMADOS_POR_VEZ, agendados: CHAMADOS_POR_VEZ, concluidos: CHAMADOS_POR_VEZ };
+
+function chamadosDesenharGrupo(grupo, lista, chamados, termos) {
+  const pedaco = document.createDocumentFragment();
+  chamados.slice(0, chamadosLimite[grupo]).forEach((c) => pedaco.appendChild(montarCardChamado(c, true, termos)));
+  lista.innerHTML = "";
+  lista.appendChild(pedaco);
+  document.querySelector(`.chamados-exibir-mais[data-grupo="${grupo}"]`).classList.toggle("hidden", chamados.length <= chamadosLimite[grupo]);
+}
+
+document.querySelectorAll(".chamados-exibir-mais").forEach((botao) => botao.addEventListener("click", () => {
+  chamadosLimite[botao.dataset.grupo] += CHAMADOS_POR_VEZ;
+  desenharListaChamados();
+  if (botao.dataset.grupo === "concluidos") chamadosBuscarPagina();
+}));
+
 function desenharListaChamados() {
   const termos = termosDaBusca(chamadosBuscaInput.value);
   const digitosBusca = digitosDaBusca(chamadosBuscaInput.value);
@@ -7082,10 +7176,11 @@ function desenharListaChamados() {
   chamadosLegendaAtualizar();
 
   const porNumero = (x, y) => (Number(x.numero) || 0) - (Number(y.numero) || 0); // do mais antigo (menor número) ao mais recente
-  const semData = chamadosSemData.filter(cabe).sort(porNumero);
+  const semData = chamadosSemData.filter((c) => c.status !== "Concluído" && cabe(c)).sort(porNumero);
   const comDataTodos = chamadosComData.filter(cabe).sort(porNumero);
-  const concluidos = comDataTodos.filter((c) => c.status === "Concluído");
-  const comData = comDataTodos.filter((c) => c.status !== "Concluído");
+  const concluidos = chamadosSemData.filter(cabe).concat(comDataTodos).filter((c) => c.status === "Concluído").sort(porNumero);
+  const emAndamento = comDataTodos.filter((c) => c.status === "Em andamento"); // seção própria (dono, 08/12/2026)
+  const comData = comDataTodos.filter((c) => c.status !== "Concluído" && c.status !== "Em andamento");
 
   // Monta fora da tela e encaixa de uma vez: com a lista inteira sendo
   // redesenhada a cada tecla, um appendChild por card faria o navegador
@@ -7097,21 +7192,20 @@ function desenharListaChamados() {
   listaChamadosSemData.appendChild(pedacoSemData);
 
   chamadosComDataBloco.classList.toggle("hidden", comData.length === 0);
-  const pedacoComData = document.createDocumentFragment();
-  comData.forEach((c) => pedacoComData.appendChild(montarCardChamado(c, true, termos)));
-  listaChamadosComData.innerHTML = "";
-  listaChamadosComData.appendChild(pedacoComData);
+  chamadosDesenharGrupo("agendados", listaChamadosComData, comData, termos);
+
+  document.getElementById("chamados-andamento-bloco").classList.toggle("hidden", emAndamento.length === 0);
+  chamadosDesenharGrupo("andamento", document.getElementById("lista-chamados-andamento"), emAndamento, termos);
 
   const blocoConcluidos = document.getElementById("chamados-concluidos-bloco");
-  const listaConcluidos = document.getElementById("lista-chamados-concluidos");
-  blocoConcluidos.classList.toggle("hidden", concluidos.length === 0);
-  const pedacoConcluidos = document.createDocumentFragment();
-  concluidos.forEach((c) => pedacoConcluidos.appendChild(montarCardChamado(c, true, termos)));
-  listaConcluidos.innerHTML = "";
-  listaConcluidos.appendChild(pedacoConcluidos);
+  const maisAntigos = chamadosFaltamAntigos() && chamadosFiltroStatus.concluido;
+  blocoConcluidos.classList.toggle("hidden", concluidos.length === 0 && !maisAntigos);
+  chamadosDesenharGrupo("concluidos", document.getElementById("lista-chamados-concluidos"),
+    maisAntigos ? concluidos.slice(0, chamadosPrefixo) : concluidos, termos);
+  if (maisAntigos) document.querySelector('.chamados-exibir-mais[data-grupo="concluidos"]').classList.toggle("hidden", chamadosTotalConcluidos <= chamadosLimite.concluidos);
 
   const total = chamadosSemData.concat(chamadosComData).filter((c) => c.status !== "Cancelado").length;
-  const mostrando = semData.length + comData.length + concluidos.length;
+  const mostrando = semData.length + comData.length + emAndamento.length + concluidos.length;
 
   // "Não achei" e "não tem nenhum" são situações diferentes, e quem lê
   // precisa saber qual das duas é -- senão parece que sumiu tudo.
@@ -7128,7 +7222,10 @@ function desenharListaChamados() {
   chamadosBuscaLimpar.classList.toggle("hidden", !chamadosBuscaInput.value);
 }
 
-chamadosBuscaInput.addEventListener("input", desenharListaChamados);
+chamadosBuscaInput.addEventListener("input", () => {
+  desenharListaChamados();
+  if (chamadosBuscaInput.value.trim()) chamadosBuscarTudo(); // a busca alcança também os concluídos antigos
+});
 
 chamadosBuscaInput.addEventListener("keydown", (event) => {
   if (event.key !== "Escape" || !chamadosBuscaInput.value) return;
@@ -7491,6 +7588,7 @@ function agendaConteudoBloco(c, ini, fim, alturaPx) {
 
 function agendaDesenharItens() {
   if (agendaVista === "semana") { agendaSemanaDesenhar(); return; } // AGENDA FUNCOES ROBSON
+  chamadosPedirPeriodo(agendaJanelaInicio, agendaJanelaFim);
   const arrastando = agArraste && agArraste.ativo ? agArraste : null;
   const idArrastado = arrastando && arrastando.tipo !== "novo" ? arrastando.chamado.id : "";
   let html = "";
@@ -8719,6 +8817,7 @@ function agendaSemanaEsqueleto() {
   agendaSemanaEl.innerHTML = `<div class="as-cab" id="as-cab"></div>` +
     `<div class="as-corpo" style="height:${1440 * AS_PX_MIN}px"><div class="as-horas">${horas}</div>` +
     `<div class="as-colunas" id="as-colunas"><div class="as-grade">${cols}<div id="as-passados"></div>${linhas}</div><div class="as-itens" id="as-itens"></div></div></div>`;
+  agendaLinhaObs.observe(document.getElementById("as-cab"));
 }
 
 function agendaSemanaIrPara(parede, ancoraPx) {
@@ -8771,9 +8870,33 @@ function agendaSemanaConteudo(c, ini, fim, altura, inicioAqui) {
   return html;
 }
 
+// A linha da fila fica na mesma altura da linha de baixo do cabeçalho dos dias (só com os dois lado a lado).
+function agendaAlinharLinha() {
+  const vao = document.querySelector("#page-agenda .agenda-fila-titulo");
+  const cab = document.querySelector("#page-agenda .as-cab");
+  if (!vao || !cab || !cab.offsetHeight) return;
+  const topo = cab.getBoundingClientRect().bottom - 1 - vao.getBoundingClientRect().top;
+  const cabe = topo >= 0 && topo < vao.offsetHeight;
+  vao.classList.toggle("com-linha", cabe);
+  if (cabe) vao.style.setProperty("--linha-topo", `${topo}px`);
+  // "Criar chamado" no meio, entre o topo do painel e a linha; a margem de baixo compensa e o resto não se mexe.
+  const botao = document.getElementById("agenda-criar-chamado");
+  botao.style.marginTop = botao.style.marginBottom = "";
+  if (!cabe || !botao.offsetHeight) return;
+  const r = botao.getBoundingClientRect();
+  const sobra = (r.top - vao.parentElement.getBoundingClientRect().top - 1 - (cab.getBoundingClientRect().bottom - 1 - r.bottom)) / 2;
+  const estilo = getComputedStyle(botao);
+  const [cima, baixo] = [parseFloat(estilo.marginTop) - sobra, parseFloat(estilo.marginBottom) + sobra];
+  botao.style.marginTop = `${cima}px`;
+  botao.style.marginBottom = `${baixo}px`;
+}
+// Avisa quando o cabeçalho aparece ou muda de tamanho (a página pode ainda estar escondida na hora de desenhar).
+const agendaLinhaObs = new ResizeObserver(() => agendaAlinharLinha());
+
 function agendaSemanaDesenhar() {
   agendaSemanaEsqueleto();
   const sem = agendaSemanaIni || (agendaSemanaIni = agendaSemanaDe(agAgora()));
+  chamadosPedirPeriodo(sem, sem + 7 * MS_DIA);
   const arrastando = agArraste && agArraste.ativo ? agArraste : null;
   const idArrastado = arrastando && arrastando.tipo !== "novo" ? arrastando.chamado.id : "";
   const plano = arrastando && arrastando.tipo === "base" && arrastando.plano ? arrastando.plano : null;
@@ -8989,7 +9112,7 @@ function agendaDesenharFila() {
   agendaFilaBuscaLimpar.classList.toggle("hidden", !agendaFilaBuscaInput.value);
 
   const ativos = chamadosSemData.concat(chamadosComData)
-    .filter((c) => c.status !== "Cancelado"); // concluídos continuam na fila (dono, 02/12/2026)
+    .filter((c) => c.status !== "Cancelado" && c.status !== "Concluído"); // concluídos só no calendário e em "Consultar" (dono, 08/12/2026)
   document.getElementById("agenda-criar-chamado").classList.remove("hidden"); // sempre visível, com ou sem chamados
   const todos = ativos
     .filter((c) => chamadoCombina(c, termos, digitosBusca))
@@ -9005,19 +9128,8 @@ function agendaDesenharFila() {
     return;
   }
 
-  const agora = new Date();
-  let grupoAtual = null;
-  todos.forEach((c) => {
-    const rotulo = c.criadoEm ? rotuloAgendaGrupo(c.criadoEm, agora) : "Sem data de criação";
-    if (rotulo !== grupoAtual) {
-      grupoAtual = rotulo;
-      const titulo = document.createElement("h2");
-      titulo.className = "agenda-grupo-titulo";
-      titulo.textContent = rotulo;
-      agendaListaEl.appendChild(titulo);
-    }
-    agendaListaEl.appendChild(montarCardFila(c, termos));
-  });
+  // Sem títulos por período ("Este ano"...): no lugar fica o filtro (dono, 08/12/2026).
+  todos.forEach((c) => agendaListaEl.appendChild(montarCardFila(c, termos)));
   agendaMarcarCardsArrastando();
 }
 
@@ -9131,7 +9243,13 @@ async function carregarChamados() {
   }
   chamadosSemData = dados.semData || [];
   chamadosComData = dados.comData || [];
+  chamadosConcluidosDesde = dados.concluidosDesde || "";
+  chamadosTemMaisAntigos = Boolean(dados.temMaisAntigos);
+  chamadosTotalConcluidos = Number(dados.totalConcluidos) || 0;
+  chamadosPrefixo = 0;
+  chamadosJuntarAntigos();
   desenharListaChamados();
+  if (!document.getElementById("page-chamados").classList.contains("hidden")) chamadosBuscarPagina();
   desenharAgenda();
   lembreteAtualizar();
   painelChamadosChegaram("ok");
@@ -9598,11 +9716,24 @@ function irParaConsultarChamados() {
   mostrarAbaChamados("ch-consultar");
 }
 
+// Botão da fila na Agenda, acima de "Concluído" (dono, 08/12/2026).
+// Por ele abre só a consulta, sem as abas (o menu volta ao normal).
+document.getElementById("agenda-fila-janela").addEventListener("click", () => {
+  irParaConsultarChamados();
+  paginaChamados.classList.add("so-consultar");
+});
+
 // Captura: roda antes do ouvinte geral do menu, que é quem mostra a página.
 menuChamados.addEventListener("click", () => {
+  paginaChamados.classList.remove("so-consultar", "so-criar");
   if (paginaChamados.classList.contains("hidden")) mostrarAbaChamados("ch-consultar");
 }, true);
 menuChamados.addEventListener("click", carregarChamadosSeNecessario);
+menuChamados.addEventListener("click", () => {
+  Object.keys(chamadosLimite).forEach((g) => { chamadosLimite[g] = CHAMADOS_POR_VEZ; });
+  desenharListaChamados();
+  chamadosBuscarPagina();
+});
 document.querySelector('.sidebar-item[data-page="agenda"]').addEventListener("click", () => {
   // A ordem importa: quem troca de página é o ouvinte lá de cima, que roda
   // antes deste. Então aqui a #page-agenda já está visível e tem altura de
@@ -9701,12 +9832,19 @@ sairBotao.addEventListener("click", () => {
   chamadosPaginaCarregada = false;
   chamadosSemData = [];
   chamadosComData = [];
+  chamadosAntigos.clear();
+  chamadosMesesPedidos.clear();
+  chamadosTemMaisAntigos = false;
+  chamadosTudoPedido = false;
+  chamadosTotalConcluidos = 0;
+  chamadosPrefixo = 0;
   chamadoEditandoAtual = null;
   chamadoEditContatoEscolhidoId = "";
   soltarAnexos(chamadoEditAnexosNovos);
   chamadoEditAnexosNovos = [];
   listaChamadosSemData.innerHTML = "";
   listaChamadosComData.innerHTML = "";
+  document.getElementById("lista-chamados-andamento").innerHTML = "";
   document.getElementById("lista-chamados-concluidos").innerHTML = "";
   chamadosListaClientes.innerHTML = "";
 
@@ -16867,7 +17005,10 @@ function painelIr(pagina, seletorAba) {
 }
 
 function painelAcao(nome) {
-  if (nome === "novo-chamado") painelIr("chamados", '#page-chamados .subtab[data-subpage="ch-criar"]');
+  // Atalho de novo chamado abre só o formulário, sem a consulta (dono, 08/12/2026).
+  if (nome === "novo-chamado") {
+    if (painelIr("chamados", '#page-chamados .subtab[data-subpage="ch-criar"]')) document.getElementById("page-chamados").classList.add("so-criar");
+  }
   else if (nome === "novo-cliente") painelIr("cadastro", '#page-cadastro .subtab[data-subpage="adicionar"]');
   else if (nome === "novo-documento") painelIr("documentos", '.subtab-doc[data-subdoc="pdfs"]');
   else if (nome === "emitir-nota" && painelIr("documentos", "#aba-doc-notas")) setTimeout(() => nfCampos.busca.focus(), 150);

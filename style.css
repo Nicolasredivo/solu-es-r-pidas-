@@ -8557,6 +8557,7 @@ input[type="text"].cob-busca { width: auto; margin-bottom: 0; padding: 8px 12px;
   /* Chamados: os cartões viram grade (2 a 3 por linha) em vez de faixas esticadas de ponta a ponta. */
   #lista-chamados-sem-data,
   #lista-chamados-com-data,
+  #lista-chamados-andamento,
   #lista-chamados-concluidos {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
@@ -8566,6 +8567,7 @@ input[type="text"].cob-busca { width: auto; margin-bottom: 0; padding: 8px 12px;
 
   #lista-chamados-sem-data > .chamado-card,
   #lista-chamados-com-data > .chamado-card,
+  #lista-chamados-andamento > .chamado-card,
   #lista-chamados-concluidos > .chamado-card {
     margin: 0;
   }
@@ -11002,7 +11004,7 @@ body:has(#page-agenda:not(.hidden)) .topbar {
   #page-agenda .agenda-painel {
     position: relative;
   }
-  #page-agenda .agenda-painel > .agenda-legenda {
+  #page-agenda .agenda-painel > .agenda-historico {
     position: absolute;
     top: -41px;
     left: 0;
@@ -11109,9 +11111,6 @@ body:has(#page-agenda:not(.hidden)) .topbar {
 @container (max-width: 440px) {
   #page-agenda .agenda-legenda { gap: 3px; }
   #page-agenda .agenda-legenda .agenda-chip { padding: 0 4px; gap: 3px; font-size: 0.62rem; }
-}
-@container (max-width: 380px) {
-  #page-agenda .agenda-legenda .agenda-chip .ag-pt { display: none; }
 }
 
 /* ===== "IR PARA O DIA" CENTRADO EM CIMA DO "AGORA" (dono, 01/12/2026). Para desfazer: apagar até "FIM IR PARA O DIA" e o
@@ -11226,7 +11225,7 @@ body:has(#page-agenda:not(.hidden)) .topbar {
   margin-right: auto;
   flex: none;
 }
-#page-agenda .agenda-legenda .agenda-historico .agenda-botao-icone {
+#page-agenda .agenda-historico .agenda-botao-icone {
   width: 26px;
   height: 22px;
   min-height: 0;
@@ -11238,11 +11237,11 @@ body:has(#page-agenda:not(.hidden)) .topbar {
   font-size: 0.82rem !important;
   line-height: 1;
 }
-#page-agenda .agenda-legenda .agenda-historico .agenda-botao-icone:hover:not(:disabled) {
+#page-agenda .agenda-historico .agenda-botao-icone:hover:not(:disabled) {
   border-color: #4a4a4a;
   color: var(--text);
 }
-#page-agenda .agenda-legenda .agenda-historico button:disabled {
+#page-agenda .agenda-historico button:disabled {
   opacity: 0.35;
 }
 /* Linhas do bloco mais espaçadas; a do número/local menor e apagada. */
@@ -11356,10 +11355,11 @@ body:has(#page-agenda:not(.hidden)) .topbar {
   width: 100%;
   margin: 8px 0 0;
   padding: 9px 16px;
-  border: 1px dashed #4a4a4a;
+  /* Destaque sutil no azul do sistema (dono, 08/12/2026). */
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
   border-radius: 8px;
-  background: transparent;
-  color: var(--ag-texto-2);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--text);
   font-size: 0.85rem;
   font-weight: 600;
   line-height: 1.2;
@@ -11374,12 +11374,41 @@ body:has(#page-agenda:not(.hidden)) .topbar {
   stroke-linecap: round;
 }
 #page-agenda .agenda-criar-chamado:hover {
-  border-color: #7a7a7a;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
   color: var(--text);
   filter: none;
 }
-/* Mesmo vão (8px) dos cartões da fila: da busca para a caixa e da caixa para a lista. */
-#page-agenda .agenda-criar-chamado:not(.hidden) + .agenda-lista {
+/* Busca da fila menor no PC (no celular fica 16px para o iPhone não dar zoom). */
+@media (min-width: 768px) {
+  #page-agenda .agenda-painel #agenda-fila-busca {
+    min-height: 0;
+    height: 32px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    font-size: 0.8rem;
+  }
+}
+/* Vão entre o filtro e os cartões. */
+/* Ordem da fila: Criar chamado, vão vazio, busca, filtro, cartões (dono, 08/12/2026). */
+#page-agenda .agenda-painel .agenda-criar-chamado { margin-top: 14px; }
+#page-agenda .agenda-painel .titulo-bloco.agenda-fila-titulo {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-end;
+  box-sizing: border-box;
+  justify-content: center;
+  height: 80px;
+  margin: 0;
+  padding: 0 0 16px;
+  border: none;
+}
+#page-agenda .agenda-painel .agenda-periodo { flex: 0 0 auto; margin: 0; border-bottom: none; }
+/* Filtro "Todos" e legendas de status na mesma linha, entre a busca e os cartões (dono, 08/12/2026). */
+#page-agenda .agenda-painel .agenda-filtros { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; margin-top: 16px; }
+#page-agenda .agenda-filtros .agenda-legenda { flex-wrap: wrap; margin: 0; }
+#page-agenda .agenda-painel #agenda-periodo-botao { margin-bottom: 0; border-bottom-color: transparent; }
+#page-agenda .agenda-painel .agenda-filtros + .agenda-lista {
   margin-top: 8px;
 }
 /* ===== FIM CRIAR CHAMADO ===== */
@@ -11519,6 +11548,7 @@ body:has(#page-chamados:not(.hidden)) .topbar {
 @media (min-width: 900px) {
   #lista-chamados-sem-data,
   #lista-chamados-com-data,
+  #lista-chamados-andamento,
   #lista-chamados-concluidos {
     grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
     grid-auto-rows: 1fr;
@@ -11530,14 +11560,16 @@ body:has(#page-chamados:not(.hidden)) .topbar {
 @media (max-width: 899px) {
   #lista-chamados-sem-data,
   #lista-chamados-com-data,
+  #lista-chamados-andamento,
   #lista-chamados-concluidos { display: flex; flex-direction: column; gap: 8px; }
 }
 /* FIM CHAMADOS CARDS */
 
 /* CHAMADOS DIVISOR */
 #chamados-sem-data-bloco{padding-bottom:24px;margin-bottom:24px;border-bottom:1px solid #343434}
-#chamados-sem-data-bloco .titulo-bloco,#chamados-com-data-bloco .titulo-bloco,#chamados-concluidos-bloco .titulo-bloco{margin:0 0 16px}
-#chamados-com-data-bloco:not(.hidden) + #chamados-concluidos-bloco:not(.hidden){border-top:1px solid #343434;padding-top:24px;margin-top:24px}
+#chamados-sem-data-bloco .titulo-bloco,#chamados-com-data-bloco .titulo-bloco,#chamados-andamento-bloco .titulo-bloco,#chamados-concluidos-bloco .titulo-bloco{margin:0 0 16px}
+#chamados-andamento-bloco:not(.hidden) + #chamados-com-data-bloco:not(.hidden),
+:is(#chamados-com-data-bloco, #chamados-andamento-bloco):not(.hidden) ~ #chamados-concluidos-bloco:not(.hidden){border-top:1px solid #343434;padding-top:24px;margin-top:24px}
 /* FIM CHAMADOS DIVISOR */
 
 /* CHAMADOS INVERTIDO */
@@ -11934,3 +11966,50 @@ body:has(#page-chamados:not(.hidden)) .topbar {
 #lista-chamados-cancelados .chamado-card .chamado-status-badge{display:none !important}
 #lista-chamados-cancelados .chamado-card::after{content:"";position:absolute;left:50%;top:50%;width:195px;height:130px;transform:translate(-50%,-50%);background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 300 200%22%3E%3Cdefs%3E%3Cmask id=%22m%22 maskUnits=%22userSpaceOnUse%22 x=%220%22 y=%220%22 width=%22300%22 height=%22200%22%3E%3Crect width=%22300%22 height=%22200%22 fill=%22%23fff%22/%3E%3Cg transform=%22rotate%28-10 150 100%29%22%3E%3Crect x=%2212%22 y=%2258%22 width=%22276%22 height=%2284%22 fill=%22%23000%22/%3E%3C/g%3E%3C/mask%3E%3C/defs%3E%3Ccircle cx=%22150%22 cy=%22100%22 r=%2276%22 fill=%22none%22 stroke=%22%23e5303a%22 stroke-width=%2216%22 mask=%22url%28%23m%29%22/%3E%3Cg transform=%22rotate%28-10 150 100%29%22%3E%3Crect x=%2216%22 y=%2262%22 width=%22268%22 height=%2276%22 fill=%22none%22 stroke=%22%23e5303a%22 stroke-width=%223.5%22 stroke-dasharray=%2216 9%22/%3E%3Ctext x=%22150%22 y=%22119%22 text-anchor=%22middle%22 font-family=%22Impact, Arial Narrow, Arial Black, sans-serif%22 font-size=%2250%22 font-weight=%22900%22 letter-spacing=%222%22 fill=%22%23e5303a%22%3ECANCELADO%3C/text%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;opacity:.42;pointer-events:none;z-index:2}
 /* FIM CANCELADOS SELO NO MEIO */
+
+/* Consulta: botão para buscar os concluídos antigos (08/12/2026). */
+#page-chamados .chamados-ver-antigos{display:block;width:auto;margin:10px auto 0;padding:6px 14px;min-height:0;background:transparent;border:1px solid #343434;border-radius:6px;box-shadow:none;color:var(--muted);font-size:.78rem;font-weight:600}
+#page-chamados .chamados-ver-antigos:hover{border-color:#4a4a4a;color:var(--text);filter:none}
+#page-chamados .chamados-ver-antigos.hidden{display:none}
+
+/* Linha da fila alinhada com a dos dias do calendário (dono, 08/12/2026); a altura vem do app.js. */
+#page-agenda .agenda-painel .agenda-fila-titulo{position:relative}
+#page-agenda .agenda-painel .agenda-fila-titulo.com-linha::before{content:"";position:absolute;top:var(--linha-topo);left:-16px;right:-16px;border-top:1px solid var(--borda)}
+
+/* Legendas ao lado do "Todos" sem quebrar linha: chips mais justos (dono, 08/12/2026). */
+#page-agenda .agenda-filtros .agenda-legenda .agenda-chip { padding: 0 3px; font-size: 0.6rem; }
+
+/* Mais respiro entre a busca, a linha do filtro e os cartões (dono, 08/12/2026). */
+#page-agenda .agenda-painel .agenda-filtros { margin-top: 26px; }
+#page-agenda .agenda-painel .agenda-filtros + .agenda-lista { margin-top: 22px; }
+
+/* Filtros em cima, busca logo antes dos cartões (dono, 08/12/2026). */
+#page-agenda .agenda-painel .agenda-filtros { margin-top: 0; }
+#page-agenda .agenda-painel .agenda-filtros + .campo-busca-fila { margin-top: 26px; }
+#page-agenda .agenda-painel .campo-busca-fila + .agenda-lista { margin-top: 36px; }
+
+/* Botão acima do filtro "Concluído" (dono, 08/12/2026). */
+#page-agenda .agenda-painel .agenda-filtros { position: relative; }
+#page-agenda .agenda-filtros .agenda-fila-janela { position: absolute; right: 0; bottom: calc(100% + 18px); display: grid; place-items: center; width: 28px; height: 28px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; box-shadow: none; color: var(--ag-texto-2); }
+#page-agenda .agenda-filtros .agenda-fila-janela:hover { background: #1b1b1b; color: var(--text); filter: none; }
+#page-agenda .agenda-fila-janela svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Aberta pelo botão da Agenda: só a consulta, sem as abas (dono, 08/12/2026). */
+#page-chamados.so-consultar > .subtabs { display: none; }
+#page-chamados.so-consultar > #subpage-ch-consultar { grid-column: 1 / -1; }
+/* Em tela muito larga o formulário fica ao lado: some por inteiro, senão a consulta passa por cima dele. */
+#page-chamados.so-consultar > #subpage-ch-criar, #page-chamados.so-consultar > #subpage-ch-criar.hidden { display: none !important; }
+#page-chamados.so-consultar > h1 { grid-column: 1 / -1; }
+
+/* Aberta pelo "Criar chamado": só o formulário "Novo chamado", sem a consulta (dono, 08/12/2026). */
+#page-chamados.so-criar > h1,
+#page-chamados.so-criar > .subtabs,
+#page-chamados.so-criar > #subpage-ch-consultar,
+#page-chamados.so-criar > #subpage-ch-consultar.hidden { display: none !important; }
+#page-chamados.so-criar > #subpage-ch-criar { grid-column: 1 / -1; width: 100%; }
+#page-chamados.so-criar #chamado-form { max-width: none; }
+#page-chamados.so-criar > #subpage-ch-criar::before { content: none; }
+#page-chamados.so-criar .chamado-novo-titulo { display: flex; align-items: center; gap: 12px; height: 40px; margin: 0 0 40px; font-size: 1.4rem; font-weight: 700; letter-spacing: -0.01em; transform: none; }
+#page-chamados.so-criar .chamado-novo-icone { flex: none; width: 38px; height: 38px; border-radius: 11px; border: 1px solid rgba(255,255,255,.18); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbbf24' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center / 21px 21px no-repeat; filter: brightness(0) invert(1); }
+#page-chamados.so-criar #chamado-passo-cliente { top: 0; }
+#page-chamados.so-criar #chamado-passo-cliente label.chamado-rotulo-oculto { margin: 0 !important; }

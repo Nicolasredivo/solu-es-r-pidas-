@@ -72,7 +72,9 @@ function confere(nome, cond, detalhe) {
 
     const chamados = await lista(CAD, 'Chamados');
     const lch = await chamar('listar-chamados');
-    const abertos = chamados.filter((c) => c.fields.Status !== 'Concluído').length;
+    const d = new Date(Date.now() - 3 * 3600 * 1000);
+    const desde = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1)).toISOString().slice(0, 10);
+    const abertos = chamados.filter((c) => c.fields.Status !== 'Concluído' || String(c.fields.Reservado_Inicio || c.createdTime).slice(0, 10) >= desde).length;
     confere('listar-chamados', lch.ok === true && lch.semData.length + lch.comData.length === abertos, { ok: lch.ok, n: lch.semData && lch.semData.length + lch.comData.length, abertos });
 
     const cont = async (b, t) => (await lista(b, t)).length;
