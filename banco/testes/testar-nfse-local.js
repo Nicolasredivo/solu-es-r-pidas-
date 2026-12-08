@@ -187,8 +187,8 @@ const pedido = (extra) => ({
     confere('leiaute novo: sem o grupo <dest> (proibido com indDest 0, E0908)', !/<dest>/.test(xr));
     const xs = montarDps(pedido({ tomador: null }), 'restrita').xml;
     confere('leiaute novo: sem tomador, indDest vem logo depois do prestador', /<\/prest><indDest>0<\/indDest><serv>/.test(xs));
-    confere('a regra do leiaute: restrita sempre nova; produção só a partir de 07/12/2026',
-      usaLeiauteNovo('restrita', '2026-11-30') && !usaLeiauteNovo('producao', '2026-11-30') && !usaLeiauteNovo('producao', '2026-12-06') && usaLeiauteNovo('producao', '2026-12-07'));
+    confere('a regra do leiaute: restrita sempre nova; produção no antigo (endereço atual segue 1.01)',
+      usaLeiauteNovo('restrita', '2026-11-30') && !usaLeiauteNovo('producao', '2026-12-08'));
     if (!usaLeiauteNovo('producao', new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10))) {
       const xp = montarDps(pedido(), 'producao').xml;
       confere('produção de hoje: sem indDest e sem finNFSe (o esquema de produção recusaria)', !/indDest|finNFSe/.test(xp) && /<\/toma><serv>/.test(xp));

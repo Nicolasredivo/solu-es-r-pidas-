@@ -59,7 +59,7 @@ try {
   # 16/11/2026). So GET, so a lista de documentos, e o endereco e montado aqui (nunca vem de fora).
   $adn = $p.servico -eq 'adn'
   # /nfse/<chave>/eventos = pedido de evento (cancelamento, 16/11/2026); os outros sao emissao e consultas.
-  $evento = (-not $adn) -and ($p.caminho -match '^/nfse/\d{50}/eventos$')
+  $evento = (-not $adn) -and ($p.caminho -match '^/nfse/[0-9A-Z]{50}/eventos$')
   if ($adn) {
     if ($p.metodo -ne 'GET') { throw 'o ADN e so para leitura' }
     if ($p.caminho -notmatch '^/contribuintes/DFe/\d{1,15}$') { throw 'caminho nao permitido' }

@@ -112,24 +112,24 @@ function idDaDps(numero, emissor) {
 //     indDest 0 = o destinatário do serviço é o próprio tomador (é sempre o caso aqui: o condomínio/empresa que
 //     contrata é quem recebe o serviço); com 0 o grupo <dest> NÃO pode ir (regra E0908). Sem indDest a restrita
 //     recusa com E1235 (falha de esquema), visto em 30/11/2026.
-// Leiaute ANTIGO = o da produção hoje (esquemas v1.01 de 09/02/2026, notas reais aceitas até 26/11/2026): sem
-//   finNFSe, cNBS depois da descrição e SEM indDest na raiz (lá ele só existe dentro do grupo IBSCBS, que não
-//   mandamos). Elemento a mais fora de ordem dá E1235 na produção: por isso o novo não vai antes da hora.
-// Quando a produção muda: o cronograma do governo (notícia de 25/11/2026, "inicial/proposto") põe os Releases
-// 1 e 2 em produção em 07/12/2026. Para não depender de mexer no código se a data mudar, o nfse-config.json
-// aceita "leiauteNovoProducaoDesde": "AAAA-MM-DD" (outra data) ou false (nunca, até alguém trocar).
-const LEIAUTE_NOVO_PRODUCAO_DESDE = CONFIG.leiauteNovoProducaoDesde === undefined ? '2026-12-07' : CONFIG.leiauteNovoProducaoDesde;
+// Leiaute ANTIGO = o do endereço de produção atual (esquemas v1.01 de 09/02/2026): sem finNFSe, cNBS depois da
+//   descrição e SEM indDest na raiz. Elemento a mais ou fora de ordem dá E1235 (falha de esquema).
+// 08/12/2026: o governo avisou que o formato novo (versão 1.02) vai para endereços NOVOS de emissão e que o
+// atual continua no 1.01 por um período (migrar até 01/01/2027). Por isso a produção volta ao ANTIGO. Se o
+// governo recusar com E1235, emitir() tenta uma vez o outro formato (recusa não cria nota, não duplica).
+// O nfse-config.json aceita "leiauteNovoProducaoDesde": "AAAA-MM-DD" para a produção começar pelo novo.
+const LEIAUTE_NOVO_PRODUCAO_DESDE = CONFIG.leiauteNovoProducaoDesde;
 function usaLeiauteNovo(ambiente, dia) {
   if (ambiente !== 'producao') return true; // Produção Restrita: sempre o leiaute novo
   return typeof LEIAUTE_NOVO_PRODUCAO_DESDE === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(LEIAUTE_NOVO_PRODUCAO_DESDE) && dia >= LEIAUTE_NOVO_PRODUCAO_DESDE;
 }
 
-function montarDps(p, ambiente = AMBIENTE) {
+function montarDps(p, ambiente = AMBIENTE, leiauteNovo) {
   const producao = ambiente === 'producao';
   const em = emissorDe(p.emissor);
   const id = idDaDps(p.numero, p.emissor);
   const { dhEmi, dCompet } = agoraBrasilia();
-  const novo = usaLeiauteNovo(ambiente, dCompet);
+  const novo = leiauteNovo === undefined ? usaLeiauteNovo(ambiente, dCompet) : leiauteNovo;
   const toma = p.tomador
     ? `<toma>${p.tomador.cpf ? `<CPF>${so(p.tomador.cpf)}</CPF>` : `<CNPJ>${so(p.tomador.cnpj)}</CNPJ>`}<xNome>${escapar(p.tomador.nome)}</xNome><end><endNac><cMun>${so(p.tomador.endereco.municipioIbge)}</cMun><CEP>${so(p.tomador.endereco.cep)}</CEP></endNac>${enderecoXml(p.tomador.endereco)}</end></toma>`
     : '';
@@ -165,15 +165,25 @@ function falarComSefin(pedido, emissor) {
 
 const tag = (xml, nome) => (xml.match(new RegExp(`<${nome}>([^<]*)</${nome}>`)) || [])[1] || '';
 
-async function emitir(p) {
+const lerCorpo = (r) => { try { return JSON.parse(r.corpo) || {}; } catch (e) { return {}; } };
+const errosDe = (j) => j.erros || j.Erros || [];
+const falhaDeEsquema = (r) => !r.falha && r.status !== 201 && errosDe(lerCorpo(r)).some((e) => e.Codigo === 'E1235');
+
+// "enviar" só é trocado nos testes, para conferir a troca de formato sem falar com o governo.
+async function emitir(p, enviar = falarComSefin) {
   const erros = conferirPedido(p);
   if (erros.length) return { http: 400, ok: false, erros: erros.map((d) => ({ descricao: d })) };
   const { id, xml } = montarDps(p);
-  const r = await falarComSefin({ metodo: 'POST', caminho: '/nfse', id, xml }, p.emissor);
+  let r = await enviar({ metodo: 'POST', caminho: '/nfse', id, xml }, p.emissor);
+  if (falhaDeEsquema(r)) {
+    // Recusada pelo formato (nada foi criado): tenta uma vez o outro leiaute.
+    const outro = montarDps(p, AMBIENTE, !xml.includes('<indDest>'));
+    const r2 = await enviar({ metodo: 'POST', caminho: '/nfse', id, xml: outro.xml }, p.emissor);
+    if (!falhaDeEsquema(r2)) r = r2; // os dois recusados pelo formato: vale o erro do primeiro
+  }
   // Sem resposta a nota pode ter saído: quem chamou consulta /dps/<id> antes de tentar de novo.
   if (r.falha) return { http: 502, ok: false, idDps: id, semResposta: true, erros: [{ descricao: r.falha }] };
-  let j = {};
-  try { j = JSON.parse(r.corpo); } catch (e) { /* resposta fora do padrão: cai no erro abaixo */ }
+  const j = lerCorpo(r);
   if (r.status === 201 && j.chaveAcesso && j.nfseXmlGZipB64) {
     const nota = zlib.gunzipSync(Buffer.from(j.nfseXmlGZipB64, 'base64')).toString('utf8');
     return {
@@ -181,7 +191,7 @@ async function emitir(p) {
       numeroNota: tag(nota, 'nNFSe'), situacao: tag(nota, 'cStat'), nfseXml: nota, alertas: j.alertas || [],
     };
   }
-  const lista = j.erros || j.Erros || [];
+  const lista = errosDe(j);
   return {
     http: 422, ok: false, idDps: id, statusSefin: r.status,
     erros: lista.length ? lista.map((e) => ({ codigo: e.Codigo, descricao: e.Descricao, complemento: e.Complemento })) : [{ descricao: `resposta inesperada (HTTP ${r.status})` }],
@@ -211,6 +221,8 @@ async function consultarDps(id, emissor) {
 // Evento e101101 do leiaute 1.01: "PRE" + chave(50) + tipo do evento(6) = Id de 59 caracteres (o 1.01 tirou o
 // nPedRegEvento). Vai assinado, como a DPS, para POST /nfse/<chave>/eventos. Motivos do governo: 1 = erro na
 // emissão, 2 = serviço não prestado, 9 = outros; a justificativa tem de 15 a 255 caracteres.
+// 50 posições; a NT 009 (Release 3) passa a usar letras maiúsculas no código final da chave.
+const CHAVE_ACESSO = /^[0-9A-Z]{50}$/;
 const MOTIVOS_CANCELAMENTO = { 1: 'Erro na emissão', 2: 'Serviço não prestado', 9: 'Outros' };
 const limparJustificativa = (v) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -219,7 +231,7 @@ function conferirCancelamento(p) {
   const em = emissorDe(p.emissor);
   if (!em) erros.push('emissor desconhecido ou sem configuração neste servidor');
   const chave = String(p.chave || '');
-  if (!/^\d{50}$/.test(chave)) erros.push('chave de acesso inválida');
+  if (!CHAVE_ACESSO.test(chave)) erros.push('chave de acesso inválida');
   // A chave leva o CNPJ de quem emitiu (posições 10 a 23): nota de um CNPJ nunca é cancelada pelo certificado do outro.
   else if (em && chave.slice(9, 23) !== em.cnpj) erros.push('a chave não é deste emissor');
   if (!MOTIVOS_CANCELAMENTO[p.motivo]) erros.push('motivo inválido (1, 2 ou 9)');
@@ -302,13 +314,13 @@ function fatProcessar(dados, doc, cnpj) {
   let xml = '';
   try { xml = zlib.gunzipSync(Buffer.from(String(doc.ArquivoXml || ''), 'base64')).toString('utf8'); } catch (e) { return; }
   if (FAT_CANCELAMENTOS.test(xml)) {
-    const chave = (xml.match(/<chNFSe>(\d{50})<\/chNFSe>/) || [])[1];
+    const chave = (xml.match(/<chNFSe>([0-9A-Z]{50})<\/chNFSe>/) || [])[1];
     if (chave) dados.canceladas[chave] = true;
     return;
   }
   if (!/<infNFSe[\s>]/.test(xml)) return;
   if ((xml.match(/<emit>\s*<CNPJ>(\d{14})<\/CNPJ>/) || [])[1] !== cnpj) return;
-  const chave = /^\d{50}$/.test(String(doc.ChaveAcesso || '')) ? String(doc.ChaveAcesso) : (xml.match(/<infNFSe[^>]*Id="NFS(\d{50})"/) || [])[1];
+  const chave = CHAVE_ACESSO.test(String(doc.ChaveAcesso || '')) ? String(doc.ChaveAcesso) : (xml.match(/<infNFSe[^>]*Id="NFS([0-9A-Z]{50})"/) || [])[1];
   const emissao = tag(xml, 'dhEmi').slice(0, 10);
   const valor = Number(tag(xml, 'vServ'));
   if (!chave || !/^\d{4}-\d{2}-\d{2}$/.test(emissao) || !isFinite(valor)) return;
@@ -462,4 +474,4 @@ if (require.main === module) {
   });
   servidor.listen(PORTA, '127.0.0.1', () => console.log(new Date().toISOString(), `NFS-e local ouvindo em http://127.0.0.1:${PORTA} (ambiente: ${AMBIENTE})`));
 }
-module.exports = { montarDps, usaLeiauteNovo,conferirPedido, montarCancelamento, conferirCancelamento, fatProcessar, fatResumo };
+module.exports = { emitir, montarDps, usaLeiauteNovo, conferirPedido, montarCancelamento, conferirCancelamento, fatProcessar, fatResumo };
