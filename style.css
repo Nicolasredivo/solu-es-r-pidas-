@@ -12271,3 +12271,8 @@ button.ext-mais:disabled{opacity:.6;cursor:default}
   #cob-extrato .ext-cols .ext-obs-rot{display:flex;position:absolute;top:0;left:var(--ext-obs-x,-320px);width:var(--ext-obs-w,300px);flex:none}
   #cob-extrato .ext-obs textarea::placeholder{color:transparent}
 }
+/* Pesquisa do extrato: solta embaixo do botão do calendário (não ocupa espaço, nada se mexe); a largura vem do botão. */
+#cob-extrato .ext-esq{position:relative}
+#cob-extrato .ext-busca{position:absolute;left:0;top:calc(100% + 8px);width:206px;height:28px;box-sizing:border-box;padding:0 12px;font-size:.76rem;color:#fff;background:#222;border:1px solid #3a3a3a;border-radius:8px;outline:none;z-index:1}
+#cob-extrato .ext-busca::placeholder{color:#8a8a8a}
+#cob-extrato .ext-busca:focus{border-color:#5a5a5a}

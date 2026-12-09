@@ -71,7 +71,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.09c";
+const APP_VERSION = "2026.12.09d";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -18809,6 +18809,8 @@ function extPadrao() { const hoje = hojeISO(); return { inicio: cobSomaDias(hoje
 // Com data escolhida no calendário (extCustom), carrega o período escolhido inteiro e não tem "Exibir mais".
 let extCustom = false;
 let extExtra = [];
+let extBusca = ""; // texto da pesquisa do extrato
+let extCampoBuscaEl = null;
 let extSemMais = ""; // dia a partir do qual não há movimentações mais antigas (acabou o "Exibir mais")
 let extCarregandoMais = false;
 // Soma do que se mexeu DEPOIS do fim do período mostrado (só preciso quando o período termina antes de hoje):
@@ -19011,10 +19013,41 @@ function extCalendario() {
 let extOrdem = "recente";
 let extFiltro = "todos";
 // Limpar (09/12/2026, dono): volta ordem, filtro e período ao padrão (mais recente primeiro, tudo, últimos 30 dias).
+// Pesquisa (09/12/2026, dono): embaixo do filtro de data, solta sobre o espaço livre (não mexe em nenhum espaçamento).
+// Acha por cliente, tipo, observação, conta, valor ou data.
+const extSemAcento = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function extBate(x, termo) {
+  const alvo = extSemAcento([x.cliente, x.descricao, x.obs, x.conta, dataBonita(x.data), dinheiro(Math.abs(x.valor)), String(Math.abs(x.valor)).replace(".", ",")].join(" "));
+  return termo.split(/\s+/).filter(Boolean).every((pedaco) => alvo.includes(pedaco));
+}
+function extCampoBusca() {
+  if (!extCampoBuscaEl) {
+    const c = cobEl("input", "ext-busca");
+    c.type = "search";
+    c.placeholder = "Pesquisar";
+    c.autocomplete = "off";
+    c.setAttribute("aria-label", "Pesquisar no extrato");
+    let espera = null;
+    c.addEventListener("input", () => {
+      clearTimeout(espera);
+      espera = setTimeout(() => {
+        extBusca = c.value;
+        const fim = c.selectionStart;
+        extDesenhar(extUltimo);
+        c.focus();
+        try { c.setSelectionRange(fim, fim); } catch (e) {}
+      }, 180);
+    });
+    extCampoBuscaEl = c;
+  }
+  extCampoBuscaEl.value = extBusca;
+  return extCampoBuscaEl;
+}
 function extLimparBotao() {
   const botao = cobBotao("", () => {
     extOrdem = "recente";
     extFiltro = "todos";
+    extBusca = "";
     extCustom = false;
     extAbrir();
   }, "cob-ordenar-botao");
@@ -19067,6 +19100,12 @@ function extOrdenarBotao() {
 // mede as tabelinhas e a lista e passa as medidas para o CSS (muda com a largura da tela).
 function extAlinharColunas() {
   const pag = extEls.pagina;
+  const calBtn = pag.querySelector(".ext-periodo-botao");
+  const busca = pag.querySelector(".ext-busca");
+  if (calBtn && busca) {
+    const largura = calBtn.getBoundingClientRect().width;
+    if (largura) busca.style.width = largura + "px";
+  }
   const cols = [...pag.querySelectorAll(".ext-cols .ext-mini-card:not(.ext-obs-rot)")];
   const item = pag.querySelector(".ext-item");
   if (cols.length < 2 || !item) return;
@@ -19119,7 +19158,7 @@ function extDesenhar(r) {
   // No canto direito, o saldo de agora, só para olhar (08/12/2026, dono): o mesmo número do cartão do Financeiro.
   const topo = cobEl("div", "ext-topo");
   const esq = cobEl("div", "ext-esq");
-  esq.append(extCalendario(), extOrdenarBotao(), extFiltrarBotao(), extLimparBotao());
+  esq.append(extCalendario(), extOrdenarBotao(), extFiltrarBotao(), extLimparBotao(), extCampoBusca());
   topo.append(esq);
   if (cobDados) {
     const contas = ["CNPJ 1", "CNPJ 2"].map((k) => (cobDados.contas || {})[k] || {});
@@ -19156,7 +19195,8 @@ function extDesenhar(r) {
     return;
   }
   // Filtrar (09/12/2026, dono): tudo, só entradas, só saídas ou uma das contas.
-  const itens = (r.itens || []).concat(extExtra).filter((x) => extFiltro === "todos" || (extFiltro === "entradas" ? x.valor > 0 : extFiltro === "saidas" ? x.valor < 0 : x.conta === extFiltro));
+  const itens = (r.itens || []).concat(extExtra).filter((x) => extFiltro === "todos" || (extFiltro === "entradas" ? x.valor > 0 : extFiltro === "saidas" ? x.valor < 0 : x.conta === extFiltro))
+    .filter((x) => !extBusca.trim() || extBate(x, extSemAcento(extBusca.trim())));
   // Ordenar por (09/12/2026, dono): sem escolha, a ordem que veio (mais recente primeiro).
   if (extOrdem === "antiga") itens.reverse();
   else if (extOrdem === "maior") itens.sort((a, b) => Number(b.valor) - Number(a.valor));
@@ -19212,7 +19252,7 @@ function extDesenhar(r) {
     tabela.append(linha);
   }
   const soma = cobEl("div", "rec-linha rec-soma");
-  soma.append(cobEl("span", "", extSemMais ? `Não há movimentações anteriores a ${dataBonita(extSemMais)}.` : `Saldo de ${periodoTexto} · ${cobPlural(itens.length, "movimentação", "movimentações")}`), cobEl("strong", Number(tot.saldo) < 0 ? "cob-vermelho" : "", dinheiro(extFiltro === "todos" && !extExtra.length ? tot.saldo : cobSoma(itens, (x) => x.valor))));
+  soma.append(cobEl("span", "", extSemMais ? `Não há movimentações anteriores a ${dataBonita(extSemMais)}.` : `Saldo de ${periodoTexto} · ${cobPlural(itens.length, "movimentação", "movimentações")}`), cobEl("strong", Number(tot.saldo) < 0 ? "cob-vermelho" : "", dinheiro(extFiltro === "todos" && !extExtra.length && !extBusca.trim() ? tot.saldo : cobSoma(itens, (x) => x.valor))));
   tabela.append(soma);
   bloco.append(tabela);
   p.append(bloco);
