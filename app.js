@@ -71,7 +71,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.08i";
+const APP_VERSION = "2026.12.08j";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -18949,7 +18949,18 @@ function extDesenhar(r) {
   p.innerHTML = "";
   // 08/12/2026 (dono): sem o botão "A receber" aqui; tocar em Financeiro no menu volta. "Extrato" vai ao lado do título (style.css).
   // Filtro: um botão pequeno com o período; o calendário abre para tocar no dia inicial e no final (08/12/2026, dono).
-  p.append(extCalendario());
+  // No canto direito, o saldo de agora, só para olhar (08/12/2026, dono): o mesmo número do cartão do Financeiro.
+  const topo = cobEl("div", "ext-topo");
+  topo.append(extCalendario());
+  if (cobDados) {
+    const contas = ["CNPJ 1", "CNPJ 2"].map((k) => (cobDados.contas || {})[k] || {});
+    const semLeitura = ["CNPJ 1", "CNPJ 2"].filter((k, i) => contas[i].erro);
+    const cartao = cobEl("div", "ext-saldo");
+    cartao.append(cobEl("small", "", "Saldo"), cobEl("strong", "", dinheiro(cobSoma(contas, (c) => c.saldo))));
+    if (semLeitura.length) cartao.append(cobEl("em", "", `sem leitura do ${semLeitura.join(" e ")}`));
+    topo.append(cartao);
+  }
+  p.append(topo);
   const periodoTexto = `${dataBonita(extPeriodo.inicio)} a ${dataBonita(extPeriodo.fim)}`;
   if (!r) { p.append(cobEl("p", "doc-hint", `Buscando as movimentações de ${periodoTexto}...`)); return; }
   if (!r.ok) {
