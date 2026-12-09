@@ -12183,3 +12183,91 @@ button.ext-periodo-botao svg{width:13px;height:13px}
 .ext-esq{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .ext-esq .cob-ordenar-botao{padding:5px 11px;font-size:.74rem;border-radius:8px;font-weight:500}
 .ext-esq .cob-ordenar-menu{right:auto;left:0}
+button.ext-mais{display:block;width:auto;margin:14px auto 4px;padding:8px 22px;font-size:.8rem;font-weight:600;color:#e6e6e6;background:#222;border:1px solid #3a3a3a;border-radius:9px;box-shadow:none}
+button.ext-mais:hover{background:#2a2a2a;border-color:#555}
+button.ext-mais:disabled{opacity:.6;cursor:default}
+#cob-extrato .ext-valor{font-size:.88rem}
+#cob-extrato .ext-valor{font-size:.78rem}
+#cob-extrato .ext-credito{color:#43864f}
+#cob-extrato .rec-data strong{font-size:.8rem}
+#cob-extrato .rec-data small{font-size:.66rem}
+#cob-extrato .rec-cliente-nome strong{font-size:.8rem}
+#cob-extrato .rec-cliente small{font-size:.68rem}
+#cob-extrato .rec-cliente .cob-tag{font-size:.62rem}
+#cob-extrato .rec-cliente .cob-tag{font-size:.54rem;padding:1px 5px}
+#cob-extrato .rec-soma span{font-size:.74rem}
+#cob-extrato .ext-item .rec-cliente{align-self:stretch;justify-content:center;border-left:1px solid #3a3a3a;padding-left:9px;margin-left:-9px}
+#cob-extrato .ext-topo{margin-bottom:28px}
+#cob-extrato .ext-topo{margin-bottom:48px}
+#cob-extrato .ext-topo{margin-bottom:72px}
+#cob-extrato .ext-topo{margin-bottom:100px}
+#page-financeiro .ext-cols{margin-top:62px}
+#cob-extrato .ext-cols .ext-mini-card{justify-content:center;color:#9a9a9a;font-size:.7rem}
+@media (min-width:1024px){
+  #cob-extrato .ext-item.ext-com-obs{grid-template-columns:72px minmax(0,300px) minmax(200px,320px) minmax(120px,1fr)}
+}
+#page-financeiro .ext-cols{margin-top:50px}
+#cob-extrato .ext-saldodia{grid-area:sdia;display:block;text-align:right;font-size:.78rem;font-weight:600;color:#cfcfcf;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Celular (09/12/2026, dono): o saldo do dia vai embaixo do valor da movimentação. */
+#cob-extrato .ext-item.ext-com-obs{grid-template-areas:"data cli valor" "data cli sdia" ". obs obs"}
+#cob-extrato .ext-saldodia{font-size:.7rem;font-weight:500;color:#9a9a9a;margin-top:2px}
+#cob-extrato .ext-saldodia::before{content:"saldo "}
+@media (min-width:1024px){
+  #cob-extrato .ext-item.ext-com-obs{grid-template-columns:72px minmax(0,300px) minmax(200px,320px) minmax(0,1fr) var(--ext-w1,120px) calc(var(--ext-w2,121px) + var(--ext-gap,6px));grid-template-areas:"data cli obs . valor sdia";column-gap:0}
+  #cob-extrato .ext-item.ext-com-obs>.rec-cliente{margin-right:18px}
+  #cob-extrato .ext-item.ext-com-obs>.ext-obs{margin-right:18px}
+  #cob-extrato .ext-item.ext-com-obs>.rec-data{margin-right:18px}
+  #cob-extrato .ext-saldodia{margin-left:var(--ext-gap,6px);padding-right:12px;margin-top:0;font-size:.78rem;font-weight:600;color:#cfcfcf}
+  #cob-extrato .ext-saldodia::before{content:none}
+  #cob-extrato .ext-item .ext-valor{padding-right:12px}
+}
+@media (min-width:1024px){
+  #cob-extrato .ext-item .ext-valor,#cob-extrato .ext-saldodia{position:relative;left:var(--ext-desl,15px);text-align:center;padding-right:0}
+}
+#cob-extrato .ext-esq{max-width:calc(100% - 262px)}
+@media (min-width:1024px){
+  #cob-extrato .ext-saldodia{align-self:stretch;display:flex;align-items:center;justify-content:center;border-left:1px solid #3a3a3a}
+}
+/* Linhas verticais contínuas: cada coluna estica pela folga de cima e de baixo da linha, sem quebrar entre uma movimentação e outra. */
+#cob-extrato .ext-item .rec-cliente{margin-top:-12px;margin-bottom:-12px;padding-top:12px;padding-bottom:12px}
+@media (min-width:1024px){
+  #cob-extrato .ext-saldodia{margin-top:-12px;margin-bottom:-12px;padding-top:12px;padding-bottom:12px}
+}
+@media (min-width:1024px){
+  /* Linha de divisão exatamente no meio do vão entre as tabelinhas "Mov. ($)" e "Saldo dia ($)". */
+  #cob-extrato .ext-saldodia{border-left:0}
+  #cob-extrato .ext-saldodia::after{content:"";position:absolute;left:calc(var(--ext-gap,6px) / -2);top:0;bottom:0;border-left:1px solid #3a3a3a}
+}
+#cob-extrato .ext-valor{font-weight:400}
+@media (min-width:1024px){#cob-extrato .ext-saldodia{font-size:.72rem}}
+#cob-extrato .ext-cols .ext-mini-card{height:28px;box-sizing:border-box}
+@media (min-width:1024px){
+  /* Linha de divisão à esquerda da coluna Mov., contínua de uma movimentação à outra. */
+  #cob-extrato .ext-item .ext-valor{align-self:stretch;display:flex;align-items:center;justify-content:center;margin-top:-12px;margin-bottom:-12px;padding-top:12px;padding-bottom:12px}
+  #cob-extrato .ext-item .ext-valor::before{content:"";position:absolute;left:calc(var(--ext-gap,6px) / -2);top:0;bottom:0;border-left:1px solid #3a3a3a}
+}
+@media (min-width:1024px){
+  /* Observação encostada na divisão da coluna Mov.; o nome do cliente ocupa o espaço que sobra. */
+  #cob-extrato .ext-item.ext-com-obs{grid-template-columns:72px minmax(0,1fr) minmax(200px,320px) var(--ext-w1,120px) calc(var(--ext-w2,121px) + var(--ext-gap,6px));grid-template-areas:"data cli obs valor sdia"}
+}
+/* Telas de computador estreitas (até 1279px): a observação desce para baixo do nome, para o nome não ficar espremido. */
+@media (min-width:1024px) and (max-width:1279px){
+  #cob-extrato .ext-item.ext-com-obs{grid-template-columns:72px minmax(0,1fr) var(--ext-w1,120px) calc(var(--ext-w2,121px) + var(--ext-gap,6px));grid-template-areas:"data cli valor sdia" ". obs valor sdia"}
+  #cob-extrato .ext-item.ext-com-obs>.ext-obs{margin-top:8px;margin-right:18px}
+}
+@media (min-width:1024px) and (max-width:1279px){
+  /* A linha entre data e nome passa a ser do fundo da linha toda (o nome e a observação ficam em duas fileiras). */
+  #cob-extrato .ext-item.ext-com-obs{background:linear-gradient(#3a3a3a,#3a3a3a) 67px 0 / 1px 100% no-repeat}
+  #cob-extrato .ext-item.ext-com-obs>.rec-cliente{border-left:0;margin:0 0 0 -9px;padding:0 0 0 9px}
+}
+@media (min-width:1280px){
+  #cob-extrato .ext-item.ext-com-obs>.ext-obs{justify-self:end;width:100%;margin-right:8px}
+}
+#cob-extrato .ext-obs textarea,#cob-extrato .ext-obs textarea:focus{color:#fff}
+/* Tabelinha "Observação" em cima do campo; só em tela larga (1280px+), onde a observação fica ao lado do nome. */
+#cob-extrato .ext-cols{position:relative}
+#cob-extrato .ext-cols .ext-obs-rot{display:none}
+@media (min-width:1280px){
+  #cob-extrato .ext-cols .ext-obs-rot{display:flex;position:absolute;top:0;left:var(--ext-obs-x,-320px);width:var(--ext-obs-w,300px);flex:none}
+  #cob-extrato .ext-obs textarea::placeholder{color:transparent}
+}
