@@ -125,6 +125,7 @@ Chave em `C:\Users\rediv\chave-n8n.txt` (fora do repositório e do OneDrive; n8n
 - **Publicado 2026.12.09b (09/12)** — Documentos: comunicado, laudo e recibo também se ajustam ao tanto de texto (logo e fontes menores e, se não couber, segunda página), igual ao orçamento.
 - **Publicado 2026.12.09c (09/12)** — Extrato: mostra os últimos 30 dias e "Exibir mais" traz mais 30 (data escolhida carrega tudo; quando acaba, avisa "Não há movimentações anteriores a ..."); botão Limpar; tabelinhas Mov. ($), Saldo dia ($) e Observação com colunas e linhas de divisão alinhadas por medida; saldo do dia em cada linha (também no celular); fontes menores, valores sem negrito, observação em branco; "Pago em" desligado (um `false` no código volta); descrição sem "recebido/pago/enviado" (taxas ficam).
 - **Publicado 2026.12.09d (09/12)** — Extrato: campo de pesquisa embaixo do filtro de data (cliente, tipo, observação, conta, valor ou data; só no que já está carregado), do mesmo tamanho do botão do calendário e sem mexer no resto da tela.
+- **Publicado 2026.12.09e (09/12)** — Extrato: cartão de saldo do canto com 50px de altura (era 48px).
 - Botão "Navegar até lá" do Atendimento (2 linhas sem commit) foi DESCARTADO pelo dono em 30/11.
 - Teste visual sem login: no painel do navegador em `localhost:8099` gravar `sr_sessao` falso e `n8n_base_url=http://127.0.0.1:9` (nunca no site publicado), desregistrar o service worker e limpar caches antes de recarregar (senão vem a versão velha).
 
