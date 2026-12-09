@@ -122,6 +122,7 @@ Chave em `C:\Users\rediv\chave-n8n.txt` (fora do repositório e do OneDrive; n8n
 - **Publicado 2026.12.08i (08/12)** — Correção: o extrato com movimentações dava "Algo deu errado" (faltava o total usado na linha de saldo). Testar o extrato sempre com itens, não só vazio.
 - **Publicado 2026.12.08j (08/12)** — Extrato: cartãozinho "Saldo" (só leitura, valor em verde) no canto direito, na linha do período.
 - **Publicado 2026.12.09a (09/12)** — Extrato: card de saldo maior, dois cardzinhos com o saldo do CNPJ 1 e do CNPJ 2 embaixo dele, botões Ordenar por (recente, antiga, maior/menor valor, cliente) e Filtrar (entradas, saídas, CNPJ 1, CNPJ 2), que fecham ao clicar fora. Documentos: orçamento se ajusta ao tanto de texto (logo e fontes menores e, se não couber, segunda página); campo Cliente vem com a razão social.
+- **Publicado 2026.12.09b (09/12)** — Documentos: comunicado, laudo e recibo também se ajustam ao tanto de texto (logo e fontes menores e, se não couber, segunda página), igual ao orçamento.
 - Botão "Navegar até lá" do Atendimento (2 linhas sem commit) foi DESCARTADO pelo dono em 30/11.
 - Teste visual sem login: no painel do navegador em `localhost:8099` gravar `sr_sessao` falso e `n8n_base_url=http://127.0.0.1:9` (nunca no site publicado), desregistrar o service worker e limpar caches antes de recarregar (senão vem a versão velha).
 

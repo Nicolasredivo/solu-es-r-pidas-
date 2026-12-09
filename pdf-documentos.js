@@ -266,16 +266,68 @@
     return curY;
   }
 
+  // ---- Ajuste automático ao tanto de texto (09/12/2026, dono), igual ao do orçamento: tenta a página como sempre;
+  // se não couber, diminui a logo do centro e as fontes aos poucos; se ainda não couber, continua numa segunda página.
+  const ESCALAS_PAG = [{ logo: 0.70, fs: 1 }, { logo: 0.62, fs: 0.95 }, { logo: 0.54, fs: 0.9 }, { logo: 0.46, fs: 0.85 }];
+  const BAIXO = 1.6 * CM;
+
+  function ajustar(p, a, fluxo) {
+    let escolhida = null;
+    p.seco = true;
+    for (const e of ESCALAS_PAG) {
+      p.paginas = 1;
+      fluxo(p, a, e);
+      if (p.paginas === 1) { escolhida = e; break; }
+    }
+    p.seco = false;
+    p.paginas = 1;
+    fluxo(p, a, escolhida || ESCALAS_PAG[0]);
+  }
+
+  // Se o bloco (altura h) não cabe embaixo de y, vai para uma nova página (cabeçalho menor). Devolve o y a usar.
+  function garantir(p, y, h) {
+    if (y - h >= BAIXO) return y;
+    p.novaPagina();
+    return desenharCabecalho(p, 0.40) - 0.8 * CM;
+  }
+
+  function nLinhasCampo(p, rotulo, valor, tamanho, fonteRotulo = "Helvetica-Bold", fonte = "Helvetica") {
+    const valorX = LEFT_M + p.largura(rotulo, fonteRotulo, tamanho) + 0.25 * CM;
+    const maxX = W - RIGHT_M;
+    let n = 0, atual = "";
+    for (const w of String(valor || "").split(" ")) {
+      const tentativa = (atual + " " + w).trim();
+      const limite = n === 0 ? maxX - valorX : maxX - LEFT_M;
+      if (p.largura(tentativa, fonte, tamanho) > limite && atual) { n++; atual = w; } else atual = tentativa;
+    }
+    return n + 1;
+  }
+
+  // Altura que um parágrafo colorido vai ocupar (mede sem desenhar).
+  function alturaParagrafo(p, segmentos, opc) {
+    const antes = p.seco;
+    p.seco = true;
+    const fim = paragrafoColorido(p, segmentos, 0, opc);
+    p.seco = antes;
+    return -fim;
+  }
+
   // ----------------------------------------------------------- documentos
 
   function gerarComunicado(p, a) {
-    const y = desenharCabecalho(p);
+    ajustar(p, a, comunicadoFluxo);
+    return nomeArquivo("comunicado", a.cliente || a.endereco);
+  }
+
+  function comunicadoFluxo(p, a, esc) {
+    const fs = esc.fs;
+    const y = desenharCabecalho(p, esc.logo);
     p.fonte("Helvetica-Bold", 27);
     p.corTexto(RED);
     const tituloY = y - 4.2 * CM;
     p.textoCentro("COMUNICADO IMPORTANTE!", W / 2, tituloY);
     const data = a.data ? comDiaSemana(a.data) : "__/__/____";
-    paragrafoColorido(p, [
+    const fim = paragrafoColorido(p, [
       ["Comunicamos que no dia ", BLACK],
       [data + " ", BLACK],
       ["será realizada a limpeza dos reservatórios de água do condomínio, portanto ", BLACK],
@@ -283,18 +335,38 @@
       [" Pedimos para que ", BLACK],
       ["não utilizem água após esse horário", RED],
       [" para evitar entrada de ar nas tubulações.", BLACK],
-    ], tituloY - 2.3 * CM, { tamanho: 11.5, alturaLinha: 0.62 * CM });
-    const kw = { tamanho: 11, passo: 0.5 * CM };
-    campo(p, "Solicitante:", a.solicitante, 5.2 * CM, kw);
-    campo(p, "Responsável pela execução:", a.responsavel || RESPONSAVEL_PADRAO, 3.85 * CM, kw);
-    campo(p, "Endereço:", a.endereco, 2.5 * CM, kw);
-    campo(p, "Cliente:", a.cliente, 1.15 * CM, kw);
-    return nomeArquivo("comunicado", a.cliente || a.endereco);
+    ], tituloY - 2.3 * CM, { tamanho: 11.5 * fs, alturaLinha: 0.62 * CM * fs });
+    const kw = { tamanho: 11 * fs, passo: 0.5 * CM * fs };
+    const campos = [
+      ["Solicitante:", a.solicitante, 5.2 * CM],
+      ["Responsável pela execução:", a.responsavel || RESPONSAVEL_PADRAO, 3.85 * CM],
+      ["Endereço:", a.endereco, 2.5 * CM],
+      ["Cliente:", a.cliente, 1.15 * CM],
+    ];
+    const linhas = campos.map(([r, v]) => nLinhasCampo(p, r, v, kw.tamanho));
+    // Como sempre foi: os quatro campos ancorados embaixo, quando o texto de cima e os campos cabem.
+    if (linhas.every((n) => n <= 2) && fim >= 5.9 * CM) {
+      campos.forEach(([r, v, yy]) => campo(p, r, v, yy, kw));
+      return;
+    }
+    // Não coube assim: os campos descem logo depois do texto, e quebram de página se precisar.
+    let cy = fim - 0.7 * CM;
+    campos.forEach(([r, v], i) => {
+      cy = garantir(p, cy, linhas[i] * kw.passo);
+      cy = campo(p, r, v, cy, kw) - 0.35 * CM * fs;
+    });
   }
 
   function gerarLaudo(p, a) {
-    const y = desenharCabecalho(p);
-    const tamanho = 11, alturaLinha = 0.56 * CM, gap = 0.30 * CM;
+    ajustar(p, a, laudoFluxo);
+    const qualCaixa = a.caixa && a.empresa ? " " + a.caixa.replace(/^(da|do|de|das|dos)\s+/i, "") : "";
+    return nomeArquivo("laudo limpeza caixa" + qualCaixa, a.empresa || a.edificio);
+  }
+
+  function laudoFluxo(p, a, esc) {
+    const fs = esc.fs;
+    const y = desenharCabecalho(p, esc.logo);
+    const tamanho = 11 * fs, alturaLinha = 0.56 * CM * fs, gap = 0.30 * CM * fs;
     p.fonte("Helvetica-Bold", 18);
     p.corTexto(NAVY);
     const tituloY = y - 1.2 * CM;
@@ -313,11 +385,16 @@
         [a.caixa + " " + local.replace("na empresa ", "da empresa ") + ", no dia " + data + ", endereço " + endereco + ", ", BLACK]]
       : [["foi realizada a limpeza dos reservatórios ", RED],
         ["de água no dia " + data + ", " + local + ", endereço " + endereco + ", ", BLACK]];
-    let cur = paragrafoColorido(p, [["Informamos que ", BLACK], ...inicio,
+    // Cada parágrafo vai inteiro para a página seguinte se não couber embaixo.
+    const bloco = (segs, cur) => {
+      cur = garantir(p, cur, alturaParagrafo(p, segs, opc));
+      return paragrafoColorido(p, segs, cur, opc);
+    };
+    let cur = bloco([["Informamos que ", BLACK], ...inicio,
       ["a limpeza do reservatório foi realizada em conformidade com o disposto no ", BLACK],
       ["Art. 77 do Decreto Estadual nº 1.846/2018", RED],
       [" de Santa Catarina.", BLACK],
-    ], tituloY - 1.0 * CM, opc);
+    ], tituloY - 1.0 * CM);
     cur -= gap;
     for (const texto of [
       "As etapas do procedimento seguiram os critérios técnicos definidos pela ABNT NBR 5626:2020, "
@@ -328,11 +405,12 @@
       "A limpeza foi executada com os produtos homologados e autorizados pela Anvisa, indicados pela "
         + "Vigilância Sanitária, garantindo a segurança e qualidade da água destinada ao consumo.",
     ]) {
-      cur = paragrafoColorido(p, [[texto, BLACK]], cur, opc) - gap;
+      cur = bloco([[texto, BLACK]], cur) - gap;
     }
     cur -= gap * 0.6;
 
     const rotulo = "Responsável pela execução: ";
+    cur = garantir(p, cur, alturaLinha);
     p.fonte("Helvetica-Bold", tamanho);
     p.corTexto(BLACK);
     p.texto(rotulo, LEFT_M, cur);
@@ -340,28 +418,41 @@
     p.texto(a.responsavel || RESPONSAVEL_PADRAO, LEFT_M + p.largura(rotulo, "Helvetica-Bold", tamanho), cur);
     cur -= alturaLinha + gap * 1.6;
 
-    cur = paragrafoColorido(p, [["Este laudo serve como comprovação para fins de fiscalização sanitária "
-      + "e segurança dos usuários.", BLACK]], cur, opc);
+    cur = bloco([["Este laudo serve como comprovação para fins de fiscalização sanitária "
+      + "e segurança dos usuários.", BLACK]], cur);
     cur -= gap * 2.2;
+    cur = garantir(p, cur, 0.5 * CM);
     p.fonte("Helvetica-BoldOblique", 12);
     p.corTexto(ACCENT);
     p.textoCentro("Qualidade e compromisso com sua saúde.", W / 2, cur);
-    const qualCaixa = a.caixa && a.empresa ? " " + a.caixa.replace(/^(da|do|de|das|dos)\s+/i, "") : "";
-    return nomeArquivo("laudo limpeza caixa" + qualCaixa, a.empresa || a.edificio);
   }
 
   function gerarRecibo(p, a) {
-    const y = desenharCabecalho(p);
+    ajustar(p, a, reciboFluxo);
+    return nomeArquivo("recibo", a.cliente || a.solicitante);
+  }
+
+  function reciboFluxo(p, a, esc) {
+    const fs = esc.fs;
+    const y = desenharCabecalho(p, esc.logo);
     p.fonte("Helvetica-Bold", 22);
     p.corTexto(NAVY);
     const tituloY = y - 1.2 * CM;
     p.textoCentro("RECIBO", W / 2, tituloY);
 
-    let ny = campo(p, "Referente a:", a.referente, tituloY - 1.4 * CM);
-    ny = campo(p, "Data:", comDiaSemana(a.data), ny - 0.3 * CM);
-    ny = campo(p, "Solicitante:", a.solicitante, ny - 0.3 * CM);
-    ny = campo(p, "Cliente:", a.cliente, ny - 0.3 * CM);
-    ny = campo(p, "Endereço do serviço prestado:", a.endereco, ny - 0.3 * CM);
+    const op = { tamanho: 11.5 * fs, passo: 0.6 * CM * fs };
+    const gap = 0.3 * CM * fs;
+    let ny = tituloY - 1.4 * CM;
+    const linhaCampo = (rotulo, valor, primeiro) => {
+      if (!primeiro) ny -= gap;
+      ny = garantir(p, ny, nLinhasCampo(p, rotulo, valor, op.tamanho) * op.passo);
+      ny = campo(p, rotulo, valor, ny, op);
+    };
+    linhaCampo("Referente a:", a.referente, true);
+    linhaCampo("Data:", comDiaSemana(a.data));
+    linhaCampo("Solicitante:", a.solicitante);
+    linhaCampo("Cliente:", a.cliente);
+    linhaCampo("Endereço do serviço prestado:", a.endereco);
 
     ny -= 0.5 * CM;
     let valor = a.valor ? reais(paraNumero(a.valor)) : "R$ ______________";
@@ -371,30 +462,32 @@
       const material = paraNumero(a.material);
       valor += ` (material ${reais(material)} + mão de obra ${reais(paraNumero(a.valor) - material)})`;
     }
-    campo(p, "Valor total:", valor, ny);
+    linhaCampo("Valor total:", valor, true);
 
-    ny -= 1.1 * CM;
-    p.fonte("Helvetica-Bold", 12.5);
-    p.corTexto(NAVY);
-    p.texto("DADOS PARA PAGAMENTO", LEFT_M, ny);
-    ny -= 0.65 * CM;
     const e = p.emissor;
     // Linha sem valor não sai (ex.: PIX do CNPJ 2 ainda não cadastrado).
-    for (const [rotulo, valorFixo] of [
+    const dados = [
       [e.pixRotulo, e.pix],
       ["Banco: ", e.banco],
       ["Titular: ", e.titular + " — CNPJ: " + e.cnpj],
       ["Agência: ", e.agencia],
       ["Conta: ", e.conta],
-    ].filter(([, valor]) => valor)) {
-      p.fonte("Helvetica-Bold", 10.5);
+    ].filter(([, v]) => v);
+    ny -= 1.1 * CM;
+    // O bloco de pagamento fica junto: se não couber, vai todo para a página seguinte.
+    ny = garantir(p, ny, 0.65 * CM + dados.length * 0.5 * CM * fs);
+    p.fonte("Helvetica-Bold", 12.5);
+    p.corTexto(NAVY);
+    p.texto("DADOS PARA PAGAMENTO", LEFT_M, ny);
+    ny -= 0.65 * CM;
+    for (const [rotulo, valorFixo] of dados) {
+      p.fonte("Helvetica-Bold", 10.5 * fs);
       p.corTexto(BLACK);
       p.texto(rotulo, LEFT_M, ny);
-      p.fonte("Helvetica", 10.5);
-      p.texto(valorFixo, LEFT_M + p.largura(rotulo, "Helvetica-Bold", 10.5), ny);
-      ny -= 0.5 * CM;
+      p.fonte("Helvetica", 10.5 * fs);
+      p.texto(valorFixo, LEFT_M + p.largura(rotulo, "Helvetica-Bold", 10.5 * fs), ny);
+      ny -= 0.5 * CM * fs;
     }
-    return nomeArquivo("recibo", a.cliente || a.solicitante);
   }
 
   // Orçamento que se ajusta ao tanto de texto (09/12/2026, dono): primeiro tenta a página como sempre; se não
