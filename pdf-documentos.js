@@ -111,15 +111,20 @@
       corLinha(c) { doc.setDrawColor(...cor(c)); },
       corFundo(c) { doc.setFillColor(...cor(c)); },
       espessura(e) { doc.setLineWidth(e); },
-      texto(s, x, y) { doc.text(String(s), x, H - y); },
-      textoCentro(s, x, y) { doc.text(String(s), x, H - y, { align: "center" }); },
-      textoDireita(s, x, y) { doc.text(String(s), x, H - y, { align: "right" }); },
-      linha(x1, y1, x2, y2) { doc.line(x1, H - y1, x2, H - y2); },
+      // seco = só mede (não desenha): serve para testar se o orçamento cabe numa página.
+      seco: false,
+      paginas: 1,
+      novaPagina() { this.paginas++; if (!this.seco) doc.addPage([W, H]); },
+      texto(s, x, y) { if (!this.seco) doc.text(String(s), x, H - y); },
+      textoCentro(s, x, y) { if (!this.seco) doc.text(String(s), x, H - y, { align: "center" }); },
+      textoDireita(s, x, y) { if (!this.seco) doc.text(String(s), x, H - y, { align: "right" }); },
+      linha(x1, y1, x2, y2) { if (!this.seco) doc.line(x1, H - y1, x2, H - y2); },
       retangulo(x, y, w, h, contorno, preenche) {
+        if (this.seco) return;
         const estilo = contorno && preenche ? "FD" : preenche ? "F" : "S";
         doc.rect(x, H - y - h, w, h, estilo);
       },
-      imagem(img, x, y, w, h) { doc.addImage(img, "JPEG", x, H - y - h, w, h); },
+      imagem(img, x, y, w, h) { if (!this.seco) doc.addImage(img, "JPEG", x, H - y - h, w, h); },
       logos,
     };
     return p;
@@ -144,9 +149,9 @@
   // -------------------------------------------------------- cabeçalho fixo
 
   // Marca d'água central, bloco da empresa e selo. Devolve o y da base da marca.
-  function desenharCabecalho(p) {
+  function desenharCabecalho(p, fator = 0.70) {
     const { img, largura: iw, altura: ih } = p.logos.principal;
-    const targetW = W * 0.70;
+    const targetW = W * fator;
     const targetH = targetW * ih / iw;
     const x = (W - targetW) / 2;
     const y = H - targetH - 0.5 * CM;
@@ -392,97 +397,133 @@
     return nomeArquivo("recibo", a.cliente || a.solicitante);
   }
 
+  // Orçamento que se ajusta ao tanto de texto (09/12/2026, dono): primeiro tenta a página como sempre; se não
+  // couber, diminui a logo do centro e as fontes aos poucos; se ainda não couber, continua numa segunda página.
   function gerarOrcamento(p, a) {
-    const y = desenharCabecalho(p);
-    p.fonte("Helvetica-Bold", 22);
-    p.corTexto(NAVY);
-    const tituloY = y - 1.2 * CM;
-    p.textoCentro("ORÇAMENTO", W / 2, tituloY);
-
-    let ny = campo(p, "Cliente:", a.cliente, tituloY - 1.4 * CM);
-    ny = campo(p, "Solicitante:", a.solicitante, ny - 0.3 * CM);
-    ny = campo(p, "Endereço:", a.endereco, ny - 0.3 * CM);
-    ny = campo(p, "Data:", comDiaSemana(a.data), ny - 0.3 * CM);
-    if (!a.semValidade) ny = campo(p, "Validade da proposta:", a.validade || "10 dias", ny - 0.3 * CM);
-
     const itens = (a.itens || []).map(({ desc, qtd, unit }) => {
       const q = qtd === "" || qtd == null ? 1 : paraNumero(qtd);
       const u = unit === "" || unit == null ? null : paraNumero(unit);
       return [desc, q, u, u === null ? null : q * u];
     });
+    const ESCALAS = [{ logo: 0.70, fs: 1 }, { logo: 0.62, fs: 0.95 }, { logo: 0.54, fs: 0.9 }, { logo: 0.46, fs: 0.85 }];
+    let escolhida = null;
+    p.seco = true;
+    for (const e of ESCALAS) {
+      p.paginas = 1;
+      orcamentoFluxo(p, a, itens, e);
+      if (p.paginas === 1) { escolhida = e; break; }
+    }
+    p.seco = false;
+    p.paginas = 1;
+    orcamentoFluxo(p, a, itens, escolhida || ESCALAS[0]);
+    return nomeArquivo("orcamento", a.cliente || a.solicitante);
+  }
+
+  function orcamentoFluxo(p, a, itens, esc) {
+    const fs = esc.fs;
+    const y = desenharCabecalho(p, esc.logo);
+    p.fonte("Helvetica-Bold", 22);
+    p.corTexto(NAVY);
+    const tituloY = y - 1.2 * CM;
+    p.textoCentro("ORÇAMENTO", W / 2, tituloY);
+
+    const op = { tamanho: 11.5 * fs, passo: 0.6 * CM * fs };
+    const gap = 0.3 * CM * fs;
+    let ny = campo(p, "Cliente:", a.cliente, tituloY - 1.4 * CM, op);
+    ny = campo(p, "Solicitante:", a.solicitante, ny - gap, op);
+    ny = campo(p, "Endereço:", a.endereco, ny - gap, op);
+    ny = campo(p, "Data:", comDiaSemana(a.data), ny - gap, op);
+    if (!a.semValidade) ny = campo(p, "Validade da proposta:", a.validade || "10 dias", ny - gap, op);
 
     const tx = LEFT_M, tw = W - LEFT_M - RIGHT_M;
     const cw = [tw * 0.55, tw * 0.12, tw * 0.165];
     cw.push(tw - cw[0] - cw[1] - cw[2]);
     const colx = [tx, tx + cw[0], tx + cw[0] + cw[1], tx + cw[0] + cw[1] + cw[2]];
-    const headerH = 0.8 * CM, rowH = 0.85 * CM;
-    const descFonte = "Helvetica", descTamanho = 10;
+    const headerH = 0.8 * CM * fs, rowH = 0.85 * CM * fs;
+    const descFonte = "Helvetica", descTamanho = 10 * fs, passoDesc = 0.45 * CM * fs;
+    const BOT = 2.2 * CM;
 
-    // Altura de cada linha (descrição longa quebra em mais linhas).
     const alturas = [], descLinhas = [];
     for (const [desc] of itens) {
       const ls = quebrar(p, desc, descFonte, descTamanho, cw[0] - 0.5 * CM);
       descLinhas.push(ls);
-      alturas.push(Math.max(rowH, 0.45 * CM * ls.length + 0.4 * CM));
+      alturas.push(Math.max(rowH, passoDesc * ls.length + 0.4 * CM * fs));
     }
     let nVazias = Math.max(0, 5 - itens.length);
     const tTop = ny - 0.7 * CM;
-    // Textos longos (condições, observações, responsável) empurram a assinatura:
-    // tira linhas vazias da tabela até tudo caber, sem mexer em mais nada.
     const rodape = ["Condições de pagamento: " + (a.condicoes || ""), "Observações: " + (a.obs || "")];
     if (a.responsavel) rodape.push("Responsável pela execução: " + a.responsavel);
-    const textoH = 1.0 * CM + rodape.reduce((s, t) => s + quebrar(p, t, "Helvetica", 11, MAX_W).length * 0.55 * CM + 0.3 * CM, 0);
-    const somaAlturas = () => alturas.reduce((s, h) => s + h, 0);
-    while (nVazias > 0 && (tTop - headerH - somaAlturas() - nVazias * rowH - 0.9 * CM - textoH) < 4.2 * CM) nVazias--;
+    const textoH = 1.0 * CM + rodape.reduce((t, x) => t + quebrar(p, x, "Helvetica", 11.5 * fs, MAX_W).length * 0.6 * CM * fs + 0.3 * CM * fs, 0);
+    const somaItens = alturas.reduce((t, h) => t + h, 0);
+    const cabeEmUma = (tTop - headerH - somaItens - 0.9 * CM - textoH) >= 4.2 * CM;
+    // Linhas vazias só enquanto sobrar espaço (como sempre foi); sem espaço, nenhuma.
+    if (cabeEmUma) {
+      while (nVazias > 0 && (tTop - headerH - somaItens - nVazias * rowH - 0.9 * CM - textoH) < 4.2 * CM) nVazias--;
+    } else nVazias = 0;
     for (let k = 0; k < nVazias; k++) alturas.push(rowH);
 
-    const tBot = tTop - headerH - somaAlturas();
-    p.corLinha(NAVY);
-    p.espessura(1.1);
-    p.retangulo(tx, tBot, tw, tTop - tBot, true, false);
-    p.corFundo(NAVY);
-    p.retangulo(tx, tTop - headerH, tw, headerH, false, true);
-    p.fonte("Helvetica-Bold", 10);
-    p.corTexto(WHITE);
-    ["Descrição do serviço/material", "Qtd.", "Valor Unit.", "Valor Total"].forEach((h, i) => {
-      if (i === 0) p.texto(h, colx[0] + 0.25 * CM, tTop - headerH + 0.28 * CM);
-      else p.textoCentro(h, colx[i] + cw[i] / 2, tTop - headerH + 0.28 * CM);
-    });
-    p.corLinha(NAVY);
-    p.espessura(0.8);
-    for (const x of colx.slice(1)) p.linha(x, tBot, x, tTop);
-
-    let ry = tTop - headerH;
-    alturas.forEach((alt, idx) => {
-      if (idx < itens.length) {
-        const [, qtd, unit, tot] = itens[idx];
-        const ty = ry - 0.55 * CM;
-        p.corTexto(BLACK);
-        p.fonte(descFonte, descTamanho);
-        descLinhas[idx].forEach((ln, k) => p.texto(ln, colx[0] + 0.25 * CM, ty - k * 0.45 * CM));
-        p.textoCentro(qtdTexto(qtd), colx[1] + cw[1] / 2, ty);
-        if (unit !== null) {
-          p.textoDireita(reais(unit), colx[2] + cw[2] - 0.2 * CM, ty);
-          p.textoDireita(reais(tot), colx[3] + cw[3] - 0.2 * CM, ty);
+    // Tabela, em quantos pedaços precisar (um por página).
+    let idx = 0, segTop = tTop, tBot = tTop;
+    while (true) {
+      const ini = idx;
+      let ry = segTop - headerH;
+      while (idx < alturas.length && (idx === ini || ry - alturas[idx] >= BOT)) { ry -= alturas[idx]; idx++; }
+      const base = ry;
+      p.corLinha(NAVY);
+      p.espessura(1.1);
+      p.retangulo(tx, base, tw, segTop - base, true, false);
+      p.corFundo(NAVY);
+      p.retangulo(tx, segTop - headerH, tw, headerH, false, true);
+      p.fonte("Helvetica-Bold", 10 * fs);
+      p.corTexto(WHITE);
+      ["Descrição do serviço/material", "Qtd.", "Valor Unit.", "Valor Total"].forEach((h, i) => {
+        if (i === 0) p.texto(h, colx[0] + 0.25 * CM, segTop - headerH + 0.28 * CM * fs);
+        else p.textoCentro(h, colx[i] + cw[i] / 2, segTop - headerH + 0.28 * CM * fs);
+      });
+      p.corLinha(NAVY);
+      p.espessura(0.8);
+      for (const x of colx.slice(1)) p.linha(x, base, x, segTop);
+      let rr = segTop - headerH;
+      for (let k = ini; k < idx; k++) {
+        if (k < itens.length) {
+          const [, qtd, unit, tot] = itens[k];
+          const ty = rr - 0.55 * CM * fs;
+          p.corTexto(BLACK);
+          p.fonte(descFonte, descTamanho);
+          descLinhas[k].forEach((ln, m) => p.texto(ln, colx[0] + 0.25 * CM, ty - m * passoDesc));
+          p.textoCentro(qtdTexto(qtd), colx[1] + cw[1] / 2, ty);
+          if (unit !== null) {
+            p.textoDireita(reais(unit), colx[2] + cw[2] - 0.2 * CM, ty);
+            p.textoDireita(reais(tot), colx[3] + cw[3] - 0.2 * CM, ty);
+          }
+        }
+        rr -= alturas[k];
+        if (k < idx - 1) {
+          p.corLinha(GRAY);
+          p.espessura(0.6);
+          p.linha(tx, rr, tx + tw, rr);
         }
       }
-      ry -= alt;
-      if (idx < alturas.length - 1) {
-        p.corLinha(GRAY);
-        p.espessura(0.6);
-        p.linha(tx, ry, tx + tw, ry);
-      }
-    });
+      tBot = base;
+      if (idx >= alturas.length) break;
+      p.novaPagina();
+      segTop = desenharCabecalho(p, 0.40) - 0.8 * CM;
+    }
 
+    // Total, condições, observações e assinatura: na mesma página se couber, senão na seguinte.
+    if (tBot - 0.9 * CM - textoH < 4.2 * CM) {
+      p.novaPagina();
+      tBot = desenharCabecalho(p, 0.40) - 0.3 * CM;
+    }
     const totY = tBot - 0.9 * CM;
     let total;
     if (a.total) total = reais(paraNumero(a.total));
-    else if (itens.length && itens.every((it) => it[3] !== null)) total = reais(itens.reduce((s, it) => s + it[3], 0));
+    else if (itens.length && itens.every((it) => it[3] !== null)) total = reais(itens.reduce((t, it) => t + it[3], 0));
     else total = "R$ ______________";
-    campo(p, "Total geral:", total, totY);
-    let ny2 = campo(p, "Condições de pagamento:", a.condicoes, totY - 1.0 * CM);
-    ny2 = campo(p, "Observações:", a.obs, ny2 - 0.3 * CM);
-    if (a.responsavel) ny2 = campo(p, "Responsável pela execução:", a.responsavel, ny2 - 0.3 * CM);
+    campo(p, "Total geral:", total, totY, op);
+    let ny2 = campo(p, "Condições de pagamento:", a.condicoes, totY - 1.0 * CM * fs, op);
+    ny2 = campo(p, "Observações:", a.obs, ny2 - gap, op);
+    if (a.responsavel) ny2 = campo(p, "Responsável pela execução:", a.responsavel, ny2 - gap, op);
 
     const sigY = Math.max(ny2 - 2.0 * CM, 2.2 * CM);
     const sigW = 8 * CM;
@@ -495,7 +536,6 @@
     p.fonte("Helvetica", 9.5);
     p.corTexto(GRAY);
     p.textoCentro("CNPJ: " + p.emissor.cnpj, W / 2, sigY - 0.92 * CM);
-    return nomeArquivo("orcamento", a.cliente || a.solicitante);
   }
 
   const GERADORES = { comunicado: gerarComunicado, laudo: gerarLaudo, recibo: gerarRecibo, orcamento: gerarOrcamento };

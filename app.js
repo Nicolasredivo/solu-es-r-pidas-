@@ -71,7 +71,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.08j";
+const APP_VERSION = "2026.12.09a";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -12822,9 +12822,11 @@ async function puxarClienteNoDocumento(id) {
   const cliente = cadastros.find((c) => c.id === id);
   if (!cliente) return;
   const nome = nomeComIniciais(cliente.nomeFantasia || cliente.razaoSocial);
-  docCampos.cliente.value = nome;
+  // O campo Cliente leva a razão social, não o nome fantasia (09/12/2026, dono); sem razão social, cai no fantasia.
+  const nomeCliente = nomeComIniciais(cliente.razaoSocial || cliente.nomeFantasia);
+  docCampos.cliente.value = nomeCliente;
   docClienteId = id;
-  docClienteNomePuxado = nome;
+  docClienteNomePuxado = nomeCliente;
   // Laudo: cliente "CNPJ - Empresa" vira laudo de empresa, com a razão social; os outros, edifício. O CNPJ do
   // cliente (só CNPJ, nunca CPF) já vem preenchido. Dá para trocar tudo à mão depois.
   const ehEmpresa = cliente.tipo === "CNPJ - Empresa";
@@ -18944,21 +18946,77 @@ function extCalendario() {
   }
   return caixa;
 }
+let extOrdem = "recente";
+let extFiltro = "todos";
+function extFiltrarBotao() {
+  const caixa = cobEl("div", "cob-ordenar");
+  const botao = cobBotao("", () => { menu.hidden = !menu.hidden; }, "cob-ordenar-botao");
+  botao.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>';
+  botao.append(cobEl("span", "", "Filtrar"));
+  const menu = cobEl("div", "cob-ordenar-menu");
+  menu.hidden = true;
+  [["todos", "Tudo"], ["entradas", "Entradas"], ["saidas", "Saídas"], ["CNPJ 1", "CNPJ 1"], ["CNPJ 2", "CNPJ 2"]].forEach(([v, r]) => {
+    menu.append(cobBotao(r, () => { extFiltro = v; extDesenhar(extUltimo); }, "cob-ordenar-item" + (extFiltro === v ? " ativo" : "")));
+  });
+  caixa.append(botao, menu);
+  const fora = (ev) => {
+    if (!caixa.isConnected) { document.removeEventListener("pointerdown", fora, true); return; }
+    if (!menu.hidden && !caixa.contains(ev.target)) menu.hidden = true;
+  };
+  document.addEventListener("pointerdown", fora, true);
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") menu.hidden = true; });
+  return caixa;
+}
+let extUltimo = null;
+function extOrdenarBotao() {
+  const caixa = cobEl("div", "cob-ordenar");
+  const botao = cobBotao("", () => { menu.hidden = !menu.hidden; }, "cob-ordenar-botao");
+  botao.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>';
+  botao.append(cobEl("span", "", "Ordenar por"));
+  const menu = cobEl("div", "cob-ordenar-menu");
+  menu.hidden = true;
+  [["recente", "Mais recente"], ["antiga", "Mais antiga"], ["maior", "Maior valor"], ["menor", "Menor valor"], ["cliente", "Cliente (A a Z)"]].forEach(([v, r]) => {
+    menu.append(cobBotao(r, () => { extOrdem = v; extDesenhar(extUltimo); }, "cob-ordenar-item" + (extOrdem === v ? " ativo" : "")));
+  });
+  caixa.append(botao, menu);
+  // Clicar fora fecha, igual ao calendário.
+  const fora = (ev) => {
+    if (!caixa.isConnected) { document.removeEventListener("pointerdown", fora, true); return; }
+    if (!menu.hidden && !caixa.contains(ev.target)) menu.hidden = true;
+  };
+  document.addEventListener("pointerdown", fora, true);
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") menu.hidden = true; });
+  return caixa;
+}
 function extDesenhar(r) {
+  extUltimo = r;
   const p = extEls.pagina;
   p.innerHTML = "";
   // 08/12/2026 (dono): sem o botão "A receber" aqui; tocar em Financeiro no menu volta. "Extrato" vai ao lado do título (style.css).
   // Filtro: um botão pequeno com o período; o calendário abre para tocar no dia inicial e no final (08/12/2026, dono).
   // No canto direito, o saldo de agora, só para olhar (08/12/2026, dono): o mesmo número do cartão do Financeiro.
   const topo = cobEl("div", "ext-topo");
-  topo.append(extCalendario());
+  const esq = cobEl("div", "ext-esq");
+  esq.append(extCalendario(), extOrdenarBotao(), extFiltrarBotao());
+  topo.append(esq);
   if (cobDados) {
     const contas = ["CNPJ 1", "CNPJ 2"].map((k) => (cobDados.contas || {})[k] || {});
     const semLeitura = ["CNPJ 1", "CNPJ 2"].filter((k, i) => contas[i].erro);
     const cartao = cobEl("div", "ext-saldo");
     cartao.append(cobEl("small", "", "Saldo"), cobEl("strong", "", dinheiro(cobSoma(contas, (c) => c.saldo))));
     if (semLeitura.length) cartao.append(cobEl("em", "", `sem leitura do ${semLeitura.join(" e ")}`));
-    topo.append(cartao);
+    // Coluna do canto: o saldo em cima e, embaixo, Entrou e Saiu do período (09/12/2026, dono).
+    const lado = cobEl("div", "ext-lado");
+    lado.append(cartao);
+    // Embaixo, o saldo de cada conta (09/12/2026, dono).
+    const mini = cobEl("div", "ext-mini");
+    ["CNPJ 1", "CNPJ 2"].forEach((k, n) => {
+      const c = cobEl("div", "ext-mini-card");
+      c.append(cobEl("small", "", k), cobEl("strong", "", dinheiro(contas[n].saldo)));
+      mini.append(c);
+    });
+    lado.append(mini);
+    topo.append(lado);
   }
   p.append(topo);
   const periodoTexto = `${dataBonita(extPeriodo.inicio)} a ${dataBonita(extPeriodo.fim)}`;
@@ -18969,7 +19027,13 @@ function extDesenhar(r) {
     p.append(erro);
     return;
   }
-  const itens = r.itens || [];
+  // Filtrar (09/12/2026, dono): tudo, só entradas, só saídas ou uma das contas.
+  const itens = (r.itens || []).filter((x) => extFiltro === "todos" || (extFiltro === "entradas" ? x.valor > 0 : extFiltro === "saidas" ? x.valor < 0 : x.conta === extFiltro));
+  // Ordenar por (09/12/2026, dono): sem escolha, a ordem que veio (mais recente primeiro).
+  if (extOrdem === "antiga") itens.reverse();
+  else if (extOrdem === "maior") itens.sort((a, b) => Number(b.valor) - Number(a.valor));
+  else if (extOrdem === "menor") itens.sort((a, b) => Number(a.valor) - Number(b.valor));
+  else if (extOrdem === "cliente") itens.sort((a, b) => String(a.cliente || a.descricao || "").localeCompare(String(b.cliente || b.descricao || ""), "pt-BR"));
   const tot = r.totais || {};
   // 08/12/2026 (dono): os cartões Entrou, Saiu e Saldo do período saíram; o extrato é só a lista.
   const erros = r.erros || [];
@@ -19001,7 +19065,7 @@ function extDesenhar(r) {
     tabela.append(linha);
   }
   const soma = cobEl("div", "rec-linha rec-soma");
-  soma.append(cobEl("span", "", `Saldo de ${periodoTexto} · ${cobPlural(itens.length, "movimentação", "movimentações")}`), cobEl("strong", Number(tot.saldo) < 0 ? "cob-vermelho" : "", dinheiro(tot.saldo)));
+  soma.append(cobEl("span", "", `Saldo de ${periodoTexto} · ${cobPlural(itens.length, "movimentação", "movimentações")}`), cobEl("strong", Number(tot.saldo) < 0 ? "cob-vermelho" : "", dinheiro(extFiltro === "todos" ? tot.saldo : cobSoma(itens, (x) => x.valor))));
   tabela.append(soma);
   bloco.append(tabela);
   p.append(bloco);

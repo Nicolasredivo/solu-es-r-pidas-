@@ -12160,3 +12160,26 @@ button.ext-periodo-botao svg{width:13px;height:13px}
 .ext-saldo strong{font-size:.95rem;color:#43864f;font-variant-numeric:tabular-nums}
 .ext-saldo em{font-style:normal;font-size:.66rem;color:var(--aviso)}
 .ext-saldo{align-items:flex-start;border-left:3px solid #8a8a8a}
+/* Saldo do extrato na altura do titulo Financeiro (09/12, dono) */
+#page-financeiro{position:relative}
+#page-financeiro .ext-saldo{position:absolute;top:0;right:0;height:40px;justify-content:center;margin:0;padding:2px 12px;z-index:2}
+#page-financeiro .ext-saldo{height:48px;padding:2px 16px}
+#page-financeiro .ext-saldo small{font-size:.7rem}
+#page-financeiro .ext-saldo strong{font-size:1.1rem}
+#page-financeiro .ext-saldo{min-width:150px}
+#page-financeiro .ext-lado{position:absolute;top:0;right:0;z-index:2;display:flex;flex-direction:column;gap:8px;min-width:150px}
+#page-financeiro .ext-lado .ext-saldo{position:static;min-width:0}
+.ext-mini{display:flex;gap:6px}
+.ext-mini-card{flex:1;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 9px;font-size:.74rem;background:#222;border:1px solid #3a3a3a;border-radius:8px;color:#e6e6e6;white-space:nowrap}
+.ext-mini-card small{font-size:.62rem;color:#9a9a9a;text-transform:uppercase;letter-spacing:.04em}
+.ext-mini-card strong{font-size:.74rem;font-weight:600;font-variant-numeric:tabular-nums}
+.cob-ordenar{position:relative;display:inline-block}
+.cob-ordenar-botao{display:inline-flex;align-items:center;gap:7px;width:auto;margin:0;padding:6px 12px;font-size:.78rem;font-weight:600;color:#e6e6e6;background:#222;border:1px solid #3a3a3a;border-radius:9px;box-shadow:none}
+.cob-ordenar-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:20;min-width:170px;display:flex;flex-direction:column;padding:4px;background:#222;border:1px solid #3a3a3a;border-radius:9px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.cob-ordenar-menu[hidden]{display:none}
+.cob-ordenar-item{width:100%;margin:0;text-align:left;padding:7px 10px;font-size:.78rem;font-weight:500;color:#cfcfcf;background:none;border:0;border-radius:6px;box-shadow:none}
+.cob-ordenar-item:hover{background:#2e2e2e}
+.cob-ordenar-item.ativo{color:#fff;font-weight:700}
+.ext-esq{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ext-esq .cob-ordenar-botao{padding:5px 11px;font-size:.74rem;border-radius:8px;font-weight:500}
+.ext-esq .cob-ordenar-menu{right:auto;left:0}
