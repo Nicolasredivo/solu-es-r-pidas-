@@ -71,7 +71,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.08h";
+const APP_VERSION = "2026.12.08i";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -18959,6 +18959,7 @@ function extDesenhar(r) {
     return;
   }
   const itens = r.itens || [];
+  const tot = r.totais || {};
   // 08/12/2026 (dono): os cartões Entrou, Saiu e Saldo do período saíram; o extrato é só a lista.
   const erros = r.erros || [];
   if (erros.length) p.append(cobEl("p", "doc-hint cob-vermelho", `Sem leitura do ${erros.join(" e ")} agora: a lista mostra só a outra conta.`));
