@@ -12276,3 +12276,11 @@ button.ext-mais:disabled{opacity:.6;cursor:default}
 #cob-extrato .ext-busca{position:absolute;left:0;top:calc(100% + 8px);width:206px;height:28px;box-sizing:border-box;padding:0 12px;font-size:.76rem;color:#fff;background:#222;border:1px solid #3a3a3a;border-radius:8px;outline:none;z-index:1}
 #cob-extrato .ext-busca::placeholder{color:#8a8a8a}
 #cob-extrato .ext-busca:focus{border-color:#5a5a5a}
+/* Cartão "Saldo" do Financeiro: mais largo e mais fino (10/12/2026, dono), sem mexer nas fontes. */
+#page-financeiro .cob-kpis .kpi:first-child{align-self:flex-start;min-width:230px;padding:9px 14px}
+#page-financeiro .cob-kpis .kpi:first-child .kpi-ver{margin-top:6px}
+#page-financeiro .cob-kpis .kpi:first-child .kpi-valor{font-size:1.2rem}
+/* Saldo e Boletos expirados trocados de lugar (10/12/2026, dono): só a ordem na tela; o resto do código segue igual. */
+#page-financeiro .cob-kpis .kpi:first-child{order:2}
+#page-financeiro .cob-kpis .kpi:last-child{order:-1}
+#page-financeiro .cob-kpis .kpi:not(:first-child){margin-top:260px}
