@@ -71,7 +71,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.08g";
+const APP_VERSION = "2026.12.08h";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -18451,7 +18451,7 @@ function cobDesenharAsaas(d) {
   };
   const erros = ["CNPJ 1", "CNPJ 2"].filter((k) => contas[k] && contas[k].erro);
   grade.append(
-    kpi("62, 207, 142", "Saldo no Asaas", saldo, erros.length ? `sem leitura do ${erros.join(" e ")}` : "CNPJ 1 + CNPJ 2", erros.length ? "kpi-aviso" : ""),
+    kpi("62, 207, 142", "Saldo", saldo, erros.length ? `sem leitura do ${erros.join(" e ")}` : "", erros.length ? "kpi-aviso" : ""),
     // Vencido até 30 dias entra já com multa e juros de hoje; expirado fica de fora (28/11/2026).
     kpi("91, 141, 239", "Recebido no mês", recebido, recebido ? `líquido ${dinheiro(liquido)}` : "nada ainda neste mês"),
     // Cartão "Vencido" saiu por enquanto (28/11/2026, dono; talvez volte). Vencidos ficam no "Tudo a receber". Recebido no mês em azul e Tudo a receber em laranja, nessa ordem (29/11/2026, dono).
@@ -18518,7 +18518,8 @@ function cobDesenharAsaas(d) {
   document.querySelectorAll("#page-financeiro .botao-atualizar-tudo").forEach((b) => { b.title = `Confere com o Asaas agora e atualiza todos os números. ${quandoTexto} (O sistema também confere sozinho a cada 30 minutos.)`; });
   // 28/11/2026 (dono): PIX e taxa já são automáticos, então a linha sai da tela. Só volta se uma conta ficar sem PIX
   // (aí é coisa que precisa de atenção), e mesmo assim sem a linha da taxa.
-  if (!(pix1 && pix2 && notas1)) { linha.innerHTML = ""; linha.append(cobEl("span", "", pix)); destino.append(linha); }
+  // 08/12/2026 (dono): com PIX nas duas contas, nenhuma frase aparece.
+  if (!(pix1 && pix2)) { linha.innerHTML = ""; linha.append(cobEl("span", "", pix)); destino.append(linha); }
 }
 
 // --- Recebidos do mês (23/11/2026, pedido do dono) ---
@@ -18876,45 +18877,79 @@ function extCampoObs(x) {
   }
   return caixa;
 }
+// Calendário de período do extrato: o 1º toque marca o início, o 2º o fim e já busca.
+function extCalendario() {
+  const caixa = cobEl("div", "ext-periodo");
+  const botao = cobBotao("", () => (pop.classList.contains("hidden") ? abrir() : fechar()), "ext-periodo-botao");
+  botao.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>';
+  botao.append(cobEl("span", "", dataBonita(extPeriodo.inicio)), cobEl("span", "ext-periodo-ate", "até"), cobEl("span", "", dataBonita(extPeriodo.fim)));
+  const pop = cobEl("div", "ext-cal hidden");
+  caixa.append(botao, pop);
+  let mes = "", de = "", ate = "";
+  const iso = (ano, m, dia) => `${ano}-${String(m).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+  const mudarMes = (passo) => {
+    const [ano, m] = mes.split("-").map(Number);
+    const d = new Date(ano, m - 1 + passo, 1);
+    mes = iso(d.getFullYear(), d.getMonth() + 1, 1).slice(0, 7);
+    desenhar();
+  };
+  const escolher = (dia) => {
+    if (!de || ate) { de = dia; ate = ""; return desenhar(); }
+    ate = dia < de ? de : dia;
+    de = dia < de ? dia : de;
+    fechar();
+    extAbrir({ inicio: de, fim: ate });
+  };
+  function desenhar() {
+    pop.innerHTML = "";
+    const [ano, m] = mes.split("-").map(Number);
+    const hoje = hojeISO();
+    const topo = cobEl("div", "ext-cal-topo");
+    const antes = cobBotao("", () => mudarMes(-1), "ext-cal-seta");
+    antes.innerHTML = REC_SETA("M15 18l-6-6 6-6");
+    antes.title = "Mês anterior";
+    const depois = cobBotao("", () => mudarMes(1), "ext-cal-seta");
+    depois.innerHTML = REC_SETA("M9 18l6-6-6-6");
+    depois.title = "Próximo mês";
+    depois.disabled = mes >= hoje.slice(0, 7);
+    topo.append(antes, cobEl("strong", "", `${REC_MESES[m - 1]} ${ano}`), depois);
+    const grade = cobEl("div", "ext-cal-grade");
+    ["D", "S", "T", "Q", "Q", "S", "S"].forEach((s) => grade.append(cobEl("span", "ext-cal-semana", s)));
+    for (let i = new Date(ano, m - 1, 1).getDay(); i > 0; i--) grade.append(cobEl("span"));
+    for (let dia = 1; dia <= new Date(ano, m, 0).getDate(); dia++) {
+      const d = iso(ano, m, dia);
+      const b = cobBotao(String(dia), () => escolher(d), "ext-cal-dia");
+      if (d === de || d === ate) b.classList.add("ponta");
+      else if (ate && d > de && d < ate) b.classList.add("meio");
+      b.disabled = d > hoje;
+      grade.append(b);
+    }
+    pop.append(topo, grade, cobEl("p", "ext-cal-dica", de && !ate ? "Agora toque no dia final." : "Toque no dia inicial e depois no final."));
+  }
+  const fora = (ev) => { if (!caixa.isConnected || !caixa.contains(ev.target)) fechar(); };
+  const tecla = (ev) => { if (ev.key === "Escape") fechar(); };
+  function abrir() {
+    de = extPeriodo.inicio;
+    ate = extPeriodo.fim;
+    mes = ate.slice(0, 7);
+    desenhar();
+    pop.classList.remove("hidden");
+    document.addEventListener("pointerdown", fora);
+    document.addEventListener("keydown", tecla);
+  }
+  function fechar() {
+    pop.classList.add("hidden");
+    document.removeEventListener("pointerdown", fora);
+    document.removeEventListener("keydown", tecla);
+  }
+  return caixa;
+}
 function extDesenhar(r) {
   const p = extEls.pagina;
   p.innerHTML = "";
-  // Cabeçalho: voltar e título.
-  const cab = cobEl("div", "rec-cab");
-  const voltar = cobBotao("", extFechar, "rec-voltar");
-  voltar.innerHTML = REC_SETA("M15 18l-6-6 6-6") + "<span>A receber</span>";
-  cab.append(voltar, cobEl("h2", "rec-titulo", "Extrato do Asaas"));
-  p.append(cab);
-  // Filtro: data de início e de fim, qualquer período.
-  const filtro = cobEl("form", "ext-filtro");
-  const campo = (rotulo, id, valor) => {
-    const d = cobEl("div");
-    const l = cobEl("label", "", rotulo);
-    l.htmlFor = id;
-    const i = cobEl("input");
-    i.type = "date";
-    i.id = id;
-    i.value = valor;
-    i.max = hojeISO();
-    d.append(l, i);
-    return [d, i];
-  };
-  const [dDe, iDe] = campo("De", "ext-de", extPeriodo.inicio);
-  const [dAte, iAte] = campo("Até", "ext-ate", extPeriodo.fim);
-  const aplicar = cobEl("button", "botao-secundario ext-aplicar", "Aplicar");
-  aplicar.type = "submit";
-  const aviso = cobEl("p", "doc-hint cob-vermelho ext-aviso hidden");
-  filtro.append(dDe, dAte, aplicar);
-  filtro.addEventListener("submit", (ev) => {
-    ev.preventDefault();
-    const de = iDe.value, ate = iAte.value;
-    let erro = "";
-    if (!de || !ate) erro = "Escolha as duas datas.";
-    else if (de > ate) erro = "A data de início vem depois da data de fim.";
-    if (erro) { aviso.textContent = erro; aviso.classList.remove("hidden"); return; }
-    extAbrir({ inicio: de, fim: ate });
-  });
-  p.append(filtro, aviso);
+  // 08/12/2026 (dono): sem o botão "A receber" aqui; tocar em Financeiro no menu volta. "Extrato" vai ao lado do título (style.css).
+  // Filtro: um botão pequeno com o período; o calendário abre para tocar no dia inicial e no final (08/12/2026, dono).
+  p.append(extCalendario());
   const periodoTexto = `${dataBonita(extPeriodo.inicio)} a ${dataBonita(extPeriodo.fim)}`;
   if (!r) { p.append(cobEl("p", "doc-hint", `Buscando as movimentações de ${periodoTexto}...`)); return; }
   if (!r.ok) {
@@ -18924,29 +18959,13 @@ function extDesenhar(r) {
     return;
   }
   const itens = r.itens || [];
-  const tot = r.totais || {};
-  const grade = cobEl("div", "painel-kpis rec-kpis");
-  const kpi = (cor, rotulo, valor, nota, classeValor) => {
-    const k = cobEl("div", "kpi");
-    k.style.setProperty("--cor", cor);
-    k.append(cobEl("span", "kpi-rotulo", rotulo), cobEl("span", "kpi-valor" + (classeValor ? " " + classeValor : ""), dinheiro(valor)), cobEl("span", "kpi-nota", nota));
-    return k;
-  };
-  const nEntradas = itens.filter((x) => x.valor > 0).length, nSaidas = itens.filter((x) => x.valor < 0).length;
-  grade.append(
-    kpi("62, 207, 142", "Entrou", tot.entrou, nEntradas ? cobPlural(nEntradas, "entrada", "entradas") : "nada no período"),
-    kpi("229, 72, 77", "Saiu", tot.saiu, nSaidas ? cobPlural(nSaidas, "saída", "saídas") : "nada no período"),
-    kpi("91, 141, 239", "Saldo do período", tot.saldo, "entrou − saiu", Number(tot.saldo) < 0 ? "cob-vermelho" : ""));
-  p.append(grade);
+  // 08/12/2026 (dono): os cartões Entrou, Saiu e Saldo do período saíram; o extrato é só a lista.
   const erros = r.erros || [];
-  if (erros.length) p.append(cobEl("p", "doc-hint cob-vermelho", `Sem leitura do ${erros.join(" e ")} agora: a lista e os totais mostram só a outra conta.`));
+  if (erros.length) p.append(cobEl("p", "doc-hint cob-vermelho", `Sem leitura do ${erros.join(" e ")} agora: a lista mostra só a outra conta.`));
   if (r.incompleto) p.append(cobEl("p", "doc-hint cob-vermelho", "Período grande demais: nem todas as movimentações couberam. Escolha um período menor."));
+  // Sem movimentação no período, não mostra nada (08/12/2026, dono).
+  if (!itens.length) return;
   const bloco = cobEl("div", "painel-cartao rec-bloco");
-  if (!itens.length) {
-    bloco.append(cobEl("p", "rec-vazio", `Nenhuma movimentação de ${periodoTexto}.`));
-    p.append(bloco);
-    return;
-  }
   const tabela = cobEl("div", "rec-tabela");
   for (const x of itens) {
     const linha = cobEl("div", "ext-item");

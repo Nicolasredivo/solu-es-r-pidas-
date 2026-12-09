@@ -1372,19 +1372,7 @@
           </section>
           <section id="cob-tudo" class="cob-recebidos hidden" aria-label="Tudo a receber">
             <div id="cob-tudo-cab"></div>
-            <div id="cob-periodo" class="painel-cartao painel-largo"></div>
-          </section>
-          <section id="cob-central" class="cob-central" aria-label="Cobranças">
-            <p id="cob-status" class="doc-hint"></p>
-            <div id="cob-conteudo" class="hidden">
-              <div id="cob-asaas" class="cob-asaas"></div>
-              <!-- Boletos pagos (29/11/2026): bloco verde próprio, separado do "Precisa de você"; só aparece com boleto pago não visto. -->
-              <div id="cob-pagos" class="hidden" aria-live="polite"></div>
-              <div id="cob-fila" class="hidden"></div>
-              <div id="cob-lista-bloco" class="painel-cartao"></div>
-            </div>
-          </section>
-          <!-- Lançar à mão: bloquinho que abre ao tocar (28/11/2026, dono). -->
+          <!-- Lançar à mão: bloquinho que abre ao tocar (28/11/2026, dono). Fica dentro do "Tudo a receber" (08/12/2026, dono). -->
           <details id="cob-manual" class="cob-manual">
           <summary class="cob-manual-resumo">
             <span class="cob-manual-textos"><strong>Lançar conta a receber à mão</strong>
@@ -1489,6 +1477,18 @@
           <div id="lista-receitas" class="grade-responsiva"></div>
           </div>
           </details>
+            <div id="cob-periodo" class="painel-cartao painel-largo"></div>
+          </section>
+          <section id="cob-central" class="cob-central" aria-label="Cobranças">
+            <p id="cob-status" class="doc-hint"></p>
+            <div id="cob-conteudo" class="hidden">
+              <div id="cob-asaas" class="cob-asaas"></div>
+              <!-- Boletos pagos (29/11/2026): bloco verde próprio, separado do "Precisa de você"; só aparece com boleto pago não visto. -->
+              <div id="cob-pagos" class="hidden" aria-live="polite"></div>
+              <div id="cob-fila" class="hidden"></div>
+              <div id="cob-lista-bloco" class="painel-cartao"></div>
+            </div>
+          </section>
 
           <template id="modelo-receita">
             <div class="despesa receita">
