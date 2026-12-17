@@ -147,11 +147,12 @@ function montarDps(p, ambiente = AMBIENTE, leiauteNovo) {
   return { id, xml };
 }
 
+// pedido.limite (ms, opcional): quanto o assinador espera pelo governo; o processo é encerrado logo depois disso.
 function falarComSefin(pedido, emissor) {
   return new Promise((resolve) => {
     const ps = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', SCRIPT], { windowsHide: true });
     const saida = [];
-    const relogio = setTimeout(() => ps.kill(), 90000);
+    const relogio = setTimeout(() => ps.kill(), pedido.limite ? pedido.limite + 5000 : 90000);
     ps.stdout.on('data', (b) => saida.push(b));
     ps.stderr.on('data', () => {});
     ps.on('error', (e) => { clearTimeout(relogio); resolve({ falha: e.message }); });
@@ -169,39 +170,113 @@ const lerCorpo = (r) => { try { return JSON.parse(r.corpo) || {}; } catch (e) { 
 const errosDe = (j) => j.erros || j.Erros || [];
 const falhaDeEsquema = (r) => !r.falha && r.status !== 201 && errosDe(lerCorpo(r)).some((e) => e.Codigo === 'E1235');
 
-// "enviar" só é trocado nos testes, para conferir a troca de formato sem falar com o governo.
-async function emitir(p, enviar = falarComSefin) {
+// ---------- Emissão que se resolve sozinha quando o governo não responde (17/12/2026) ----------
+// Em 15/12/2026 o governo levou mais de 60 s para responder, a espera acabou e a tela ficou em "Não sei se a nota
+// saiu" (o dono teve de conferir e emitir de novo). Agora, sem resposta clara, o próprio serviço confere no governo
+// se a DPS virou nota e, se não virou, REENVIA A MESMA DPS (mesmo número e identificador). Isso não duplica: o
+// governo recusa número repetido (E0014, visto nos testes), então no pior caso o reenvio é recusado e a consulta
+// seguinte acha a nota do primeiro envio. Tudo cabe em PRAZO_EMISSAO, abaixo dos 100 s que o n8n espera por este
+// serviço (e o túnel, pelo n8n). Se nem assim der para saber, a resposta continua "sem resposta", como antes.
+const PRAZO_EMISSAO = 85000;
+const LIMITE_ENVIO = 45000;   // 1º envio (antes eram 60 s)
+const LIMITE_REENVIO = 25000;
+const LIMITE_CONSULTA = 10000;
+const PAUSA_CONSULTA = 3000;
+const MAX_REENVIOS = 2;
+const MAX_CONSULTAS_FALHAS = 3; // consulta que não chega ao governo três vezes seguidas: para (internet fora, certificado)
+const RELOGIO = { agora: () => Date.now(), esperar: (ms) => new Promise((ok) => setTimeout(ok, ms)) };
+
+// Nota pronta na resposta de um envio (201 com chave e XML); senão, null.
+function notaDaResposta(r) {
+  if (!r || r.falha || r.status !== 201) return null;
+  const j = lerCorpo(r);
+  if (!j.chaveAcesso || !j.nfseXmlGZipB64) return null;
+  try {
+    const nota = zlib.gunzipSync(Buffer.from(j.nfseXmlGZipB64, 'base64')).toString('utf8');
+    return { chaveAcesso: j.chaveAcesso, ambiente: j.tipoAmbiente, numeroNota: tag(nota, 'nNFSe'), situacao: tag(nota, 'cStat'), nfseXml: nota, alertas: j.alertas || [] };
+  } catch (e) { return null; }
+}
+// Sem resposta clara, a nota pode ter saído: o envio caiu/demorou, o governo deu erro do lado dele (5xx) ou disse
+// que aceitou mas a nota não veio junto.
+const respostaIncerta = (r) => Boolean(r.falha) || !(r.status >= 400 && r.status < 500) && !notaDaResposta(r);
+const numeroRepetido = (r) => !r.falha && errosDe(lerCorpo(r)).some((e) => e.Codigo === 'E0014');
+
+// "enviar" e "relogio" só são trocados nos testes, para simular o governo sem falar com ele.
+async function emitir(p, enviar = falarComSefin, relogio = RELOGIO) {
   const erros = conferirPedido(p);
   if (erros.length) return { http: 400, ok: false, erros: erros.map((d) => ({ descricao: d })) };
+  const inicio = relogio.agora();
+  const resta = () => inicio + PRAZO_EMISSAO - relogio.agora();
   const { id, xml } = montarDps(p);
-  let r = await enviar({ metodo: 'POST', caminho: '/nfse', id, xml }, p.emissor);
+  const mandar = (x, limite) => enviar({ metodo: 'POST', caminho: '/nfse', id, xml: x, limite }, p.emissor);
+  let enviado = xml;
+  let r = await mandar(xml, LIMITE_ENVIO);
   if (falhaDeEsquema(r)) {
     // Recusada pelo formato (nada foi criado): tenta uma vez o outro leiaute.
     const outro = montarDps(p, AMBIENTE, !xml.includes('<indDest>'));
-    const r2 = await enviar({ metodo: 'POST', caminho: '/nfse', id, xml: outro.xml }, p.emissor);
-    if (!falhaDeEsquema(r2)) r = r2; // os dois recusados pelo formato: vale o erro do primeiro
+    const r2 = await mandar(outro.xml, Math.max(5000, Math.min(LIMITE_ENVIO, resta() - 40000)));
+    if (!falhaDeEsquema(r2)) { r = r2; enviado = outro.xml; } // os dois recusados pelo formato: vale o erro do primeiro
   }
-  // Sem resposta a nota pode ter saído: quem chamou consulta /dps/<id> antes de tentar de novo.
-  if (r.falha) return { http: 502, ok: false, idDps: id, semResposta: true, erros: [{ descricao: r.falha }] };
-  const j = lerCorpo(r);
-  if (r.status === 201 && j.chaveAcesso && j.nfseXmlGZipB64) {
-    const nota = zlib.gunzipSync(Buffer.from(j.nfseXmlGZipB64, 'base64')).toString('utf8');
-    return {
-      http: 201, ok: true, idDps: id, chaveAcesso: j.chaveAcesso, ambiente: j.tipoAmbiente,
-      numeroNota: tag(nota, 'nNFSe'), situacao: tag(nota, 'cStat'), nfseXml: nota, alertas: j.alertas || [],
-    };
+  // Campos escolhidos um a um: a consulta devolve http 200, e quem chamou só reconhece nota emitida com 201.
+  const emitida = (n, extra) => ({
+    http: 201, ok: true, idDps: id, chaveAcesso: n.chaveAcesso, ambiente: n.ambiente || (AMBIENTE === 'producao' ? 1 : 2),
+    numeroNota: n.numeroNota, situacao: n.situacao, nfseXml: n.nfseXml, alertas: n.alertas || [], ...extra,
+  });
+  const pronta = notaDaResposta(r);
+  if (pronta) return emitida(pronta);
+  if (respostaIncerta(r)) {
+    const nota = await recuperar(id, p.emissor, (limite) => mandar(enviado, limite), enviar, relogio, resta, r);
+    if (nota.emitida) return emitida(nota.emitida, { recuperada: true });
+    if (nota.recusa) r = nota.recusa;
+    else {
+      // Nem consultando deu para saber: quem chamou confere /dps/<id> depois, antes de tentar de novo.
+      return { http: 502, ok: false, idDps: id, semResposta: true, erros: [{ descricao: motivoIncerto(r) }] };
+    }
   }
-  const lista = errosDe(j);
+  const lista = errosDe(lerCorpo(r));
   return {
     http: 422, ok: false, idDps: id, statusSefin: r.status,
     erros: lista.length ? lista.map((e) => ({ codigo: e.Codigo, descricao: e.Descricao, complemento: e.Complemento })) : [{ descricao: `resposta inesperada (HTTP ${r.status})` }],
   };
 }
 
-async function consultarDps(id, emissor) {
+const motivoIncerto = (r) => r.falha || `o governo não confirmou (HTTP ${r.status})`;
+
+// Confere e reenvia até saber o que aconteceu, dentro do prazo. Devolve { emitida } (a nota existe no governo),
+// { recusa } (o governo diz que não tem a nota e recusou o reenvio por outro motivo) ou {} (não deu para saber).
+async function recuperar(id, emissor, reenviar, enviar, relogio, resta, primeira) {
+  const registro = (texto) => console.log(new Date(relogio.agora()).toISOString(), `emissão sem resposta (${id.slice(-6)}):`, texto);
+  registro(motivoIncerto(primeira));
+  let reenvios = 0, falhasSeguidas = 0, recusa = null;
+  while (resta() > PAUSA_CONSULTA + 5000) {
+    await relogio.esperar(PAUSA_CONSULTA);
+    // Consulta curta perto do fim do prazo (ela pode fazer duas chamadas: a DPS e a nota).
+    const c = await consultarDps(id, emissor, enviar, Math.max(4000, Math.min(LIMITE_CONSULTA, Math.floor((resta() - 6000) / 2))));
+    if (c.existe && c.nfseXml) { registro('a nota existe no governo: resolvido sem intervenção'); return { emitida: c }; }
+    if (c.existe) continue; // existe, mas a nota não veio junto: busca de novo
+    if (!c.ok) {
+      if (++falhasSeguidas >= MAX_CONSULTAS_FALHAS) break;
+      continue;
+    }
+    falhasSeguidas = 0;
+    if (recusa) { registro('o governo não tem a nota e recusou o reenvio'); return { recusa }; }
+    if (reenvios >= MAX_REENVIOS || resta() < 30000) continue; // sem tempo para reenviar: só consulta (pode chegar atrasada)
+    reenvios += 1;
+    registro(`o governo ainda não tem a nota: reenviando a mesma DPS (${reenvios}ª vez)`);
+    const r = await reenviar(Math.min(LIMITE_REENVIO, resta() - 15000));
+    const n = notaDaResposta(r);
+    if (n) { registro('reenvio aceito: resolvido sem intervenção'); return { emitida: n }; }
+    // Recusa clara (que não seja "número repetido") vale só depois de uma consulta confirmar que não há nota.
+    if (!respostaIncerta(r) && !numeroRepetido(r)) recusa = r;
+  }
+  registro('prazo esgotado sem confirmação: fica "sem resposta" para conferir depois');
+  return {};
+}
+
+async function consultarDps(id, emissor, enviar = falarComSefin, limite = 40000) {
   if (!/^DPS\d{42}$/.test(id)) return { http: 400, ok: false, erros: [{ descricao: 'identificador inválido' }] };
   if (!emissorDe(emissor)) return { http: 400, ok: false, erros: [{ descricao: 'emissor desconhecido' }] };
-  const r = await falarComSefin({ metodo: 'GET', caminho: '/dps/' + id }, emissor);
+  const r = await enviar({ metodo: 'GET', caminho: '/dps/' + id, limite }, emissor);
   if (r.falha) return { http: 502, ok: false, erros: [{ descricao: r.falha }] };
   let j = {};
   try { j = JSON.parse(r.corpo); } catch (e) { /* fica sem chave */ }
@@ -210,7 +285,7 @@ async function consultarDps(id, emissor) {
   const resposta = { http: 200, ok: true, existe, chaveAcesso: j.chaveAcesso || '', statusSefin: r.status };
   if (!existe) return resposta;
   // A nota existe: traz número e XML para quem ficou sem resposta na hora de emitir.
-  const n = await falarComSefin({ metodo: 'GET', caminho: '/nfse/' + j.chaveAcesso }, emissor);
+  const n = await enviar({ metodo: 'GET', caminho: '/nfse/' + j.chaveAcesso, limite }, emissor);
   try {
     const nota = zlib.gunzipSync(Buffer.from(JSON.parse(n.corpo).nfseXmlGZipB64, 'base64')).toString('utf8');
     return { ...resposta, numeroNota: tag(nota, 'nNFSe'), situacao: tag(nota, 'cStat'), nfseXml: nota };

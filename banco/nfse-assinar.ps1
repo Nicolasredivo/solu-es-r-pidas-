@@ -1,6 +1,6 @@
 # Fala com a Sefin Nacional usando o certificado instalado no Windows (a senha do .pfx nao e usada).
 # Chamado pelo banco/nfse-local.js: recebe JSON na entrada e devolve JSON na saida.
-# Entrada: { "cnpj", "ambiente": "restrita"|"producao", "metodo": "POST"|"GET", "caminho": "/nfse", "id": "DPS...", "xml": "..." }
+# Entrada: { "cnpj", "ambiente": "restrita"|"producao", "metodo": "POST"|"GET", "caminho": "/nfse", "id": "DPS...", "xml": "...", "limite": ms (opcional) }
 # Saida:   { "status": 201, "corpo": "..." } ou { "falha": "motivo" }
 # O envio so sai se o tpAmb do XML for o do ambiente pedido: nota de teste nunca vai para producao, nem o contrario.
 # Com "servico": "adn" (16/11/2026) le a fila de documentos do proprio CNPJ no Ambiente de Dados Nacional
@@ -74,7 +74,11 @@ try {
   if (-not $cert) { throw 'certificado da empresa nao encontrado ou vencido' }
 
   $req = [Net.HttpWebRequest]::Create($url)
-  $req.Method = $p.metodo; $req.Timeout = 60000; $req.Accept = 'application/json'
+  # "limite" (ms, 17/12/2026): quanto esperar pelo governo nesta chamada. Sem ele, 60 s como sempre.
+  # O nfse-local.js usa limites menores na emissao para ainda ter tempo de conferir e reenviar.
+  $limite = 60000
+  if ($p.limite) { $limite = [Math]::Max(3000, [Math]::Min(60000, [int]$p.limite)) }
+  $req.Method = $p.metodo; $req.Timeout = $limite; $req.ReadWriteTimeout = $limite; $req.Accept = 'application/json'
   $req.ClientCertificates.Add($cert) | Out-Null
 
   if ($p.metodo -eq 'POST') {
