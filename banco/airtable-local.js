@@ -21,6 +21,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { execFile } = require('child_process');
 const { gerarBackupExcel } = require('./backup-excel.js');
 const { fazerBackupDoBanco } = require('./backup-banco.js');
 const { gerarDanfse, nomeDoPdf } = require('./nfse-danfse.js');
@@ -946,6 +947,21 @@ function mudouOBanco(req, res) {
   } catch (e) { /* endereço fora do padrão: não é gravação de dado */ }
 }
 
+// ---------- backup do Claude, do n8n e das chaves (20/12/2026) ----------
+// Só para o Google Drive (banco/backup-claude-n8n.js), em processo separado para não travar o servidor.
+// Se falhar, tenta de novo em 15 minutos; nunca derruba nada.
+let backupClaudeRodando = false;
+function backupClaudeN8n() {
+  if (backupClaudeRodando) return;
+  backupClaudeRodando = true;
+  execFile(process.execPath, [path.join(__dirname, 'backup-claude-n8n.js')], { windowsHide: true, timeout: 300000 }, (erro, saida) => {
+    backupClaudeRodando = false;
+    if (!erro) return console.log(new Date().toISOString(), 'backup do Claude, n8n e chaves:', String(saida).trim());
+    console.error(new Date().toISOString(), 'backup do Claude, n8n e chaves falhou:', String(saida).trim() || erro.code);
+    setTimeout(backupClaudeN8n, 900 * 1000);
+  });
+}
+
 const servidor = http.createServer((req, res) => {
   const t0 = Date.now();
   tratar(req, res)
@@ -983,6 +999,8 @@ carregarEsquema()
     agendarBackup(20); // ao ligar, confere e refaz o backup (cobre o que mudou com o servidor desligado)
     agendarBackupDoBanco(120); // cópia completa do banco logo depois de ligar...
     setInterval(() => agendarBackupDoBanco(5), 6 * 3600 * 1000); // ...e de 6 em 6 horas, mesmo sem gravação
+    setTimeout(backupClaudeN8n, 180 * 1000);
+    setInterval(backupClaudeN8n, 6 * 3600 * 1000);
   }))
   .catch((e) => { console.error('Não consegui ligar:', e); process.exit(1); });
 
