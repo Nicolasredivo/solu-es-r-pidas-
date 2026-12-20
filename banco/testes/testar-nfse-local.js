@@ -26,6 +26,10 @@ const pedir = async (caminho, corpo, token = TOKEN) => {
 
 const END = { cep: '89201000', logradouro: 'Rua de Teste', numero: '1', bairro: 'Centro' };
 const TOMADOR = { cnpj: '11222333000181', nome: 'CLIENTE FICTICIO DE TESTE', endereco: { ...END, municipioIbge: '4209102' } };
+// O governo confere a cidade do CNPJ do tomador no cadastro dele (E0244): CNPJ de exemplo é recusado. Nas notas que vão
+// mesmo para o ambiente de testes, o tomador é o outro CNPJ do dono, lido do nfse-config.json (nunca escrito aqui).
+const EMISSORES = JSON.parse(fs.readFileSync('C:/Users/rediv/nfse-config.json', 'utf8').replace(/^\uFEFF/, '')).emissores;
+const tomadorPara = (emissor) => ({ ...TOMADOR, cnpj: EMISSORES[emissor === 'CNPJ 2' ? 'CNPJ 1' : 'CNPJ 2'].cnpj });
 const NUMERO = 500000 + Math.floor(Math.random() * 400000);
 const pedido = (extra) => ({
   numero: NUMERO, descricao: 'TESTE SEM VALIDADE JURIDICA. Valor total = R$ 1,00. Texto com & e acentuação.',
@@ -63,7 +67,7 @@ const pedido = (extra) => ({
     await recusa('CPF com todos os dígitos iguais', { tomador: { nome: 'X', cpf: '11111111111', endereco: TOMADOR.endereco } });
 
     // ---- nota de teste com tomador ----
-    const n = await pedir('/emitir', pedido());
+    const n = await pedir('/emitir', pedido({ tomador: tomadorPara('CNPJ 1') }));
     confere('emitiu no ambiente de testes', n.status === 201 && n.ok && n.chaveAcesso, n);
     confere('ambiente devolvido = 2 (testes)', n.ambiente === 2, n.ambiente);
     confere('situação 107 (NFS-e MEI)', n.situacao === '107', n.situacao);
@@ -73,12 +77,19 @@ const pedido = (extra) => ({
     confere('nota tem a obra', xml.includes('<obra>') && xml.includes('Rua de Teste'));
     confere('nota tem o valor', xml.includes('<vServ>1.00</vServ>'));
     confere('caractere especial na descrição', xml.includes('&amp; e acentuação'));
+    // Formato 1.02 com IBS/CBS (20/12/2026): o governo aceita os códigos do 07.05.01 e devolve a nota com o cálculo dele.
+    confere('a nota volta no formato 1.02, com os códigos de IBS/CBS', /<NFSe[^>]*versao="1\.02"/.test(xml) && xml.includes('<CST>200</CST><cClassTrib>200046</cClassTrib>') && xml.includes('<cIndOp>020201</cIndOp>'), xml.slice(0, 200));
+    const totNf = Number((xml.match(/<vTotNF>([\d.]+)/) || [])[1]);
+    const vLiq = Number((xml.match(/<vLiq>([\d.]+)/) || [])[1]);
+    // Em 2027 o governo passa a somar IBS/CBS no total. Se isto falhar, NÃO virar a produção para o 1.02.
+    confere(`o total da nota do MEI é o valor do serviço, sem imposto por cima (vTotNF ${totNf}, vLiq ${vLiq})`, totNf === 1 && vLiq === 1, { totNf, vLiq });
+    confere('o PDF da nota 1.02 sai no DANFSe v2.1', require('../nfse-danfse.js').gerarDanfse(xml, { compactar: false }).toString('latin1').includes('DANFSe v2.1'));
 
     // ---- segundo emissor (CNPJ 2, fase 4, 13/11/2026): certificado e numeração próprios ----
     const cnpj2 = JSON.parse(fs.readFileSync('C:/Users/rediv/nfse-config.json', 'utf8').replace(/^﻿/, '')).emissores['CNPJ 2'].cnpj;
     const cnpj1 = JSON.parse(fs.readFileSync('C:/Users/rediv/nfse-config.json', 'utf8').replace(/^﻿/, '')).emissores['CNPJ 1'].cnpj;
     await recusa('emissor desconhecido', { emissor: 'CNPJ 3' });
-    const e2 = await pedir('/emitir', pedido({ emissor: 'CNPJ 2', numero: NUMERO + 2 }));
+    const e2 = await pedir('/emitir', pedido({ emissor: 'CNPJ 2', numero: NUMERO + 2, tomador: tomadorPara('CNPJ 2') }));
     confere('CNPJ 2 emitiu no ambiente de testes', e2.status === 201 && e2.ok && e2.chaveAcesso, e2);
     confere('CNPJ 2: o prestador da nota é o CNPJ 2', String(e2.nfseXml).includes(`<CNPJ>${cnpj2}</CNPJ>`) && !String(e2.nfseXml).includes(`<emit><CNPJ>${cnpj1}`), String(e2.nfseXml).slice(0, 300));
     confere('CNPJ 2: o identificador leva o CNPJ 2', String(e2.idDps).includes(cnpj2) && !String(e2.idDps).includes(cnpj1), e2.idDps);
@@ -98,7 +109,7 @@ const pedido = (extra) => ({
     confere('CPF: o governo entende o campo e consulta a Receita (E0207)', nCpf.status === 422 && nCpf.erros.some((e) => e.codigo === 'E0207'), nCpf);
 
     // ---- não duplica, e dá para saber se a nota saiu ----
-    const rep = await pedir('/emitir', pedido());
+    const rep = await pedir('/emitir', pedido({ tomador: tomadorPara('CNPJ 1') }));
     confere('mesmo número é recusado (E0014)', rep.status === 422 && rep.erros.some((e) => e.codigo === 'E0014'), rep);
     const c = await pedir('/dps/' + n.idDps);
     confere('consulta acha a nota pelo número', c.existe && c.chaveAcesso === n.chaveAcesso, c);
@@ -184,6 +195,7 @@ const pedido = (extra) => ({
     const { usaLeiauteNovo } = require('../nfse-local.js');
     const xr = montarDps(pedido(), 'restrita').xml;
     confere('leiaute novo: indDest = 0 logo depois do tomador e antes de <serv>', /<\/toma><indDest>0<\/indDest><serv>/.test(xr), xr.slice(0, 900));
+    confere('leiaute novo: versão 1.02 e IBS/CBS por último', xr.includes('<DPS versao="1.02"') && /<\/IBSCBS><\/infDPS><\/DPS>$/.test(xr), xr.slice(-200));
     confere('leiaute novo: sem o grupo <dest> (proibido com indDest 0, E0908)', !/<dest>/.test(xr));
     const xs = montarDps(pedido({ tomador: null }), 'restrita').xml;
     confere('leiaute novo: sem tomador, indDest vem logo depois do prestador', /<\/prest><indDest>0<\/indDest><serv>/.test(xs));
@@ -191,7 +203,7 @@ const pedido = (extra) => ({
       usaLeiauteNovo('restrita', '2026-11-30') && !usaLeiauteNovo('producao', '2026-12-08'));
     if (!usaLeiauteNovo('producao', new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10))) {
       const xp = montarDps(pedido(), 'producao').xml;
-      confere('produção de hoje: sem indDest e sem finNFSe (o esquema de produção recusaria)', !/indDest|finNFSe/.test(xp) && /<\/toma><serv>/.test(xp));
+      confere('produção de hoje: 1.01, sem indDest, finNFSe e IBS/CBS (o esquema de produção recusaria)', xp.includes('<DPS versao="1.01"') && !/indDest|finNFSe|IBSCBS/.test(xp) && /<\/toma><serv>/.test(xp));
     }
     const padrao = montarDps(pedido());
     confere('sem pedir produção, o XML sai como teste', padrao.xml.includes('<tpAmb>2</tpAmb>') && padrao.xml.includes('<finNFSe>0</finNFSe>'));

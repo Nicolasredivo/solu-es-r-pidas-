@@ -104,25 +104,38 @@ function idDaDps(numero, emissor) {
   return 'DPS' + CONFIG.municipioIbge + '2' + em.cnpj + String(em.serie).padStart(5, '0') + String(numero).padStart(15, '0');
 }
 
-// ---------- Qual leiaute da DPS usar: a regra fica SÓ aqui (30/11/2026) ----------
-// Leiaute NOVO = o da Nota Técnica 009 (reforma tributária), que o governo já cobra na Produção Restrita:
-//   - finNFSe (0 = nota regular) logo depois de tpEmit (Release 1, restrita desde 20/10/2026);
-//   - cNBS ANTES da descrição do serviço (Release 1);
-//   - indDest logo depois do tomador e antes de <serv> (Release 2, item 2.11, restrita desde 24/11/2026).
-//     indDest 0 = o destinatário do serviço é o próprio tomador (é sempre o caso aqui: o condomínio/empresa que
-//     contrata é quem recebe o serviço); com 0 o grupo <dest> NÃO pode ir (regra E0908). Sem indDest a restrita
-//     recusa com E1235 (falha de esquema), visto em 30/11/2026.
-// Leiaute ANTIGO = o do endereço de produção atual (esquemas v1.01 de 09/02/2026): sem finNFSe, cNBS depois da
-//   descrição e SEM indDest na raiz. Elemento a mais ou fora de ordem dá E1235 (falha de esquema).
-// 08/12/2026: o governo avisou que o formato novo (versão 1.02) vai para endereços NOVOS de emissão e que o
-// atual continua no 1.01 por um período (migrar até 01/01/2027). Por isso a produção volta ao ANTIGO. Se o
-// governo recusar com E1235, emitir() tenta uma vez o outro formato (recusa não cria nota, não duplica).
-// O nfse-config.json aceita "leiauteNovoProducaoDesde": "AAAA-MM-DD" para a produção começar pelo novo.
+// ---------- Qual formato da DPS usar: a regra fica SÓ aqui (30/11/2026; formato 1.02 em 20/12/2026) ----------
+// Formato 1.01 (NT 004) = o da produção de hoje, no endereço antigo. Não pede IBS/CBS.
+// Formato 1.02 (NT 009, reforma tributária) = endereço NOVO na produção (sefin.nfse.gov.br/v2, no ar desde
+//   08/12/2026) e o único aceito na Produção Restrita. Diferenças para a nossa nota:
+//   - finNFSe (0 = nota regular) logo depois de tpEmit; cNBS ANTES da descrição do serviço;
+//   - indDest logo depois do tomador e antes de <serv>. 0 = o destinatário é o próprio tomador (sempre o caso aqui);
+//     com 0 o grupo <dest> NÃO pode ir (E0908);
+//   - grupo IBSCBS no fim (ver comIbsCbs, abaixo). Vão só os códigos, sem valores: o MEI é dispensado de destacar
+//     os valores (Res. CGSN 190/2026, art. 106, § 1º, V); o IBS e a CBS dele são fixos, no DAS.
+// Elemento a mais, a menos ou fora de ordem dá E1235 (falha de esquema). Se o 1.02 for recusado assim, emitir() tenta
+// uma vez o 1.01 (recusa não cria nota, não duplica). O contrário não: nota no 1.02 só sai depois da data liberada.
+// A produção só passa para o 1.02 quando o nfse-config.json tiver "leiauteNovoProducaoDesde": "AAAA-MM-DD". O governo
+// recomenda migrar até 01/01/2027; o endereço antigo segue no ar, sem data para desligar.
 const LEIAUTE_NOVO_PRODUCAO_DESDE = CONFIG.leiauteNovoProducaoDesde;
 function usaLeiauteNovo(ambiente, dia) {
-  if (ambiente !== 'producao') return true; // Produção Restrita: sempre o leiaute novo
+  if (ambiente !== 'producao') return true; // Produção Restrita: só aceita o formato novo
   return typeof LEIAUTE_NOVO_PRODUCAO_DESDE === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(LEIAUTE_NOVO_PRODUCAO_DESDE) && dia >= LEIAUTE_NOVO_PRODUCAO_DESDE;
 }
+const versaoDoDia = () => (usaLeiauteNovo(AMBIENTE, agoraBrasilia().dCompet) ? '1.02' : '1.01');
+
+// Códigos de IBS/CBS do serviço 07.05.01 com o NBS 1.0101.12.00, da tabela oficial do governo (Anexo VIII v1.02.00,
+// 26/10/2026): 020201 = serviço prestado fisicamente sobre bem imóvel; 200046 = operações com bens imóveis.
+// O CST são os 3 primeiros dígitos da classificação (E0959).
+const IBSCBS = { cIndOp: '020201', cClassTrib: '200046' };
+// Para MEI o grupo só é obrigatório a partir de 01/01/2027 (perguntas frequentes do governo, 15.1 e 15.4; a Produção
+// Restrita aceitou sem ele em 20/12/2026). Antes disso não vai na produção: com o grupo o governo calcula a CBS como a
+// de uma empresa comum e imprime na nota. Na Produção Restrita vai sempre, para o teste exercitar o grupo.
+// ATENÇÃO antes de virar a produção: em 2027 o total da nota passa a ser vLiq + vCBS + vIBSTot (vTotNF). Só virar
+// depois de conferir na Produção Restrita, com o Release 4 (Simples Nacional, previsto para 24/12/2026), que a nota
+// do MEI sai com o total certo.
+const IBSCBS_DESDE = '2027-01-01';
+const comIbsCbs = (ambiente, dia) => ambiente !== 'producao' || dia >= IBSCBS_DESDE;
 
 function montarDps(p, ambiente = AMBIENTE, leiauteNovo) {
   const producao = ambiente === 'producao';
@@ -135,7 +148,9 @@ function montarDps(p, ambiente = AMBIENTE, leiauteNovo) {
     : '';
   const contato = (em.fone ? `<fone>${escapar(em.fone)}</fone>` : '') + (em.email ? `<email>${escapar(em.email)}</email>` : '');
   const descricao = `<xDescServ>${escapar(p.descricao)}</xDescServ>`;
-  const xml = `<?xml version="1.0" encoding="UTF-8"?><DPS versao="1.01" xmlns="${NS}"><infDPS Id="${id}">`
+  const versao = novo ? '1.02' : '1.01';
+  const ibsCbs = `<IBSCBS><cIndOp>${IBSCBS.cIndOp}</cIndOp><valores><trib><CST>${IBSCBS.cClassTrib.slice(0, 3)}</CST><cClassTrib>${IBSCBS.cClassTrib}</cClassTrib></trib></valores></IBSCBS>`;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?><DPS versao="${versao}" xmlns="${NS}"><infDPS Id="${id}">`
     + `<tpAmb>${producao ? 1 : 2}</tpAmb><dhEmi>${dhEmi}</dhEmi><verAplic>SolRapidas_1.0</verAplic><serie>${em.serie}</serie><nDPS>${p.numero}</nDPS>`
     + `<dCompet>${dCompet}</dCompet><tpEmit>1</tpEmit>${novo ? '<finNFSe>0</finNFSe>' : ''}<cLocEmi>${CONFIG.municipioIbge}</cLocEmi>`
     + `<prest><CNPJ>${em.cnpj}</CNPJ>${contato}<regTrib><opSimpNac>2</opSimpNac><regEspTrib>0</regEspTrib></regTrib></prest>${toma}${novo ? '<indDest>0</indDest>' : ''}`
@@ -143,8 +158,8 @@ function montarDps(p, ambiente = AMBIENTE, leiauteNovo) {
     + `<cServ><cTribNac>070501</cTribNac>${novo ? `<cNBS>101011200</cNBS>${descricao}` : `${descricao}<cNBS>101011200</cNBS>`}</cServ>`
     + `<obra><end><CEP>${so(p.obra.cep)}</CEP>${enderecoXml(p.obra)}</end></obra></serv>`
     + `<valores><vServPrest><vServ>${p.valor}</vServ></vServPrest><trib><tribMun><tribISSQN>1</tribISSQN><tpRetISSQN>1</tpRetISSQN></tribMun><totTrib><indTotTrib>0</indTotTrib></totTrib></trib></valores>`
-    + '</infDPS></DPS>';
-  return { id, xml };
+    + (novo && comIbsCbs(ambiente, dCompet) ? ibsCbs : '') + '</infDPS></DPS>';
+  return { id, xml, versao };
 }
 
 // pedido.limite (ms, opcional): quanto o assinador espera pelo governo; o processo é encerrado logo depois disso.
@@ -167,7 +182,9 @@ function falarComSefin(pedido, emissor) {
 const tag = (xml, nome) => (xml.match(new RegExp(`<${nome}>([^<]*)</${nome}>`)) || [])[1] || '';
 
 const lerCorpo = (r) => { try { return JSON.parse(r.corpo) || {}; } catch (e) { return {}; } };
-const errosDe = (j) => j.erros || j.Erros || [];
+// O governo manda os erros ora em lista ("erros"), ora um só ("erro"), com maiúscula ou minúscula.
+const errosDe = (j) => [].concat(j.erros || j.Erros || j.erro || j.Erro || [])
+  .map((e) => ({ Codigo: e.Codigo || e.codigo, Descricao: e.Descricao || e.descricao, Complemento: e.Complemento || e.complemento }));
 const falhaDeEsquema = (r) => !r.falha && r.status !== 201 && errosDe(lerCorpo(r)).some((e) => e.Codigo === 'E1235');
 
 // ---------- Emissão que se resolve sozinha quando o governo não responde (17/12/2026) ----------
@@ -207,15 +224,17 @@ async function emitir(p, enviar = falarComSefin, relogio = RELOGIO) {
   if (erros.length) return { http: 400, ok: false, erros: erros.map((d) => ({ descricao: d })) };
   const inicio = relogio.agora();
   const resta = () => inicio + PRAZO_EMISSAO - relogio.agora();
-  const { id, xml } = montarDps(p);
-  const mandar = (x, limite) => enviar({ metodo: 'POST', caminho: '/nfse', id, xml: x, limite }, p.emissor);
-  let enviado = xml;
-  let r = await mandar(xml, LIMITE_ENVIO);
-  if (falhaDeEsquema(r)) {
+  const dps = montarDps(p);
+  const { id } = dps;
+  // Cada formato tem o seu endereço no governo: a versão vai junto e o assinador escolhe.
+  const mandar = (d, limite) => enviar({ metodo: 'POST', caminho: '/nfse', id, xml: d.xml, versao: d.versao, limite }, p.emissor);
+  let enviado = dps;
+  let r = await mandar(dps, LIMITE_ENVIO);
+  if (falhaDeEsquema(r) && dps.versao === '1.02') {
     // Recusada pelo formato (nada foi criado): tenta uma vez o outro leiaute.
-    const outro = montarDps(p, AMBIENTE, !xml.includes('<indDest>'));
-    const r2 = await mandar(outro.xml, Math.max(5000, Math.min(LIMITE_ENVIO, resta() - 40000)));
-    if (!falhaDeEsquema(r2)) { r = r2; enviado = outro.xml; } // os dois recusados pelo formato: vale o erro do primeiro
+    const outro = montarDps(p, AMBIENTE, false);
+    const r2 = await mandar(outro, Math.max(5000, Math.min(LIMITE_ENVIO, resta() - 40000)));
+    if (!falhaDeEsquema(r2)) { r = r2; enviado = outro; } // os dois recusados pelo formato: vale o erro do primeiro
   }
   // Campos escolhidos um a um: a consulta devolve http 200, e quem chamou só reconhece nota emitida com 201.
   const emitida = (n, extra) => ({
@@ -225,7 +244,7 @@ async function emitir(p, enviar = falarComSefin, relogio = RELOGIO) {
   const pronta = notaDaResposta(r);
   if (pronta) return emitida(pronta);
   if (respostaIncerta(r)) {
-    const nota = await recuperar(id, p.emissor, (limite) => mandar(enviado, limite), enviar, relogio, resta, r);
+    const nota = await recuperar(id, p.emissor, enviado.versao, (limite) => mandar(enviado, limite), enviar, relogio, resta, r);
     if (nota.emitida) return emitida(nota.emitida, { recuperada: true });
     if (nota.recusa) r = nota.recusa;
     else {
@@ -244,14 +263,14 @@ const motivoIncerto = (r) => r.falha || `o governo não confirmou (HTTP ${r.stat
 
 // Confere e reenvia até saber o que aconteceu, dentro do prazo. Devolve { emitida } (a nota existe no governo),
 // { recusa } (o governo diz que não tem a nota e recusou o reenvio por outro motivo) ou {} (não deu para saber).
-async function recuperar(id, emissor, reenviar, enviar, relogio, resta, primeira) {
+async function recuperar(id, emissor, versao, reenviar, enviar, relogio, resta, primeira) {
   const registro = (texto) => console.log(new Date(relogio.agora()).toISOString(), `emissão sem resposta (${id.slice(-6)}):`, texto);
   registro(motivoIncerto(primeira));
   let reenvios = 0, falhasSeguidas = 0, recusa = null;
   while (resta() > PAUSA_CONSULTA + 5000) {
     await relogio.esperar(PAUSA_CONSULTA);
     // Consulta curta perto do fim do prazo (ela pode fazer duas chamadas: a DPS e a nota).
-    const c = await consultarDps(id, emissor, enviar, Math.max(4000, Math.min(LIMITE_CONSULTA, Math.floor((resta() - 6000) / 2))));
+    const c = await consultarDps(id, emissor, enviar, Math.max(4000, Math.min(LIMITE_CONSULTA, Math.floor((resta() - 6000) / 2))), versao);
     if (c.existe && c.nfseXml) { registro('a nota existe no governo: resolvido sem intervenção'); return { emitida: c }; }
     if (c.existe) continue; // existe, mas a nota não veio junto: busca de novo
     if (!c.ok) {
@@ -273,10 +292,22 @@ async function recuperar(id, emissor, reenviar, enviar, relogio, resta, primeira
   return {};
 }
 
-async function consultarDps(id, emissor, enviar = falarComSefin, limite = 40000) {
+// O governo tem a nota desta DPS? "versao" = consultar só no endereço daquele formato (a emissão em andamento, que
+// sabe para onde mandou). Sem ela, na produção, só responde "não existe" se NENHUM dos dois endereços tiver a nota:
+// um "não existe" errado faria o dono emitir de novo. Cada ida espera até 25 s: três cabem nos 100 s do n8n.
+async function consultarDps(id, emissor, enviar = falarComSefin, limite = 25000, versao) {
+  if (versao || AMBIENTE !== 'producao') return consultarDpsEm(id, emissor, enviar, limite, versao || '1.02');
+  const hoje = versaoDoDia();
+  const r = await consultarDpsEm(id, emissor, enviar, limite, hoje);
+  if (!r.ok || r.existe) return r;
+  return consultarDpsEm(id, emissor, enviar, limite, hoje === '1.02' ? '1.01' : '1.02');
+}
+
+async function consultarDpsEm(id, emissor, enviar, limite, versao) {
   if (!/^DPS\d{42}$/.test(id)) return { http: 400, ok: false, erros: [{ descricao: 'identificador inválido' }] };
   if (!emissorDe(emissor)) return { http: 400, ok: false, erros: [{ descricao: 'emissor desconhecido' }] };
-  const r = await enviar({ metodo: 'GET', caminho: '/dps/' + id, limite }, emissor);
+  // Só os 42 números, sem o "DPS": o endereço do 1.02 recusa com o prefixo (E2400); o antigo aceita dos dois jeitos.
+  const r = await enviar({ metodo: 'GET', caminho: '/dps/' + id.slice(3), versao, limite }, emissor);
   if (r.falha) return { http: 502, ok: false, erros: [{ descricao: r.falha }] };
   let j = {};
   try { j = JSON.parse(r.corpo); } catch (e) { /* fica sem chave */ }
@@ -285,7 +316,7 @@ async function consultarDps(id, emissor, enviar = falarComSefin, limite = 40000)
   const resposta = { http: 200, ok: true, existe, chaveAcesso: j.chaveAcesso || '', statusSefin: r.status };
   if (!existe) return resposta;
   // A nota existe: traz número e XML para quem ficou sem resposta na hora de emitir.
-  const n = await enviar({ metodo: 'GET', caminho: '/nfse/' + j.chaveAcesso, limite }, emissor);
+  const n = await enviar({ metodo: 'GET', caminho: '/nfse/' + j.chaveAcesso, versao, limite }, emissor);
   try {
     const nota = zlib.gunzipSync(Buffer.from(JSON.parse(n.corpo).nfseXmlGZipB64, 'base64')).toString('utf8');
     return { ...resposta, numeroNota: tag(nota, 'nNFSe'), situacao: tag(nota, 'cStat'), nfseXml: nota };
@@ -293,9 +324,10 @@ async function consultarDps(id, emissor, enviar = falarComSefin, limite = 40000)
 }
 
 // ---------- Cancelamento (16/11/2026) ----------
-// Evento e101101 do leiaute 1.01: "PRE" + chave(50) + tipo do evento(6) = Id de 59 caracteres (o 1.01 tirou o
-// nPedRegEvento). Vai assinado, como a DPS, para POST /nfse/<chave>/eventos. Motivos do governo: 1 = erro na
-// emissão, 2 = serviço não prestado, 9 = outros; a justificativa tem de 15 a 255 caracteres.
+// Evento e101101: "PRE" + chave(50) + tipo do evento(6) = Id de 59 caracteres (o 1.01 tirou o nPedRegEvento). Vai
+// assinado, como a DPS, para POST /nfse/<chave>/eventos. No formato 1.02 só mudam a versão e o endereço; se o do dia
+// for recusado pelo esquema (E1235), tenta uma vez o outro. Motivos do governo: 1 = erro na emissão, 2 = serviço não
+// prestado, 9 = outros; a justificativa tem de 15 a 255 caracteres.
 // 50 posições; a NT 009 (Release 3) passa a usar letras maiúsculas no código final da chave.
 const CHAVE_ACESSO = /^[0-9A-Z]{50}$/;
 const MOTIVOS_CANCELAMENTO = { 1: 'Erro na emissão', 2: 'Serviço não prestado', 9: 'Outros' };
@@ -315,22 +347,27 @@ function conferirCancelamento(p) {
   return erros;
 }
 
-function montarCancelamento(p, ambiente = AMBIENTE) {
+function montarCancelamento(p, ambiente = AMBIENTE, versao = usaLeiauteNovo(ambiente, agoraBrasilia().dCompet) ? '1.02' : '1.01') {
   const em = emissorDe(p.emissor);
   const id = 'PRE' + p.chave + '101101';
-  const xml = `<?xml version="1.0" encoding="UTF-8"?><pedRegEvento versao="1.01" xmlns="${NS}"><infPedReg Id="${id}">`
+  const xml = `<?xml version="1.0" encoding="UTF-8"?><pedRegEvento versao="${versao}" xmlns="${NS}"><infPedReg Id="${id}">`
     + `<tpAmb>${ambiente === 'producao' ? 1 : 2}</tpAmb><verAplic>SolRapidas_1.0</verAplic><dhEvento>${agoraBrasilia().dhEmi}</dhEvento>`
     + `<CNPJAutor>${em.cnpj}</CNPJAutor><chNFSe>${p.chave}</chNFSe>`
     + `<e101101><xDesc>Cancelamento de NFS-e</xDesc><cMotivo>${Number(p.motivo)}</cMotivo><xMotivo>${escapar(limparJustificativa(p.justificativa))}</xMotivo></e101101>`
     + '</infPedReg></pedRegEvento>';
-  return { id, xml };
+  return { id, xml, versao };
 }
 
-async function cancelar(p) {
+async function cancelar(p, enviar = falarComSefin) {
   const erros = conferirCancelamento(p);
   if (erros.length) return { http: 400, ok: false, erros: erros.map((d) => ({ descricao: d })) };
-  const { xml, id } = montarCancelamento(p);
-  const r = await falarComSefin({ metodo: 'POST', caminho: `/nfse/${p.chave}/eventos`, id, xml }, p.emissor);
+  const mandar = ({ id, xml, versao }, limite) => enviar({ metodo: 'POST', caminho: `/nfse/${p.chave}/eventos`, id, xml, versao, limite }, p.emissor);
+  const pedido = montarCancelamento(p);
+  let r = await mandar(pedido, 45000);
+  if (falhaDeEsquema(r)) {
+    const r2 = await mandar(montarCancelamento(p, AMBIENTE, pedido.versao === '1.02' ? '1.01' : '1.02'), 40000);
+    if (!falhaDeEsquema(r2)) r = r2;
+  }
   // Sem resposta o cancelamento pode ter sido registrado: quem chamou confere no portal antes de tentar de novo.
   if (r.falha) return { http: 502, ok: false, semResposta: true, erros: [{ descricao: r.falha }] };
   let j = {};
@@ -549,4 +586,4 @@ if (require.main === module) {
   });
   servidor.listen(PORTA, '127.0.0.1', () => console.log(new Date().toISOString(), `NFS-e local ouvindo em http://127.0.0.1:${PORTA} (ambiente: ${AMBIENTE})`));
 }
-module.exports = { emitir, montarDps, usaLeiauteNovo, conferirPedido, montarCancelamento, conferirCancelamento, fatProcessar, fatResumo };
+module.exports = { emitir, cancelar, consultarDps, comIbsCbs, montarDps, usaLeiauteNovo, conferirPedido, montarCancelamento, conferirCancelamento, fatProcessar, fatResumo };

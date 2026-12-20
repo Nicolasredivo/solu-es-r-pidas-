@@ -157,7 +157,7 @@ const SERV = 'Instalação de teste. TESTE SEM VALIDADE JURIDICA. Valor total = 
 
     const n1 = await app(pedido({ acao: 'emitir', confirmar: '1' }));
     guardarNota((n1.nota && n1.nota.id) || n1.notaId); // recusada também sai no fim
-    confere('emitir: nota aceita no ambiente de testes', n1.ok === true && n1.ambiente === 'Testes' && n1.nota && /^\d{50}$/.test(n1.nota.chave) && n1.nota.situacao === '107', n1);
+    confere('emitir: nota aceita no ambiente de testes', n1.ok === true && n1.ambiente === 'Testes' && n1.nota && /^[0-9A-Z]{50}$/.test(n1.nota.chave) && n1.nota.situacao === '107', n1);
     const reg = await local('GET', `/v0/${CAD}/${T}/${n1.nota.id}`);
     confere('emitir: linha registrada como Emitida, ambiente Testes', reg.fields.Status === 'Emitida' && reg.fields.Ambiente === 'Testes' && reg.fields.Chave_Acesso === n1.nota.chave, { ...reg.fields, Xml_Nota: undefined });
     confere('emitir: XML guardado, de teste', String(reg.fields.Xml_Nota).includes('<tpAmb>2</tpAmb>') && String(reg.fields.Xml_Nota).includes('TESTE NFSE CLIENTE FICTICIO'));
@@ -225,7 +225,7 @@ const SERV = 'Instalação de teste. TESTE SEM VALIDADE JURIDICA. Valor total = 
     confere('trava: serviço antigo não emite nota do CNPJ 2 e nada é gravado', eV.ok === false && eV.servicoFora === true && !(await lista(CAD, T)).some((n) => n.fields.Emissor === 'CNPJ 2' && n.fields.Ambiente === 'Testes'), eV);
     const m1 = await app(pedido({ acao: 'emitir', confirmar: '1', clienteId: cli2.id }));
     guardarNota((m1.nota && m1.nota.id) || m1.notaId); // recusada também sai no fim
-    confere('CNPJ 2: nota aceita no ambiente de testes', m1.ok === true && m1.ambiente === 'Testes' && m1.nota && /^\d{50}$/.test(m1.nota.chave) && m1.nota.situacao === '107', m1);
+    confere('CNPJ 2: nota aceita no ambiente de testes', m1.ok === true && m1.ambiente === 'Testes' && m1.nota && /^[0-9A-Z]{50}$/.test(m1.nota.chave) && m1.nota.situacao === '107', m1);
     const regM1 = await local('GET', `/v0/${CAD}/${T}/${m1.nota.id}`);
     const cfg = JSON.parse(require('fs').readFileSync('C:/Users/rediv/nfse-config.json', 'utf8').replace(/^\uFEFF/, ''));
     confere('CNPJ 2: linha registrada com Emissor CNPJ 2', regM1.fields.Status === 'Emitida' && regM1.fields.Emissor === 'CNPJ 2', { ...regM1.fields, Xml_Nota: undefined });

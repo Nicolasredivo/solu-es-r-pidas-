@@ -1,4 +1,4 @@
-// PDF da NFS-e (DANFSe v2.0) gerado do XML (16/11/2026): banco/nfse-danfse.js.
+// PDF da NFS-e gerado do XML (16/11/2026): banco/nfse-danfse.js. DANFSe v2.0 (notas 1.01) e v2.1 (notas 1.02).
 // Usa só uma nota FICTÍCIA montada aqui (CNPJs de exemplo, cliente inventado): não lê nem grava nada de verdade.
 // Confere: os dados tirados do XML e os formatos do DANFSe oficial, o PDF (uma página, com os textos certos),
 // nota sem tomador, nota do ambiente de testes (marca "sem valor"), descrição longa e caracteres especiais.
@@ -78,6 +78,33 @@ const especial = dadosDaNota(xmlDeTeste({ descricao: 'Aspas “curvas”, traves
 const pdfEspecial = textoDoPdf(gerarDanfse(xmlDeTeste({ descricao: especial.descricao }), { compactar: false }));
 confere('caracteres fora do alfabeto do PDF viram equivalentes simples', pdfEspecial.includes('Aspas "curvas", travess\xE3o - e emoji ? no texto'));
 confere('situação desconhecida aparece pelo código', dadosDaNota(xmlDeTeste({ cStat: '999' })).situacao === '999');
+// ---------- formato 1.02: DANFSe v2.1 (NT 008 v1.03.01, 20/12/2026) ----------
+const CHAVE_102 = '420910222112223330001810000000000123261200001AB7X9';
+const xml102 = ({ ibsCbs = true, competencia = '2026-12-20', total = '1290.50', simples = '', descricao, tpAmb } = {}) => xmlDeTeste({ descricao, tpAmb })
+  .replaceAll(CHAVE, CHAVE_102).replaceAll('versao="1.01"', 'versao="1.02"')
+  .replace('<dCompet>2026-11-16</dCompet><tpEmit>1</tpEmit>', `<dCompet>${competencia}</dCompet><tpEmit>1</tpEmit><finNFSe>0</finNFSe>`)
+  .replace('</toma>', '</toma><indDest>0</indDest>')
+  .replace('</infDPS>', (ibsCbs ? '<IBSCBS><cIndOp>020201</cIndOp><valores><trib><CST>200</CST><cClassTrib>200046</cClassTrib></trib></valores></IBSCBS>' : '') + '</infDPS>')
+  .replace('<DPS versao', (ibsCbs ? '<IBSCBS><cLocalidadeIncid>4209102</cLocalidadeIncid><xLocalidadeIncid>Joinville</xLocalidadeIncid><valores><vBC>1290.50</vBC>'
+    + '<uf><pIBSUF>0.05</pIBSUF><pRedAliqUF>50.00</pRedAliqUF><pAliqEfetUF>0.03</pAliqEfetUF></uf><mun><pIBSMun>0.05</pIBSMun><pRedAliqMun>50.00</pRedAliqMun><pAliqEfetMun>0.02</pAliqEfetMun></mun>'
+    + '<fed><pCBS>11.20</pCBS><pRedAliqCBS>50.00</pRedAliqCBS><pAliqEfetCBS>5.60</pAliqEfetCBS></fed></valores>'
+    + `<totCIBS><vTotNF>${total}</vTotNF><gIBS><vIBSTot>0.65</vIBSTot><gIBSUFTot><vIBSUF>0.39</vIBSUF></gIBSUFTot><gIBSMunTot><vIBSMun>0.26</vIBSMun></gIBSMunTot></gIBS><gCBS><vCBS>72.27</vCBS></gCBS>${simples}</totCIBS></IBSCBS>` : '') + '<DPS versao');
+const n102 = dadosDaNota(xml102());
+confere('1.02: chave com letras', n102.chave === CHAVE_102, n102.chave);
+confere('1.02: códigos e local de IBS/CBS', n102.ibsCbs.cst === '200 / 200046' && n102.ibsCbs.indicador === '020201 / 42.09102 / Joinville / SC', n102.ibsCbs);
+confere('1.02: alíquotas e valores são os da nota', n102.ibsCbs.reducoes === '50% / 50% / 50%' && n102.ibsCbs.aliquotasIbs === '0,05% / 0,05%' && n102.ibsCbs.efetivaUf === '0,03%' && n102.ibsCbs.efetivaMun === '0,02%'
+  && n102.ibsCbs.valorUf === 'R$ 0,39' && n102.ibsCbs.valorMun === 'R$ 0,26' && n102.ibsCbs.valorIbs === 'R$ 0,65' && n102.ibsCbs.valorCbs === 'R$ 72,27' && n102.ibsCbs.efetivaCbs === '5,6%', n102.ibsCbs);
+confere('1.02: total de IBS/CBS é a soma, e o valor final é o que o governo mandou', n102.ibsCbs.total === 'R$ 72,92' && n102.ibsCbs.liquidoComImposto === 'R$ 1.290,50', n102.ibsCbs);
+const p102 = textoDoPdf(gerarDanfse(xml102(), { compactar: false }));
+confere('1.02: PDF no modelo v2.1, com Simples Nacional, obra e destinatário', p102.includes('DANFSe v2.1') && !p102.includes('DANFSe v2.0') && p102.includes('SIMPLES NACIONAL') && p102.includes('Inf. Obra - CEP: 89.201-100') && p102.includes('O DESTINAT\xC1RIO \xC9 O PR\xD3PRIO TOMADOR/ADQUIRENTE'));
+confere('1.02: sem valores do Simples, a segunda linha do bloco não sai', !p102.includes('Al\xEDq. Total do IBS no Simples Nacional'));
+confere('1.02: linha do PIS/COFINS sai em 2026 e some em 2027', p102.includes('PIS - D\xE9bito') && !textoDoPdf(gerarDanfse(xml102({ competencia: '2027-01-05' }), { compactar: false })).includes('PIS - D\xE9bito'));
+const sem = dadosDaNota(xml102({ ibsCbs: false }));
+confere('1.02 sem IBS/CBS: campos vazios e valor final igual ao líquido', sem.ibsCbs.cst === '- / -' && sem.ibsCbs.valorCbs === '-' && sem.ibsCbs.liquidoComImposto === 'R$ 1.290,50', sem.ibsCbs);
+const comSimples = gerarDanfse(xml102({ descricao: longa, simples: '<gTribSN><pIBSSN>0.01</pIBSSN><vIBSSN>0.13</vIBSSN><pCBSSN>0.99</pCBSSN><vCBSSN>12.78</vCBSSN></gTribSN>' }), { compactar: false });
+confere('1.02: com valores do Simples e descrição no limite, continua em uma página', paginas(comSimples) === 1 && textoDoPdf(comSimples).includes('R$ 12,78'));
+confere('1.02: nota de teste leva o aviso também no cabeçalho', textoDoPdf(gerarDanfse(xml102({ tpAmb: '2' }), { compactar: false })).includes('NFS-e SEM VALIDADE JUR\xCDDICA'));
+confere('1.01: continua no v2.0, sem o bloco novo', txt.includes('DANFSe v2.0') && !txt.includes('SIMPLES NACIONAL') && !txt.includes('Inf. Obra'));
 let erro = '';
 try { gerarDanfse('<qualquer>coisa</qualquer>'); } catch (e) { erro = e.message; }
 confere('XML que não é nota é recusado com motivo claro', /sem a NFS-e/.test(erro), erro);

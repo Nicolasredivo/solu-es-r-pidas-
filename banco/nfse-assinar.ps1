@@ -1,6 +1,6 @@
 # Fala com a Sefin Nacional usando o certificado instalado no Windows (a senha do .pfx nao e usada).
 # Chamado pelo banco/nfse-local.js: recebe JSON na entrada e devolve JSON na saida.
-# Entrada: { "cnpj", "ambiente": "restrita"|"producao", "metodo": "POST"|"GET", "caminho": "/nfse", "id": "DPS...", "xml": "...", "limite": ms (opcional) }
+# Entrada: { "cnpj", "ambiente": "restrita"|"producao", "metodo": "POST"|"GET", "caminho": "/nfse", "id": "DPS...", "xml": "...", "limite": ms (opcional), "versao": "1.01"|"1.02" (opcional) }
 # Saida:   { "status": 201, "corpo": "..." } ou { "falha": "motivo" }
 # O envio so sai se o tpAmb do XML for o do ambiente pedido: nota de teste nunca vai para producao, nem o contrario.
 # Com "servico": "adn" (16/11/2026) le a fila de documentos do proprio CNPJ no Ambiente de Dados Nacional
@@ -13,6 +13,9 @@ $BASES = @{
   restrita = @{ url = 'https://sefin.producaorestrita.nfse.gov.br/API/SefinNacional'; tpAmb = '<tpAmb>2</tpAmb>' }
   producao = @{ url = 'https://sefin.nfse.gov.br/SefinNacional'; tpAmb = '<tpAmb>1</tpAmb>' }
 }
+# Formato 1.02 (NT 009, 20/12/2026): na producao o governo atende em outro endereco; na restrita e o mesmo.
+# A fila do ADN (medidor do MEI) tem um endereco so, para os dois formatos.
+$BASE_PRODUCAO_102 = 'https://sefin.nfse.gov.br/v2'
 $BASES_ADN = @{
   restrita = 'https://adn.producaorestrita.nfse.gov.br'
   producao = 'https://adn.nfse.gov.br'
@@ -66,7 +69,9 @@ try {
     $url = $BASES_ADN[[string]$p.ambiente] + $p.caminho + '?cnpjConsulta=' + $p.cnpj + '&lote=true'
   } else {
     if (-not $evento -and $p.caminho -notmatch '^/(nfse|dps)(/[A-Za-z0-9]+)?$') { throw 'caminho nao permitido' }
-    $url = $amb.url + $p.caminho
+    $base = $amb.url
+    if ($p.versao -eq '1.02' -and $p.ambiente -ceq 'producao') { $base = $BASE_PRODUCAO_102 }
+    $url = $base + $p.caminho
   }
 
   $cert = Get-ChildItem Cert:\CurrentUser\My | Where-Object { $_.Subject -like "*$($p.cnpj)*" -and $_.HasPrivateKey -and $_.NotAfter -gt (Get-Date) } |

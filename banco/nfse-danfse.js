@@ -5,6 +5,8 @@
 // o portal entrega no "Download DANFS-e" (conferido com o PDF oficial da nota 441, de 04/11/2026): mesmas caixas,
 // mesmos rótulos, mesmo QR Code (consulta pública com a chave de acesso). Todos os dados vêm do XML que o governo
 // devolveu ao emitir, nada é digitado de novo.
+// Nota no formato 1.02 (reforma tributária) sai no DANFSe v2.1 (NT 008 v1.03.01, de 15/12/2026): IBS/CBS preenchido
+// com o que o governo calculou, bloco "Simples Nacional" e CEP da obra. Nota no 1.01 continua no v2.0, igual a antes.
 //
 // Uso: const { gerarDanfse } = require('./nfse-danfse.js'); const pdf = gerarDanfse(xml); → Buffer do PDF
 //      opcoes.municipios = { '<código IBGE>': 'Nome' } para tomador de outra cidade (o XML só traz o código).
@@ -154,6 +156,7 @@ function dadosDaNota(xml, opcoes = {}) {
     email: ou((d('prest/email') || valor(emit, 'email')).toLowerCase()),
     simples: ou(SIMPLES[d('prest/regTrib/opSimpNac')]),
     regimeSN: ou(d('prest/regTrib/regApTribSN')),
+    regimeIbsCbs: ou(d('prest/regTrib/regApIBSCBSSN')),
   };
 
   const toma = achar(dps, 'toma');
@@ -183,6 +186,41 @@ function dadosDaNota(xml, opcoes = {}) {
     totais = `Federais: ${porcento(valor(totTrib, 'pTotTribFed'))}; Estaduais: ${porcento(valor(totTrib, 'pTotTribEst'))}; Municipais: ${porcento(valor(totTrib, 'pTotTribMun'))};`;
   }
   const complemento = d('serv/infoCompl/xInfComp');
+
+  // IBS/CBS: os códigos vêm do pedido (DPS) e os valores são os que o governo calculou na nota.
+  const v21 = /<NFSe\b[^>]*\bversao="1\.0[2-9]"/.test(xml);
+  const rs = (c) => (v(c) ? reais(v(c)) : '-');
+  const pc = (c) => (v(c) ? porcento(v(c)) : '-');
+  const juntar = (...partes) => partes.join(' / ');
+  const temIbsCbs = v21 && Boolean(achar(dps, 'IBSCBS'));
+  const cIncid = v('IBSCBS/cLocalidadeIncid');
+  const tot = (c) => Number(v('IBSCBS/totCIBS/' + c)) || 0;
+  const ibsCbs = {
+    cst: temIbsCbs ? juntar(ou(d('IBSCBS/valores/trib/CST')), ou(d('IBSCBS/valores/trib/cClassTrib'))) : '- / -',
+    indicador: temIbsCbs ? juntar(ou(d('IBSCBS/cIndOp')), cIncid ? ibge(cIncid) : '-', cIncid ? municipio(cIncid) : '- / -') : '- / - / - / -',
+    base: rs('IBSCBS/valores/vBC'),
+    reducoes: juntar(pc('IBSCBS/valores/uf/pRedAliqUF'), pc('IBSCBS/valores/mun/pRedAliqMun'), pc('IBSCBS/valores/fed/pRedAliqCBS')),
+    aliquotasIbs: juntar(pc('IBSCBS/valores/uf/pIBSUF'), pc('IBSCBS/valores/mun/pIBSMun')),
+    efetivaMun: pc('IBSCBS/valores/mun/pAliqEfetMun'),
+    valorMun: rs('IBSCBS/totCIBS/gIBS/gIBSMunTot/vIBSMun'),
+    efetivaUf: pc('IBSCBS/valores/uf/pAliqEfetUF'),
+    valorUf: rs('IBSCBS/totCIBS/gIBS/gIBSUFTot/vIBSUF'),
+    valorIbs: rs('IBSCBS/totCIBS/gIBS/vIBSTot'),
+    aliquotaCbs: pc('IBSCBS/valores/fed/pCBS'),
+    efetivaCbs: pc('IBSCBS/valores/fed/pAliqEfetCBS'),
+    valorCbs: rs('IBSCBS/totCIBS/gCBS/vCBS'),
+    total: temIbsCbs ? reais((tot('gIBS/vIBSTot') + tot('gCBS/vCBS')).toFixed(2)) : 'R$ 0,00',
+    // Sem o grupo na DPS, este campo repete o valor líquido (NT 008, item 2.4.5).
+    liquidoComImposto: v21 ? reais(v('IBSCBS/totCIBS/vTotNF') || v('valores/vLiq') || vServ) : 'R$ 0,00',
+  };
+  const simplesNacional = {
+    receita: rs('IBSCBS/valores/vReceitaBrutaSN'),
+    aliqIbs: pc('IBSCBS/totCIBS/gTribSN/pIBSSN'),
+    valorIbs: rs('IBSCBS/totCIBS/gTribSN/vIBSSN'),
+    aliqCbs: pc('IBSCBS/totCIBS/gTribSN/pCBSSN'),
+    valorCbs: rs('IBSCBS/totCIBS/gTribSN/vCBSSN'),
+  };
+  const cepObra = d('serv/obra/end/CEP');
 
   return {
     chave,
@@ -223,6 +261,12 @@ function dadosDaNota(xml, opcoes = {}) {
     valorLiquido: reais(v('valores/vLiq') || vServ),
     totais,
     complemento,
+    v21,
+    ibsCbs,
+    simplesNacional,
+    competencia2026: d('dCompet') < '2027',
+    destinatarioEhTomador: d('indDest') === '0' && Boolean(tomador),
+    obra: v21 && cepObra ? `Inf. Obra - CEP: ${cep(cepObra)}` : '',
   };
 }
 
@@ -267,8 +311,10 @@ function gerarDanfse(xml, opcoes = {}) {
   // Cabeçalho
   cinza(ESQ, 5.7, DIR, 39.7);
   try { doc.addImage(fs.readFileSync(LOGO).toString('base64'), 'PNG', 11.9, 10.3, 115.7, 22.9); } catch (e) { escrever('NFS-e', 11.9, 26, 14, true); }
-  centro('DANFSe v2.0', 20.8, 9, true);
-  centro('Documento Auxiliar da NFS-e', 31.1, 9, true);
+  const testeV21 = n.v21 && n.tpAmb === '2'; // a NT 008 pede o aviso no cabeçalho da nota de teste
+  centro(n.v21 ? 'DANFSe v2.1' : 'DANFSe v2.0', testeV21 ? 16.5 : 20.8, 9, true);
+  centro('Documento Auxiliar da NFS-e', testeV21 ? 26 : 31.1, 9, true);
+  if (testeV21) { doc.setTextColor(200, 40, 40); centro('NFS-e SEM VALIDADE JURÍDICA', 35.5, 9, true); doc.setTextColor(0); }
   escrever(`Município: ${n.cabecalhoMunicipio}`, 445.6, 18.7, 8, false, 140);
   escrever(`Ambiente Gerador: ${n.ambGer}`, 445.6, 25.9, 6, false);
   escrever(`Tipo de Ambiente: ${n.tpAmb}`, 445.6, 32.7, 6, false);
@@ -312,6 +358,7 @@ function gerarDanfse(xml, opcoes = {}) {
   campo(2, y + 44.0, 'E-mail', p.email, 285);
   campo(0, y + 63.1, 'Simples Nacional na Data de Competência', p.simples);
   campo(1, y + 63.1, 'Regime de Apuração Tributária pelo SN', p.regimeSN);
+  if (n.v21) campo(3, y + 63.1, 'Reg. Apur. Tributária pelo SN para IBS/CBS', p.regimeIbsCbs);
   y += 76.8;
 
   // Tomador
@@ -333,7 +380,7 @@ function gerarDanfse(xml, opcoes = {}) {
     y += 8.4;
   }
   linha(y);
-  centro('DESTINATÁRIO DA OPERAÇÃO NÃO IDENTIFICADO NA NFS-e', y + 6.7, 7, false);
+  centro(n.v21 && n.destinatarioEhTomador ? 'O DESTINATÁRIO É O PRÓPRIO TOMADOR/ADQUIRENTE DA OPERAÇÃO' : 'DESTINATÁRIO DA OPERAÇÃO NÃO IDENTIFICADO NA NFS-e', y + 6.7, 7, false);
   y += 8.4;
   linha(y);
   centro('INTERMEDIÁRIO DA OPERAÇÃO NÃO IDENTIFICADO NA NFS-e', y + 6.7, 7, false);
@@ -368,28 +415,46 @@ function gerarDanfse(xml, opcoes = {}) {
   campo(1, y + 5.9, 'IRRF', n.irrf);
   campo(2, y + 5.9, 'Contribuição Previdenciária - Retida', n.cp);
   campo(3, y + 5.9, 'Contribuições Sociais - Retidas', n.csll);
-  campo(0, y + 25.0, 'PIS - Débito Apuração Própria', n.pis);
-  campo(1, y + 25.0, 'COFINS - Débito Apuração Própria', n.cofins);
-  campo(2, y + 25.0, 'Descrição Contrib. Sociais - Retidas', '-');
-  y += 38.7;
+  if (!n.v21 || n.competencia2026) { // no v2.1 a linha do PIS/COFINS só sai até a competência de 2026
+    campo(0, y + 25.0, 'PIS - Débito Apuração Própria', n.pis);
+    campo(1, y + 25.0, 'COFINS - Débito Apuração Própria', n.cofins);
+    campo(2, y + 25.0, 'Descrição Contrib. Sociais - Retidas', '-');
+    y += 38.7;
+  } else y += 19.5;
 
-  // IBS/CBS: o MEI não destaca até 2027; o DANFSe do portal mostra os campos assim, vazios.
+  // IBS/CBS: sem o grupo na nota os campos saem vazios, como no DANFSe do portal.
+  const i = n.ibsCbs;
   secao(y, 'TRIBUTAÇÃO IBS/CBS');
-  campo(1, y + 5.9, 'CST / cClassTrib', '- / -');
-  campo(2, y + 5.9, 'Indicador de Operação / Código IBGE Incidência / Município Incidência / Sigla UF', '- / - / - / -', 285);
-  campo(0, y + 24.9, 'Exclusões e Reduções da Base de Cálculo', 'R$ 0,00');
-  campo(1, y + 24.9, 'Base de Cálculo Após Exclusões e Reduções', '-');
-  campo(2, y + 24.9, 'Red. Alíquota IBS / Red. Alíquota CBS', '- / - / -');
-  campo(3, y + 24.9, 'Alíquota - IBS UF / IBS Mun', '- / -');
-  campo(0, y + 44.0, 'Alíq. Efetiva Municipal - IBS', '-');
-  campo(1, y + 44.0, 'Valor Apurado Municipal - IBS', '-');
-  campo(2, y + 44.0, 'Alíq. Efetiva Estadual - IBS', '-');
-  campo(3, y + 44.0, 'Valor Apurado Estadual - IBS', '-');
-  campo(0, y + 63.1, 'Valor Total Apurado - IBS', '-');
-  campo(1, y + 63.1, 'Alíquota - CBS', '-');
-  campo(2, y + 63.1, 'Alíquota Efetiva - CBS', '-');
-  campo(3, y + 63.1, 'Valor Total Apurado - CBS', '-');
+  campo(1, y + 5.9, 'CST / cClassTrib', i.cst);
+  campo(2, y + 5.9, 'Indicador de Operação / Código IBGE Incidência / Município Incidência / Sigla UF', i.indicador, 285);
+  campo(0, y + 24.9, n.v21 ? 'Ajustes da Base de Cálculo' : 'Exclusões e Reduções da Base de Cálculo', 'R$ 0,00');
+  campo(1, y + 24.9, n.v21 ? 'Base de Cálculo Após Ajustes' : 'Base de Cálculo Após Exclusões e Reduções', i.base);
+  campo(2, y + 24.9, 'Red. Alíquota IBS / Red. Alíquota CBS', i.reducoes);
+  campo(3, y + 24.9, 'Alíquota - IBS UF / IBS Mun', i.aliquotasIbs);
+  campo(0, y + 44.0, 'Alíq. Efetiva Municipal - IBS', i.efetivaMun);
+  campo(1, y + 44.0, 'Valor Apurado Municipal - IBS', i.valorMun);
+  campo(2, y + 44.0, 'Alíq. Efetiva Estadual - IBS', i.efetivaUf);
+  campo(3, y + 44.0, 'Valor Apurado Estadual - IBS', i.valorUf);
+  campo(0, y + 63.1, 'Valor Total Apurado - IBS', i.valorIbs);
+  campo(1, y + 63.1, 'Alíquota - CBS', i.aliquotaCbs);
+  campo(2, y + 63.1, 'Alíquota Efetiva - CBS', i.efetivaCbs);
+  campo(3, y + 63.1, 'Valor Total Apurado - CBS', i.valorCbs);
   y += 76.8;
+
+  // Simples Nacional (v2.1): a segunda linha só sai quando o governo mandar algum valor nela (NT 008, nota 6)
+  if (n.v21) {
+    const s = n.simplesNacional;
+    secao(y, 'SIMPLES NACIONAL');
+    campo(1, y + 5.9, 'Receita Bruta no Simples Nacional', s.receita);
+    y += 19.5;
+    if ([s.aliqIbs, s.valorIbs, s.aliqCbs, s.valorCbs].some((x) => x !== '-')) {
+      campo(0, y + 5.4, 'Alíq. Total do IBS no Simples Nacional', s.aliqIbs);
+      campo(1, y + 5.4, 'Valor Apurado do IBS no Simples Nacional', s.valorIbs);
+      campo(2, y + 5.4, 'Alíq. da CBS no Simples Nacional', s.aliqCbs);
+      campo(3, y + 5.4, 'Valor Apurado da CBS no Simples Nacional', s.valorCbs);
+      y += 19.2;
+    }
+  }
 
   // Valor total
   secao(y, 'VALOR TOTAL DA NFS-e');
@@ -399,8 +464,8 @@ function gerarDanfse(xml, opcoes = {}) {
   cinza(442.2, y + 19.3, DIR, y + 38.4);
   campo(0, y + 24.9, 'Total das Retenções (ISSQN / Federais)', n.totalRetencoes);
   campo(1, y + 24.9, 'VALOR LÍQUIDO DA NFS-e', n.valorLiquido);
-  campo(2, y + 24.9, 'Total do IBS/CBS', 'R$ 0,00');
-  campo(3, y + 24.9, 'VALOR LÍQUIDO DA NFS-e + IBS/CBS', 'R$ 0,00');
+  campo(2, y + 24.9, 'Total do IBS/CBS', i.total);
+  campo(3, y + 24.9, 'VALOR LÍQUIDO DA NFS-e + IBS/CBS', i.liquidoComImposto);
   y += 38.6;
   linha(y);
 
@@ -408,7 +473,7 @@ function gerarDanfse(xml, opcoes = {}) {
   escrever('INFORMAÇÕES COMPLEMENTARES', COL[0], y + 6.9, 7, true);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7);
-  const info = [n.complemento, `Totais aproximados dos Tributos cfe. Lei n° 12.741/2012: ${n.totais}`].filter(Boolean).join('\n');
+  const info = [n.obra, n.complemento, `Totais aproximados dos Tributos cfe. Lei n° 12.741/2012: ${n.totais}`].filter(Boolean).join('\n');
   doc.splitTextToSize(texto(info), 575).forEach((l, i) => doc.text(l, COL[0], y + 27.0 + i * 7.9));
 
   // Canhoto

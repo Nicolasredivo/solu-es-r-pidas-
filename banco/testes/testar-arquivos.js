@@ -116,7 +116,7 @@ const hashDe = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
     confere('cliente: lista os 4 arquivos e a nota emitida (a recusada não entra)', lerA.ok === true && lerA.ambiente === 'Testes' && lerA.itens.length === 5, lerA.itens && lerA.itens.map((i) => i.pasta));
     confere('cliente: do mais recente para o mais antigo', lerA.itens.every((it, k, v) => k === 0 || String(v[k - 1].data) >= String(it.data)) && lerA.itens[0].pasta === 'nfs', lerA.itens.map((i) => i.data));
     const nota = lerA.itens.find((i) => i.pasta === 'nfs');
-    confere('cliente: a NFS-e traz número, chave e emissor', nota.nota.numero === '777' && /^\d{50}$/.test(nota.nota.chave) && nota.emissor === 'CNPJ 2' && nota.valor === 100 && nota.titulo === 'Nota nº 777', nota);
+    confere('cliente: a NFS-e traz número, chave e emissor', nota.nota.numero === '777' && /^[0-9A-Z]{50}$/.test(nota.nota.chave) && nota.emissor === 'CNPJ 2' && nota.valor === 100 && nota.titulo === 'Nota nº 777', nota);
     const orc = lerA.itens.find((i) => i.pasta === 'orcamento');
     confere('cliente: o PDF vem com endereço completo e abre igual', orc.arquivo && /^https?:\/\//.test(orc.arquivo.url) && orc.arquivo.nome === 'orcamento-cliente-a.pdf' && orc.valor === 1290.5, orc);
     confere("cliente: traz o texto de busca (para buscar por palavras na tela)", /caixa d'água/.test(orc.texto) && /777|CLIENTE A/.test(nota.texto), { orc: orc.texto, nota: nota.texto });
