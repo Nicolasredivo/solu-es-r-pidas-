@@ -71,7 +71,7 @@ function urlWebhook(caminho) {
 // Sobe junto com o CACHE_NAME do service-worker.js a cada publicação. Fica
 // visível no rodapé do menu para dar uma resposta rápida à pergunta
 // "será que a atualização já chegou neste aparelho?".
-const APP_VERSION = "2026.12.09f";
+const APP_VERSION = "2026.12.23a";
 
 // ----- Sessão (login por e-mail e senha) -----
 //
@@ -329,19 +329,21 @@ ligarAbasInternas("subtab-doc", "subdoc", "subdoc-", "subpage-doc");
   alca.addEventListener("pointerdown", (ev) => {
     if (ev.button !== 0) return;
     arrastando = true;
-    alca.setPointerCapture(ev.pointerId);
     document.body.classList.add("menu-redimensionando");
+    try { alca.setPointerCapture(ev.pointerId); } catch (e) { /* segue pelos ouvintes da janela */ }
     ev.preventDefault();
   });
-  alca.addEventListener("pointermove", (ev) => { if (arrastando) aplicar(ev.clientX); });
-  const soltar = (ev) => {
+  // Na janela inteira, e não só na alça (8px): se o navegador não prender o mouse na alça, o arraste segue e o soltar
+  // não se perde (20/12/2026: sem isso o menu ficava "grudado", mudando de largura só de passar o mouse na borda).
+  const terminar = () => { arrastando = false; document.body.classList.remove("menu-redimensionando"); };
+  const guardar = () => { try { localStorage.setItem(CHAVE, String(parseInt(document.documentElement.style.getPropertyValue("--largura-menu"), 10))); } catch (e) { /* segue sem guardar */ } };
+  window.addEventListener("pointermove", (ev) => {
     if (!arrastando) return;
-    arrastando = false;
-    document.body.classList.remove("menu-redimensionando");
-    try { localStorage.setItem(CHAVE, String(aplicar(ev.clientX))); } catch (e) { /* segue sem guardar */ }
-  };
-  alca.addEventListener("pointerup", soltar);
-  alca.addEventListener("pointercancel", () => { arrastando = false; document.body.classList.remove("menu-redimensionando"); });
+    if (!(ev.buttons & 1)) { terminar(); guardar(); return; } // o botão já foi solto e o aviso se perdeu
+    aplicar(ev.clientX);
+  });
+  window.addEventListener("pointerup", (ev) => { if (arrastando) { aplicar(ev.clientX); terminar(); guardar(); } });
+  window.addEventListener("pointercancel", () => { if (arrastando) terminar(); });
   alca.addEventListener("dblclick", () => {
     document.documentElement.style.removeProperty("--largura-menu");
     try { localStorage.removeItem(CHAVE); } catch (e) { /* ok */ }
@@ -18050,6 +18052,12 @@ function buscaAbrir() {
   buscaRapidaLista.classList.remove("hidden");
   // No celular o menu é gaveta: o Ctrl+K (teclado ligado ao celular) abre a gaveta para mostrar o campo.
   if (window.matchMedia("(max-width: 767px)").matches && !sidebar.classList.contains("open")) openSidebar();
+  // Menu estreito (só ícones): o campo não cabe. O menu abre na largura normal enquanto busca e volta ao fechar (20/12/2026, dono).
+  const raiz = document.documentElement.style;
+  if (window.matchMedia("(min-width: 1024px)").matches && getComputedStyle(buscaRapidaCampo).display === "none") {
+    buscaRapida.larguraAntes = raiz.getPropertyValue("--largura-menu");
+    raiz.removeProperty("--largura-menu");
+  }
   buscaAtualizar();
   if (document.activeElement !== buscaRapidaCampo) buscaRapidaCampo.focus();
   // A lista de clientes pode ainda não ter vindo nesta sessão: busca e refaz o resultado quando chegar.
@@ -18065,6 +18073,10 @@ function buscaFechar() {
   buscaRapidaContexto.classList.add("hidden");
   buscaRapidaCampo.placeholder = "Buscar";
   if (document.activeElement === buscaRapidaCampo) buscaRapidaCampo.blur();
+  // Se o dono arrastou o menu no meio da busca, vale a largura nova.
+  const raiz = document.documentElement.style;
+  if (buscaRapida.larguraAntes && !raiz.getPropertyValue("--largura-menu")) raiz.setProperty("--largura-menu", buscaRapida.larguraAntes);
+  buscaRapida.larguraAntes = "";
 }
 
 // X do campo: apaga o que foi digitado e fecha a lista.
@@ -18073,6 +18085,8 @@ document.getElementById("busca-limpar").addEventListener("click", buscaFechar);
 // Tocar no campo abre a lista; tocar fora dela fecha.
 buscaRapidaCampo.addEventListener("focus", buscaAbrir);
 buscaRapidaCampo.addEventListener("click", buscaAbrir);
+// Com o menu estreito só a lupa aparece: tocar nela também abre a busca.
+buscaRapidaEl.querySelector(".busca-topo").addEventListener("click", (ev) => { if (!ev.target.closest("button")) buscaAbrir(); });
 document.addEventListener("pointerdown", (evento) => {
   if (buscaRapida.aberta && !buscaRapidaEl.contains(evento.target)) buscaFechar();
 });
@@ -18400,6 +18414,7 @@ function cobDesenhar() {
   cobDesenharPagos(d);
   cobDesenharFila(d);
   cobDesenharPeriodo(d);
+  cobDesenharExpCartao(d);
   cobDesenharExpirados(d);
   // 28/11/2026: o "Todas as cobranças" foi para dentro do "Tudo a receber" (filtros, recebidas, canceladas).
   cobEls.lista.classList.add("hidden");
@@ -18436,7 +18451,6 @@ function cobDesenharAsaas(d) {
   const saldo = cobSoma(["CNPJ 1", "CNPJ 2"].map((k) => contas[k] || {}), (c) => c.saldo);
   const abertos = itens.filter((x) => cobAberta(x) && x.asaasId && !cobExpirado(x));
   const vencidos = itens.filter((x) => cobVencida(x) && !cobExpirado(x));
-  const expirados = itens.filter(cobExpirado);
   // Tudo o que está em aberto sem boleto no Asaas (nota, recibo, conta à mão, boleto que não chegou a ser criado):
   // a mesma conta do "Total a receber" lá embaixo.
   const semBoleto = itens.filter((x) => cobAberta(x) && !x.asaasId);
@@ -18457,9 +18471,7 @@ function cobDesenharAsaas(d) {
     // Vencido até 30 dias entra já com multa e juros de hoje; expirado fica de fora (28/11/2026).
     kpi("91, 141, 239", "Recebido no mês", recebido, recebido ? `líquido ${dinheiro(liquido)}` : "nada ainda neste mês"),
     // Cartão "Vencido" saiu por enquanto (28/11/2026, dono; talvez volte). Vencidos ficam no "Tudo a receber". Recebido no mês em azul e Tudo a receber em laranja, nessa ordem (29/11/2026, dono).
-    kpi("255, 106, 0", "Tudo a receber", cobSoma(abertos, cobValorAReceber) + cobSoma(semBoleto), `${cobPlural(abertos.length, "boleto", "boletos")} + ${cobPlural(semBoleto.length, "sem boleto", "sem boleto")}`),
-    // Boletos expirados (29/11/2026, dono): cartão vermelho no lugar do bloco; não entram no a receber.
-    kpi("255, 77, 79", "Boletos expirados", cobSoma(expirados), expirados.length ? `${cobPlural(expirados.length, "boleto", "boletos")} · fora do a receber` : "nenhum"));
+    kpi("255, 106, 0", "Tudo a receber", cobSoma(abertos, cobValorAReceber) + cobSoma(semBoleto), `${cobPlural(abertos.length, "boleto", "boletos")} + ${cobPlural(semBoleto.length, "sem boleto", "sem boleto")}`));
   // Tocar no "Recebido no mês" abre a página dos recebidos (23/11/2026).
   // Cartão "Tudo a receber" abre a página dele (28/11/2026).
   const kTudo = grade.children[2];
@@ -18470,14 +18482,6 @@ function cobDesenharAsaas(d) {
   kTudo.append(cobEl("span", "kpi-ver", "Ver lista ›"));
   kTudo.addEventListener("click", () => tudoAbrir());
   kTudo.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tudoAbrir(); } });
-  const kExp = grade.lastElementChild;
-  kExp.classList.add("kpi-clicavel");
-  kExp.setAttribute("role", "button");
-  kExp.tabIndex = 0;
-  kExp.title = "Ver os boletos expirados";
-  kExp.append(cobEl("span", "kpi-ver", "Ver lista ›"));
-  kExp.addEventListener("click", () => expAbrir());
-  kExp.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); expAbrir(); } });
   const kRec = grade.children[1];
   kRec.classList.add("kpi-clicavel");
   kRec.setAttribute("role", "button");
@@ -18813,6 +18817,7 @@ let extBusca = ""; // texto da pesquisa do extrato
 let extCampoBuscaEl = null;
 let extSemMais = ""; // dia a partir do qual não há movimentações mais antigas (acabou o "Exibir mais")
 let extCarregandoMais = false;
+let extFalhouMais = false; // a busca automática falhou: espera o dono tocar em "Tentar de novo"
 // Soma do que se mexeu DEPOIS do fim do período mostrado (só preciso quando o período termina antes de hoje):
 // o saldo do fim de cada dia = saldo de agora menos tudo que entrou/saiu nos dias seguintes (09/12/2026, dono).
 let extPosterior = 0;
@@ -18832,6 +18837,7 @@ async function extAbrir(periodo) {
   extPeriodo = periodo || (extCustom && extPeriodo.inicio ? extPeriodo : extPadrao());
   extExtra = [];
   extSemMais = "";
+  extFalhouMais = false;
   const vez = ++extVez;
   const estavaFechada = extEls.pagina.classList.contains("hidden");
   extEls.receber.classList.add("vendo-extrato");
@@ -18849,18 +18855,40 @@ async function extAbrir(periodo) {
   extPosterior = rDepois && rDepois.ok ? (rDepois.itens || []).reduce((t, x) => t + Number(x.valor || 0), 0) : null;
   extDesenhar(r || { ok: false, mensagem: "Não consegui buscar o extrato agora. Confira a internet e o servidor do PC e tente de novo." });
 }
+// Carrega sozinho ao rolar (20/12/2026, dono): perto do fim da lista, busca os 30 dias anteriores sem precisar tocar no botão.
+// O botão "Exibir mais" continua lá para quando a lista é curta (não há o que rolar) ou a busca falha.
+// Observação sendo escrita ou salvando: a lista espera para se redesenhar (o que não salvou fica em x.obsRascunho).
+function extEscrevendo() {
+  const a = document.activeElement;
+  if (a && a.tagName === "TEXTAREA" && extEls.pagina.contains(a)) return true;
+  return [...extEls.pagina.querySelectorAll(".ext-obs")].some((c) => c.extSalvando);
+}
+let extRolagemAntes = 0;
+document.addEventListener("scroll", () => {
+  const y = window.scrollY, desceu = y > extRolagemAntes;
+  extRolagemAntes = y;
+  if (!desceu || extCarregandoMais || extFalhouMais || extEls.pagina.classList.contains("hidden")) return;
+  const botao = extEls.pagina.querySelector(".ext-mais");
+  if (!botao || !botao.getClientRects().length) return;
+  const lista = extEls.pagina.querySelector(".rec-bloco");
+  if ((lista || botao).getBoundingClientRect().bottom > window.innerHeight + 300) return;
+  if (extEscrevendo() || extEls.pagina.querySelector(".ext-cal:not(.hidden), .cob-ordenar-menu:not([hidden])")) return;
+  extMaisAntigos(botao);
+}, { passive: true });
 async function extMaisAntigos(botao) {
   if (extCarregandoMais) return;
   extCarregandoMais = true;
+  extFalhouMais = false;
   botao.disabled = true;
   botao.textContent = "Carregando...";
   const inicio = cobSomaDias(extPeriodo.inicio, -30), fim = cobSomaDias(extPeriodo.inicio, -1);
   const vez = extVez;
   let r;
   try { r = await pedirAoN8n("asaas-extrato", { inicio, fim }); } catch (err) { r = null; }
-  extCarregandoMais = false;
-  if (vez !== extVez) return;
+  if (vez !== extVez) { extCarregandoMais = false; return; }
   if (!r || !r.ok) {
+    extCarregandoMais = false;
+    extFalhouMais = true;
     botao.disabled = false;
     botao.textContent = "Não consegui carregar. Tentar de novo";
     return;
@@ -18873,8 +18901,10 @@ async function extMaisAntigos(botao) {
     if (limite < inicio) {
       let r2 = null;
       try { r2 = await pedirAoN8n("asaas-extrato", { inicio: limite, fim: fim }); } catch (err) { r2 = null; }
-      if (vez !== extVez) return;
+      if (vez !== extVez) { extCarregandoMais = false; return; }
       if (!r2 || !r2.ok) {
+        extCarregandoMais = false;
+        extFalhouMais = true;
         botao.disabled = false;
         botao.textContent = "Não consegui carregar. Tentar de novo";
         return;
@@ -18883,13 +18913,20 @@ async function extMaisAntigos(botao) {
       if (itensNovos.length) novoInicio = itensNovos.reduce((m, x) => (x.data < m ? x.data : m), inicio);
     }
   }
+  while (vez === extVez && extEscrevendo()) await new Promise((ok) => setTimeout(ok, 400));
+  extCarregandoMais = false;
+  if (vez !== extVez) return;
   if (!itensNovos.length) {
     extSemMais = extPeriodo.inicio;
   } else {
     extExtra = extExtra.concat(itensNovos);
     extPeriodo = { inicio: novoInicio, fim: extPeriodo.fim };
   }
+  // Quem estava pesquisando continua com o cursor no campo.
+  const busca = document.activeElement === extCampoBuscaEl ? extCampoBuscaEl : null;
+  if (extCampoBuscaEl) extBusca = extCampoBuscaEl.value;
   extDesenhar(extUltimo);
+  if (busca) busca.focus({ preventScroll: true });
 }
 // Observação do dono em cada movimentação (28/11/2026): escreve e ela se salva sozinha ao sair do campo (ou no Enter).
 // Fica no banco (Extrato_Observacoes), presa à conta e à transação; apagar o texto apaga a observação.
@@ -18904,9 +18941,16 @@ function extCampoObs(x) {
   campo.setAttribute("aria-label", "Observação desta movimentação");
   const estado = cobEl("small", "ext-obs-estado");
   let salvo = campo.value.trim();
+  // Escrito e não salvo antes de a lista se redesenhar: o texto volta para o campo.
+  if (x.obsRascunho !== undefined && x.obsRascunho.trim() !== salvo) {
+    campo.value = x.obsRascunho;
+    estado.textContent = "não salvou — toque fora de novo";
+    estado.className = "ext-obs-estado cob-vermelho";
+  }
   const salvar = async () => {
     const texto = campo.value.trim();
-    if (texto === salvo) return;
+    if (texto === salvo) { delete x.obsRascunho; return; }
+    caixa.extSalvando = true;
     estado.textContent = "salvando...";
     estado.className = "ext-obs-estado";
     try {
@@ -18914,16 +18958,19 @@ function extCampoObs(x) {
       if (!r || !r.ok) throw new Error((r && r.mensagem) || "");
       salvo = texto;
       x.obs = texto;
+      if ((x.obsRascunho || "").trim() === texto) delete x.obsRascunho;
       estado.textContent = texto ? "salvo ✓" : "apagado";
       estado.className = "ext-obs-estado ext-obs-ok";
       setTimeout(() => { if (/salvo|apagado/.test(estado.textContent)) estado.textContent = ""; }, 2500);
     } catch (err) {
       estado.textContent = "não salvou — toque fora de novo";
       estado.className = "ext-obs-estado cob-vermelho";
+    } finally {
+      caixa.extSalvando = false;
     }
   };
   campo.addEventListener("blur", salvar);
-  campo.addEventListener("input", () => ajustarAlturaAuto(campo));
+  campo.addEventListener("input", () => { x.obsRascunho = campo.value; ajustarAlturaAuto(campo); });
   requestAnimationFrame(() => ajustarAlturaAuto(campo));
   campo.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); campo.blur(); } });
   caixa.append(campo, estado);
@@ -19027,6 +19074,17 @@ function extCampoBusca() {
     c.placeholder = "Pesquisar";
     c.autocomplete = "off";
     c.setAttribute("aria-label", "Pesquisar no extrato");
+    // X sempre visível, igual ao "Buscar" do menu (20/12/2026, dono). É desenhado no próprio campo (style.css) porque a lista
+    // se redesenha e recoloca só o campo: o X geral do sistema se perdia aqui.
+    c.dataset.semX = "1";
+    c.classList.add("campo-x-entrada");
+    const noX = (ev) => ev.clientX > c.getBoundingClientRect().right - 36;
+    c.addEventListener("mousemove", (ev) => { c.style.cursor = noX(ev) ? "pointer" : ""; });
+    c.addEventListener("click", (ev) => {
+      if (!noX(ev) || !c.value) return;
+      c.value = "";
+      c.dispatchEvent(new Event("input", { bubbles: true }));
+    });
     let espera = null;
     c.addEventListener("input", () => {
       clearTimeout(espera);
@@ -19451,7 +19509,7 @@ function cobFilaItens(d) {
       const dias = cobDias(x.vencimento, hoje);
       add("erro", `${quem}: boleto de ${dinheiro(x.valor)} venceu há ${cobPlural(dias, "dia", "dias")}. Hoje sai por ${dinheiro(cobValorHoje(x))}, com multa e juros.`,
         [["Lembrar no WhatsApp", () => cobWhatsapp(x)], ["Recebi por fora", () => cobAbrirBaixa(x)]], 2);
-    } else if (x.asaasId && !x.vistoEm && x.vencimento && cobDias(hoje, x.vencimento) <= 2) {
+    } else if (x.asaasId && !cobExpirado(x) && !x.vistoEm && x.vencimento && cobDias(hoje, x.vencimento) <= 2) {
       const quando = x.vencimento === hoje ? "vence hoje" : x.vencimento === cobSomaDias(hoje, 1) ? "vence amanhã" : `vence ${cobDiaCurto(x.vencimento)}`;
       add("aviso", `${quem}: ${quando} e ninguém abriu o boleto ainda.`, [["Mandar no WhatsApp", () => cobWhatsapp(x)]], 3);
     }
@@ -19535,8 +19593,9 @@ function cobDesenharFila(d) {
   const lado = cobEl("span", "cob-fila-lado");
   const seta = cobEl("span", "cob-fila-seta" + (cobFilaAberta ? " aberta" : ""));
   seta.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-  lado.append(cobEl("span", "cob-contagem", String(fila.length)), seta);
-  cobCab(destino, "Precisa de você", "245, 166, 35", COB_IC.sino, lado);
+  // O número faz parte da frase, sempre antes dela (20/12/2026, dono), igual ao "3 boletos expirados".
+  lado.append(seta);
+  cobCab(destino, `${fila.length} ${fila.length === 1 ? "precisa" : "precisam"} de você`, "245, 166, 35", COB_IC.sino, lado);
   const cab = destino.lastElementChild;
   cab.classList.add("cob-cab-abre");
   cab.tabIndex = 0;
@@ -19796,6 +19855,42 @@ function cobDesenharAnotadas(d) {
 // --- Boletos expirados (28/11/2026, dono): passaram de 30 dias do vencimento; o boleto não aceita mais pagamento.
 // Bloco próprio embaixo do "Tudo a receber", só aparece quando há algum. Abre e fecha no título. A aprimorar.
 let cobExpiradosAberto = false; // também começa fechado ao abrir o Financeiro
+// Cartão no Financeiro, embaixo do "Precisa de você": a seta abre a lista ali mesmo, sem trocar de página (20/12/2026, dono).
+function cobDesenharExpCartao(d) {
+  const destino = document.getElementById("cob-exp-cartao");
+  const lista = (d.recebimentos || []).filter(cobExpirado).sort((a, b) => String(a.vencimento).localeCompare(String(b.vencimento)));
+  const aberto = cobExpiradosAberto && lista.length > 0;
+  destino.innerHTML = "";
+  const topo = cobEl("div", "cob-cab-abre cob-exp-topo");
+  const textos = cobEl("span", "cob-exp-textos");
+  // Quantidade na frente do título, no mesmo quadrado (20/12/2026, dono); sai da mesma lista, então se atualiza sozinha.
+  // Na mesma frase, sem bolinha separada: "3 Boletos expirados" / "1 Boleto expirado" (23/12/2026, dono).
+  const rotulo = cobEl("span", "kpi-rotulo", !lista.length ? "Boletos expirados" : lista.length === 1 ? "1 Boleto expirado" : `${lista.length} Boletos expirados`);
+  textos.append(rotulo, cobEl("span", "kpi-valor", dinheiro(cobSoma(lista))));
+  if (!lista.length) textos.append(cobEl("span", "kpi-nota", "nenhum"));
+  // Sino na frente do título (23/12/2026, dono).
+  const sino = cobEl("span", "painel-ic cob-exp-sino");
+  sino.innerHTML = COB_IC.sino;
+  topo.append(sino, textos);
+  topo.setAttribute("aria-expanded", String(aberto));
+  destino.append(topo);
+  if (!lista.length) { topo.classList.add("cob-exp-vazio"); return; }
+  const lado = cobEl("span", "cob-fila-lado");
+  const seta = cobEl("span", "cob-fila-seta" + (aberto ? " aberta" : ""));
+  seta.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  lado.append(seta);
+  topo.append(lado);
+  topo.tabIndex = 0;
+  topo.setAttribute("role", "button");
+  topo.title = aberto ? "Fechar a lista" : "Abrir a lista";
+  const alternar = (foco) => { cobExpiradosAberto = !cobExpiradosAberto; cobDesenharExpCartao(cobDados); if (foco) destino.firstElementChild.focus(); };
+  topo.addEventListener("click", () => alternar(false));
+  topo.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); alternar(true); } });
+  if (!aberto) return;
+  const caixa = cobEl("div", "cob-lista");
+  lista.forEach((x) => caixa.append(cobLinha(x)));
+  destino.append(caixa);
+}
 function cobDesenharExpirados(d) {
   const destino = cobEls.expirados;
   destino.innerHTML = "";

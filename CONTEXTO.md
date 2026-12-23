@@ -129,6 +129,7 @@ Chave em `C:\Users\rediv\chave-n8n.txt` (fora do repositório e do OneDrive; n8n
 - **Publicado 2026.12.09d (09/12)** — Extrato: campo de pesquisa embaixo do filtro de data (cliente, tipo, observação, conta, valor ou data; só no que já está carregado), do mesmo tamanho do botão do calendário e sem mexer no resto da tela.
 - **Publicado 2026.12.09e (09/12)** — Extrato: cartão de saldo do canto com 50px de altura (era 48px).
 - **Publicado 2026.12.09f (10/12)** — Financeiro: cartão Saldo maior (230px, valor 1,2rem, "Ver extrato" afastado) e trocado de lugar com Boletos expirados (só a ordem visual, por CSS `order`); os outros 3 cartões descidos (260px de margem em cima).
+- **Publicado 2026.12.23a (23/12)** — Financeiro montado pelo dono no "Editar tela" (bloco no fim do `style.css`): faixa preta no título, cartão Saldo novo no canto, Boletos expirados com sino (`cobDesenharExpCartao` em `app.js`) que abre a lista ali mesmo, "N precisam de você" em pílula laranja; Extrato reorganizado, com carregamento ao rolar e X na pesquisa; menu lateral arrasta sem grudar e a busca abre com o menu estreito. O editor fica em `_editor/` (só neste PC, fora do repositório).
 - Botão "Navegar até lá" do Atendimento (2 linhas sem commit) foi DESCARTADO pelo dono em 30/11.
 - Teste visual sem login: no painel do navegador em `localhost:8099` gravar `sr_sessao` falso e `n8n_base_url=http://127.0.0.1:9` (nunca no site publicado), desregistrar o service worker e limpar caches antes de recarregar (senão vem a versão velha).
 

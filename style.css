@@ -8841,7 +8841,7 @@ input[type="text"].cob-busca { width: auto; margin-bottom: 0; padding: 8px 12px;
   }
 
   #cob-conteudo #cob-asaas { grid-area: asaas; }
-  #cob-conteudo #cob-fila { grid-area: fila; }
+  #cob-conteudo #cob-avisos { grid-area: fila; min-width: 0; }
   #cob-conteudo #cob-periodo { grid-area: periodo; grid-column: 1 / -1; }
   #cob-conteudo #cob-lista-bloco { grid-area: lista; }
 
@@ -9085,10 +9085,13 @@ button.kpi-anot b { color: var(--text); font-variant-numeric: tabular-nums; }
 .ext-debito { color: #ff7b7f; }
 /* "Precisa de você" abre e fecha ao tocar no título (28/11/2026). */
 .cob-cab-abre { cursor: pointer; user-select: none; border-radius: 10px; }
+#cob-conteudo .cob-cab-abre[aria-expanded="false"] { margin-bottom: 0; } /* fechado não precisa do espaço da lista */
 .cob-cab-abre:hover .cob-fila-seta, .cob-cab-abre:focus-visible .cob-fila-seta { color: var(--texto, #fff); }
 .cob-fila-lado { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; }
-.cob-fila-seta { display: inline-flex; color: var(--muted); transition: transform 0.2s; transform: rotate(-90deg); }
-.cob-fila-seta.aberta { transform: rotate(0deg); }
+/* Quem gira é o desenho, não o quadro dele: assim mudar a posição da seta vale igual aberta ou fechada (20/12/2026). */
+.cob-fila-seta { display: inline-flex; color: var(--muted); }
+.cob-fila-seta svg { transition: transform 0.2s; transform: rotate(-90deg); }
+.cob-fila-seta.aberta svg { transform: rotate(0deg); }
 /* "Lançar conta a receber à mão" como bloquinho que abre ao tocar (28/11/2026). */
 .cob-manual { margin-top: 24px; border: 1px solid var(--borda); border-radius: 14px; background: rgba(255, 255, 255, 0.02); }
 .cob-manual-resumo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; cursor: pointer; list-style: none; border-radius: 14px; }
@@ -9180,9 +9183,8 @@ button.cob-abre-lista.aberta svg { transform: rotate(180deg); }
   #cob-conteudo:has(.cob-lista-recolhe:not([hidden])) { align-items: start; }
   #cob-conteudo .cob-grade { display: contents; }
   #cob-conteudo #cob-asaas { grid-area: asaas; }
-  #cob-conteudo #cob-fila { grid-area: fila; margin: 0; }
-  /* Sem "Precisa de você", a linha dele não pode deixar vão dobrado. */
-  #cob-conteudo:has(#cob-fila.hidden) #cob-asaas { margin-bottom: calc(10px - var(--cob-vao)); }
+  #cob-conteudo #cob-avisos { grid-area: fila; min-width: 0; }
+  #cob-conteudo #cob-fila { margin: 0; }
   #cob-conteudo #cob-periodo { grid-area: periodo; grid-column: 1 / -1; }
   #cob-conteudo #cob-lista-bloco { grid-area: lista; }
   #cob-conteudo #cob-periodo, #cob-conteudo #cob-lista-bloco {
@@ -9302,12 +9304,10 @@ button.botao-microfone.hidden { display: none; }
   border-radius: 999px;
   background: rgba(var(--cor), 0.16);
   color: rgb(var(--cor));
-  transform: rotate(90deg);
-  transition: transform var(--transicao);
 }
-.kpi-seta svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.kpi-seta svg { transform: rotate(90deg); transition: transform var(--transicao); width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .kpi-abre[aria-expanded="true"] { border-color: rgba(var(--cor), 0.7); }
-.kpi-abre[aria-expanded="true"] .kpi-seta { transform: rotate(-90deg); }
+.kpi-abre[aria-expanded="true"] .kpi-seta svg { transform: rotate(-90deg); }
 .painel-fechar {
   flex: none;
   width: 30px;
@@ -11299,7 +11299,7 @@ body:has(#page-agenda:not(.hidden)) .topbar {
     .aviso-servidor-menu, .usuario-conectado, .versao-app, .conexao, #busca-rapida-campo, .busca-limpar, .busca-contexto { display: none !important; }
     .sidebar-item, .sidebar-grupo-cabecalho { justify-content: center; padding-left: 0; padding-right: 0; gap: 0; }
     .sidebar-marca { justify-content: center; }
-    .busca-topo { justify-content: center; padding-left: 0; padding-right: 0; }
+    .busca-topo { justify-content: center; padding-left: 0; padding-right: 0; cursor: pointer; }
     .sidebar-sair-linha { justify-content: center; }
     /* Avisos (bolinha com número): ao lado direito do ícone, sem empurrar o ícone para fora do centro. */
     .sidebar-item .menu-contagem { position: absolute; left: calc(50% + 10px); top: 50%; transform: translateY(-50%); margin: 0; min-width: 12px; padding: 0 3px; font-size: 0.52rem; line-height: 12px; }
@@ -12280,7 +12280,125 @@ button.ext-mais:disabled{opacity:.6;cursor:default}
 #page-financeiro .cob-kpis .kpi:first-child{align-self:flex-start;min-width:230px;padding:9px 14px}
 #page-financeiro .cob-kpis .kpi:first-child .kpi-ver{margin-top:6px}
 #page-financeiro .cob-kpis .kpi:first-child .kpi-valor{font-size:1.2rem}
-/* Saldo e Boletos expirados trocados de lugar (10/12/2026, dono): só a ordem na tela; o resto do código segue igual. */
+/* Saldo por último na fileira (10/12/2026, dono): só a ordem na tela. */
 #page-financeiro .cob-kpis .kpi:first-child{order:2}
-#page-financeiro .cob-kpis .kpi:last-child{order:-1}
-#page-financeiro .cob-kpis .kpi:not(:first-child){margin-top:260px}
+/* Início, "Hoje na agenda" (20/12/2026, dono): a linha não passa mais da beirada do cartão (cortava a etiqueta e o "Iniciar").
+   Cartão estreito: etiqueta e botão descem para a linha de baixo, alinhados com o nome. */
+#painel-hoje .hoje-lista{grid-template-columns:minmax(0,1fr);container-type:inline-size;container-name:hoje}
+@container hoje (max-width:460px){
+  .hoje-item{flex-wrap:wrap;row-gap:7px}
+  .hoje-texto{flex:1 1 calc(100% - 4.4rem)}
+  .hoje-item .chamado-status-badge{margin-left:calc(max(46px,2.7rem) + 10px)}
+  .hoje-hora{min-width:max(46px,2.7rem)}
+}
+/* Extrato: "Pesquisar" na mesma proporção do "Buscar" do menu (20/12/2026, dono): lupa de 16px, letra, cantos e recuo iguais. */
+#cob-extrato .ext-busca{padding-left:34px;padding-right:38px;font-size:.9rem;border-color:var(--borda);border-radius:10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b0b0b0' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 10px center/16px 16px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a0a0a0' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") right 13px center/15px 15px no-repeat,rgba(22,22,22,.55)}
+#cob-extrato .ext-busca:focus{border-color:rgba(137,137,137,.45);background-color:#2b2b2b;box-shadow:0 0 0 3px rgba(137,137,137,.12)}
+#cob-extrato .ext-busca::-webkit-search-cancel-button{display:none}
+#cob-extrato .ext-busca::placeholder{color:#757575}
+/* Extrato (20/12/2026, dono): mudar a altura dos cartões CNPJ 1/2 não empurra mais "Observação", "Mov." e "Saldo dia". */
+@media (min-width:1024px){#cob-extrato .ext-lado > .ext-mini:not(.ext-cols){height:29px}}
+/* Boletos expirados (20/12/2026, dono): cartão que abre a lista ali mesmo pela seta, embaixo do "Precisa de você". */
+.cob-exp-cartao{position:relative;overflow:hidden;box-sizing:border-box;padding:8px 16px 8px 12px;background:#222;border:1px solid #333;border-radius:14px}
+.cob-exp-cartao::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#969696}
+#cob-fila:not(.hidden) + .cob-exp-cartao{margin-top:12px}
+.cob-exp-topo{display:flex;align-items:center;gap:10px}
+.cob-exp-textos{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:2px 12px;min-width:0}
+.cob-exp-textos .kpi-rotulo{height:17px;display:flex;align-items:center}
+.cob-exp-textos .kpi-valor{font-size:1.05rem}
+.cob-exp-textos .kpi-nota{font-size:.72rem}
+.cob-exp-topo[aria-expanded="true"]{margin-bottom:10px}
+.cob-exp-topo.cob-exp-vazio{cursor:default}
+
+/* ===== Financeiro montado pelo dono no "Editar tela" (23/12/2026). ===== */
+#page-financeiro.page > h1{position:relative;z-index:1;font-size:15px;font-weight:700;gap:10px;min-height:41px;margin-bottom:13px}
+#page-financeiro.page > h1::before{width:25px;height:25px;min-width:25px;background-size:14px 14px,auto}
+#sidebar span.menu-contagem{color:#f5a623;background:transparent}
+#sidebar .menu-sino{background:transparent}
+
+/* Cartão do Saldo: nome e "Ver extrato" em cima, valor numa caixa verde embaixo. */
+#page-financeiro .cob-kpis .kpi:first-child{order:-2;align-self:stretch;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:26px 45px;align-content:center;align-items:center;gap:0;width:100%;min-width:0;min-height:96px;margin:0;padding:5px 15px 14px;background:#171717 !important;border:3px solid #333 !important;border-radius:15px}
+#page-financeiro .cob-kpis .kpi:first-child::before{display:none}
+#page-financeiro .cob-kpis .kpi:first-child .kpi-rotulo{grid-area:1/1;margin:0;padding-left:8px;font-size:12px;font-weight:700;color:#43864f !important}
+#page-financeiro .cob-kpis .kpi:first-child .kpi-ver{grid-area:1/2;margin:0;font-size:11px;font-weight:700}
+#page-financeiro .cob-kpis .kpi:first-child .kpi-valor{grid-area:2/1/3/3;box-sizing:border-box;height:45px;display:flex;align-items:center;padding-left:10px;font-size:20px;font-weight:600;border:1px solid #43864f;border-radius:10px;background:#171717}
+#page-financeiro .cob-kpis .kpi:first-child .kpi-nota{grid-column:1/-1}
+#page-financeiro .cob-kpis .kpi:not(:first-child){flex:1 1 0;min-width:0}
+
+/* Boletos expirados: sino, título, valor e seta numa linha, em vermelho. */
+#cob-conteudo #cob-avisos{display:flex;flex-direction:column;gap:10px}
+#cob-conteudo #cob-exp-cartao{order:-1;margin:0;padding:8px 16px;display:flex;flex-direction:column;justify-content:center;min-height:72px}
+#cob-exp-cartao::before{display:none}
+#cob-exp-cartao .cob-exp-topo{justify-content:flex-start;gap:14px;margin:0;padding:0 8px}
+#cob-exp-cartao .cob-exp-topo[aria-expanded="true"]{margin-bottom:10px}
+#cob-exp-cartao .cob-exp-sino{flex:none;width:50px;height:50px;margin:0;border-radius:15px;display:flex;align-items:center;justify-content:center;background:rgba(170,170,170,.15);border:0;color:#e5484d}
+#cob-exp-cartao .cob-exp-sino svg{width:18px;height:18px;stroke:#e5484d}
+#cob-exp-cartao .cob-exp-textos{gap:4px 14px;margin-left:12px}
+#cob-exp-cartao .cob-exp-textos .kpi-rotulo{height:auto;margin:0;font-size:15px;font-weight:400;text-transform:none;color:#e5484d}
+#cob-exp-cartao .cob-exp-textos .kpi-valor{font-size:15px;font-weight:500;color:#e5484d}
+#cob-exp-cartao .cob-exp-topo .cob-fila-lado{margin:0}
+#cob-exp-cartao .cob-exp-topo .cob-fila-seta,#cob-exp-cartao .cob-exp-topo .cob-fila-seta svg{width:25px;height:22px;color:#e5484d}
+
+/* "2 precisam de você": pílula laranja. */
+#cob-conteudo #cob-fila{margin:0}
+#cob-fila div.cob-fila-acoes > button{font-size:11.4px;font-weight:400}
+#cob-conteudo #cob-fila:has(.cob-cab-abre[aria-expanded="false"]){box-sizing:border-box;width:204px;max-width:100%;min-height:40px;padding:2px 0;display:flex;align-items:center;justify-content:center;background:#212121;border:5px solid #353535;border-radius:10px}
+#cob-conteudo #cob-fila .painel-cab{min-height:23px;margin-top:0;justify-content:center;gap:10px}
+#cob-conteudo #cob-fila .cob-cab-abre[aria-expanded="false"]{margin:0}
+#cob-fila .painel-cab .painel-ic{width:20px;height:20px;min-width:20px;margin:0;border-radius:15px;color:#f5a623}
+#cob-fila .painel-cab .painel-ic svg{width:15px;height:15px;stroke:#f5a623}
+#cob-fila .painel-cab h2{margin:0;padding:0 8px;min-width:120px;height:20px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#f5a623;background:rgba(245,166,35,.2);border-radius:15px}
+#cob-fila .painel-cab .cob-fila-lado{margin:0}
+#cob-fila .painel-cab .cob-fila-seta,#cob-fila .painel-cab .cob-fila-seta svg{width:20px;height:20px;color:#f5a623;stroke:#f5a623}
+
+@media (min-width:1024px){
+  #busca-rapida > .busca-topo{max-width:215px;height:42px;box-sizing:border-box}
+  #sidebar > .sidebar-marca{justify-content:center}
+  /* Faixa preta atrás do título. */
+  #page-financeiro #cob-conteudo:not(.hidden)::before{content:"";position:absolute;left:-19px;right:-19px;top:-22px;height:124px;box-sizing:border-box;background:#000;border-bottom:1px solid #333;border-radius:0 0 14px 14px;z-index:0;pointer-events:none}
+  #page-financeiro #cob-conteudo .cob-kpis .kpi:first-child{position:absolute;top:-2px;right:-8px;z-index:1;width:235px;height:auto}
+  #page-financeiro #cob-conteudo:not(.hidden){display:grid;grid-template-columns:minmax(0,621px) auto;grid-template-areas:"exp cartoes" "fila fila";justify-content:start;align-items:start;gap:10px clamp(16px,5vw,79px);padding:118px 0 0 min(134px,max(0px,100% - 1040px))}
+  #page-financeiro #cob-conteudo:not(.hidden):has(#cob-pagos:not(.hidden)){grid-template-areas:"pagos pagos" "exp cartoes" "fila fila"}
+  #page-financeiro #cob-conteudo > #cob-pagos{grid-area:pagos;margin:0}
+  #page-financeiro #cob-conteudo > #cob-avisos{display:contents}
+  #page-financeiro #cob-conteudo > #cob-asaas{grid-area:cartoes;margin:49px 0 0}
+  #page-financeiro #cob-conteudo #cob-asaas .cob-kpis{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:22px;margin:0}
+  #page-financeiro #cob-conteudo #cob-asaas .cob-kpis .kpi:not(:first-child){flex:0 0 auto;margin:0}
+  #page-financeiro #cob-conteudo #cob-exp-cartao{grid-area:exp;min-height:168px}
+  #page-financeiro #cob-conteudo #cob-fila:not(.hidden){grid-area:fila}
+  #page-financeiro #cob-conteudo #cob-fila:has(.cob-cab-abre[aria-expanded="false"]){margin-left:min(607px,100% - 204px)}
+
+  /* Extrato */
+  #page-financeiro #cob-extrato .ext-topo{margin:0 0 9px;min-height:195px;align-items:flex-start}
+  #page-financeiro #cob-extrato .ext-esq{width:calc(100% - 271px);max-width:none;justify-content:flex-end;align-items:center;gap:0 30px;padding-top:6px}
+  #page-financeiro #cob-extrato .ext-esq::after{content:"";order:4;flex:0 0 100%;height:117px}
+  #page-financeiro #cob-extrato .ext-esq > .cob-ordenar{order:1;flex:0 1 215px}
+  #page-financeiro #cob-extrato .ext-esq > .cob-ordenar ~ .cob-ordenar{order:2}
+  #page-financeiro #cob-extrato .ext-esq > .cob-ordenar-botao{order:3;flex:0 1 215px}
+  #page-financeiro #cob-extrato .ext-esq .cob-ordenar-botao{width:100%;max-width:215px;height:30px}
+  #page-financeiro #cob-extrato .ext-esq > .ext-busca{position:static;order:5;flex:1 1 300px;width:auto;max-width:887px;height:42px;margin:0 16px 0 0}
+  #page-financeiro #cob-extrato .ext-esq > .ext-periodo{order:6;margin:0 0 0 -14px}
+  #page-financeiro #cob-extrato button.ext-periodo-botao{height:42px}
+  #page-financeiro #cob-extrato .ext-lado{width:259px;padding-top:45px;gap:0}
+  #page-financeiro #cob-extrato .ext-lado > .ext-mini:not(.ext-cols){order:-1;height:32px;margin:0 0 14px}
+  #page-financeiro #cob-extrato .ext-lado > .ext-mini:not(.ext-cols) .ext-mini-card:nth-child(2){order:-1}
+  #page-financeiro #cob-extrato .ext-lado .ext-saldo{height:87px;justify-content:center;align-items:flex-start;gap:8px;padding:2px 18px}
+  #page-financeiro #cob-extrato .ext-lado > .ext-cols{margin-top:20px}
+  #page-financeiro #cob-extrato .ext-cols .ext-mini-card{height:42px}
+  #page-financeiro #cob-extrato .ext-cols .ext-obs-rot{display:none}
+}
+/* Extrato no celular e tablet: o saldo entra na fila, sem cobrir o título nem os botões. */
+@media (max-width:1023px){
+  #page-financeiro #cob-extrato .ext-topo{flex-direction:column;align-items:stretch;gap:10px;margin:0 0 12px}
+  #page-financeiro #cob-extrato .ext-lado{position:static;order:-1;width:100%}
+  #page-financeiro #cob-extrato .ext-lado > .ext-cols{display:none}
+  #page-financeiro #cob-extrato .ext-esq{max-width:none;width:100%}
+  #page-financeiro #cob-extrato .ext-esq > .ext-busca{position:static;order:5;flex:1 1 100%;width:100%;height:38px;margin:0}
+}
+/* Computador com tela menor: botões, busca e período encolhem para caber. */
+@media (min-width:1024px) and (max-width:1399px){
+  #page-financeiro #cob-extrato .ext-esq{gap:0 12px}
+  #page-financeiro #cob-extrato .ext-esq > .cob-ordenar,#page-financeiro #cob-extrato .ext-esq > .cob-ordenar-botao{flex:1 1 0;min-width:0}
+  #page-financeiro #cob-extrato .ext-esq > .ext-busca{flex:1 1 0;min-width:0;margin-right:0}
+  #page-financeiro #cob-extrato .ext-esq > .ext-periodo{margin-left:0}
+}

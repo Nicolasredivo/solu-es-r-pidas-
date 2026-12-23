@@ -1485,7 +1485,11 @@
               <div id="cob-asaas" class="cob-asaas"></div>
               <!-- Boletos pagos (29/11/2026): bloco verde próprio, separado do "Precisa de você"; só aparece com boleto pago não visto. -->
               <div id="cob-pagos" class="hidden" aria-live="polite"></div>
-              <div id="cob-fila" class="hidden"></div>
+              <!-- Um embaixo do outro: abrir o de cima empurra o de baixo (20/12/2026). -->
+              <div id="cob-avisos">
+                <div id="cob-fila" class="hidden"></div>
+                <div id="cob-exp-cartao" class="cob-exp-cartao"></div>
+              </div>
               <div id="cob-lista-bloco" class="painel-cartao"></div>
             </div>
           </section>
