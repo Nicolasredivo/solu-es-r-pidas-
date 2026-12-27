@@ -6,7 +6,7 @@
 // sabe onde bater.
 //
 // Onde colocar o endereço: no pé da tela de Entrar (conta.html), em
-// "⚙ Endereço do servidor" -- ou, pela senha antiga, em "⚙ Endereço do n8n".
+// "⚙ Endereço do servidor".
 // O que você salvar lá fica guardado só no seu aparelho, e precisa ser
 // informado uma vez em cada aparelho que usar o sistema.
 //

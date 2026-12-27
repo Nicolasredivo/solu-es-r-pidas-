@@ -10382,14 +10382,6 @@ body:has(#page-agenda:not(.hidden)) .topbar {
 #page-agenda .agenda-legenda { gap: 4px; }
 #page-agenda .agenda-legenda .agenda-chip { padding: 0 6px; font-size: 0.68rem; gap: 4px; }
 
-/* ===== LINHA DO TEMPO DESLIGADA (dono, 01/12/2026): a Semana em colunas é a única visão. Religar: apagar este bloco
-   e trocar AGENDA_LINHA_LIGADA no app.js (ver o comentário lá). O código da linha do tempo não foi apagado. ===== */
-#page-agenda .agenda-vista,
-#page-agenda .agenda-zoom,
-#page-agenda .agenda-dia-barra,
-#page-agenda .agenda-viewport {
-  display: none !important;
-}
 /* Celular: a grade da semana rola por dentro (a página não rola de lado); colunas de ~78px. */
 @media (max-width: 767px) {
   #page-agenda .as-cab,
@@ -10397,7 +10389,7 @@ body:has(#page-agenda:not(.hidden)) .topbar {
     min-width: 590px;
   }
 }
-/* ===== FIM LINHA DO TEMPO DESLIGADA ===== */
+
 
 /* Sábado e domingo mais estreitos (metade da largura). Os pesos também estão em AS_PESOS no app.js. */
 #page-agenda .as-dias,

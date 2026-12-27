@@ -1340,24 +1340,10 @@
           <h1>Agenda</h1>
 
           <div class="agenda-ferramentas">
-            <!-- AGENDA FUNCOES ROBSON: visão (linha do tempo ou semana em colunas), navegação da semana e mini-calendário. -->
-            <div class="agenda-vista" role="group" aria-label="Tipo de visão">
-              <button type="button" class="agenda-vista-btn active" data-vista="linha">Linha do tempo</button>
-              <button type="button" class="agenda-vista-btn" data-vista="semana">Semana em colunas</button>
-            </div>
+            <!-- AGENDA FUNCOES ROBSON: navegação da semana e mini-calendário. -->
             <div class="agenda-mini-wrap">
               <button type="button" id="agenda-mini-abrir" class="botao-secundario agenda-mini-abrir" aria-expanded="false" aria-controls="agenda-mini" title="Abre um calendário do mês para pular para um dia.">Ir para o dia</button>
               <div id="agenda-mini" class="agenda-mini hidden" role="dialog" aria-label="Calendário do mês"></div>
-            </div>
-            <div class="agenda-zoom" role="group" aria-label="Escala de tempo">
-              <button type="button" id="agenda-zoom-menos" class="agenda-zoom-passo" aria-label="Afastar no tempo" title="Afastar no tempo">−</button>
-              <button type="button" class="agenda-nivel" data-nivel="ano">Ano</button>
-              <button type="button" class="agenda-nivel" data-nivel="mes">Mês</button>
-              <button type="button" class="agenda-nivel" data-nivel="semana">Semana</button>
-              <button type="button" class="agenda-nivel" data-nivel="dia">Dia</button>
-              <button type="button" class="agenda-nivel" data-nivel="hora">Hora</button>
-              <button type="button" class="agenda-nivel" data-nivel="minuto">Minuto</button>
-              <button type="button" id="agenda-zoom-mais" class="agenda-zoom-passo" aria-label="Aproximar no tempo" title="Aproximar no tempo">+</button>
             </div>
 
             <div class="agenda-botoes">
@@ -1372,17 +1358,13 @@
         <div class="agenda-layout">
           <div class="agenda-calendario">
             <!-- SEMANA: seta da esquerda sobre o canto esquerdo da tabela, da direita sobre o canto direito; o rótulo da semana atual fica no meio. -->
-            <div class="agenda-semana-nav hidden" id="agenda-semana-nav" role="group" aria-label="Semana">
+            <div class="agenda-semana-nav" id="agenda-semana-nav" role="group" aria-label="Semana">
               <button type="button" id="agenda-sem-ant" class="agenda-sem-seta" aria-label="Semana anterior" title="Semana anterior">‹</button>
-              <button type="button" id="agenda-agora" class="botao-secundario" title="Leva a linha do tempo para o horário de agora.">Agora</button>
+              <button type="button" id="agenda-agora" class="botao-secundario" title="Leva a agenda para o horário de agora.">Agora</button>
               <span id="agenda-sem-rotulo" class="agenda-sem-rotulo"></span>
               <button type="button" id="agenda-sem-prox" class="agenda-sem-seta" aria-label="Próxima semana" title="Próxima semana">›</button>
             </div>
-            <div id="agenda-dia-barra" class="agenda-dia-barra" aria-live="polite"></div>
-            <div id="agenda-viewport" class="agenda-viewport">
-              <div id="agenda-conteudo" class="agenda-conteudo"></div>
-            </div>
-            <div id="agenda-semana" class="agenda-semana hidden"></div>
+            <div id="agenda-semana" class="agenda-semana"></div>
           </div>
 
           <div class="agenda-painel">
@@ -1390,7 +1372,7 @@
               <button type="button" id="agenda-desfazer" class="botao-secundario agenda-botao-icone" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
               <button type="button" id="agenda-refazer" class="botao-secundario agenda-botao-icone" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer">↷</button>
             </span>
-            <p class="doc-hint">Arraste um chamado da fila para a linha do tempo pra agendar. Arraste de volta pra cá pra tirar da agenda. Clique num que já está marcado pra pular até ele.</p>
+            <p class="doc-hint">Arraste um chamado da fila para a agenda pra agendar. Arraste de volta pra cá pra tirar da agenda. Clique num que já está marcado pra pular até ele.</p>
 
             <!-- Caixa "Criar chamado" (dono, 02/12/2026): aparece quando já existem chamados; sem chamados, vale o aviso vazio da lista. -->
             <button type="button" id="agenda-criar-chamado" class="agenda-criar-chamado">
