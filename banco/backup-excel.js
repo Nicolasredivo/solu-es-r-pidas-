@@ -22,7 +22,7 @@ const excelJS = () => (ExcelJS = ExcelJS || require(BIBLIOTECA_EXCEL));
 const ESTADO = 'C:/Users/rediv/banco-solucoes/backup-excel-estado.json';
 const NOME_ARQUIVO = 'Backup de clientes - Soluções Rápidas.xlsx';
 const PASTA_ONEDRIVE = 'C:/Users/rediv/OneDrive/Backup de clientes';
-const DIAS_DE_HISTORICO = 30;
+const DIAS_DE_HISTORICO = 3; // quantidade de cópias guardadas em "Historico" (nome da constante mantido)
 
 // Pastas de destino: a do OneDrive sempre; e, se o Google Drive para computador estiver instalado
 // (ele aparece como um disco, "Meu Drive" ou "My Drive"), a pasta "beckup clientes" do Drive.
@@ -186,7 +186,7 @@ function construir(abas, estadoNovo, agora) {
     ['Como atualiza: sozinho. Quando algo é cadastrado ou alterado no sistema, este arquivo é refeito em poucos segundos. A coluna "Atualizado em" de cada linha só muda quando aquela linha mudou.', ''],
     ['Abas: "Clientes" (um cliente por linha, com o resumo dos endereços e dos contatos), "Endereços" (um local por linha) e "Contatos" (um contato por linha).', ''],
     ['Quem foi apagado no sistema sai das abas acima, mas continua guardado na aba "Apagados" (com a data em que saiu): o backup não perde nada.', ''],
-    ['Na pasta "Historico" fica uma cópia de cada dia (os últimos ' + DIAS_DE_HISTORICO + ' dias), para voltar atrás se precisar.', ''],
+    ['Na pasta "Historico" ficam as últimas ' + DIAS_DE_HISTORICO + ' cópias (a de 08/12 fica sempre), para voltar atrás se precisar.', ''],
     ['', ''],
     ['IMPORTANTE: não edite este arquivo. Mudanças feitas aqui NÃO voltam para o sistema e serão apagadas na próxima atualização. Para mudar um dado, mude no sistema.', 'a'],
   ];
@@ -235,10 +235,13 @@ function gravarEm(pasta, nome, buffer) {
   fs.renameSync(temp, alvo); // troca de uma vez, para a nuvem nunca levar um arquivo pela metade
 }
 
+// 27/12/2026: fica só as 3 cópias mais novas; a de 08/12 é exceção e nunca é apagada.
+const EXCECOES_HISTORICO = ['Clientes 2026-12-08.xlsx'];
 function limparHistorico(pasta) {
   try {
     const arqs = fs.readdirSync(pasta).filter((f) => /^Clientes \d{4}-\d{2}-\d{2}\.xlsx$/.test(f)).sort();
-    arqs.slice(0, Math.max(0, arqs.length - DIAS_DE_HISTORICO)).forEach((f) => fs.unlinkSync(path.join(pasta, f)));
+    const manter = new Set(arqs.filter((f) => !EXCECOES_HISTORICO.includes(f)).slice(-DIAS_DE_HISTORICO));
+    arqs.filter((f) => !manter.has(f) && !EXCECOES_HISTORICO.includes(f)).forEach((f) => fs.unlinkSync(path.join(pasta, f)));
   } catch (e) { /* sem histórico ainda */ }
 }
 
