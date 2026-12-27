@@ -1505,23 +1505,6 @@ textarea:disabled::placeholder {
   margin-bottom: 16px;
 }
 
-.item-leitura {
-  border-left: 2px solid var(--borda);
-  padding: 2px 0 2px 10px;
-  margin-bottom: 10px;
-  font-size: 0.88rem;
-}
-
-.item-leitura strong {
-  display: block;
-  font-weight: 600;
-}
-
-.item-leitura span {
-  display: block;
-  color: var(--muted);
-}
-
 .vazio-leitura {
   color: var(--muted);
   font-size: 0.88rem;
@@ -2248,10 +2231,6 @@ button.lembrete-item:hover {
   color: var(--error);
 }
 
-#nova-despesa {
-  margin-bottom: 18px;
-}
-
 .despesa {
   border: 1px solid var(--borda);
   border-radius: 10px;
@@ -2348,20 +2327,6 @@ button.lembrete-item:hover {
   margin-bottom: 0;
 }
 
-/* Caixinha e texto na mesma linha, em vez do rótulo empilhado por cima */
-.linha-caixinha {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 4px 0 14px;
-  cursor: pointer;
-}
-
-.linha-caixinha input {
-  width: auto;
-  margin: 0;
-}
-
 /* Título de um bloco: o primeiro campo começa com respiro embaixo dele; a
    explicação do bloco, quando há, fica colada no título. */
 .titulo-bloco {
@@ -2376,55 +2341,6 @@ button.lembrete-item:hover {
 
 .titulo-bloco:first-child {
   margin-top: 0;
-}
-
-/* ----- Resumo: barras de comparação -----
-   Barra proporcional ao maior valor da própria lista. Sem biblioteca de
-   gráfico: são três elementos e uma largura em porcentagem. */
-.barra-linha {
-  display: grid;
-  grid-template-columns: 68px 1fr auto;
-  align-items: center;
-  gap: 10px;
-  padding: 5px 0;
-}
-
-.barra-rotulo {
-  font-size: 0.8rem;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.barra-trilho {
-  height: 10px;
-  border-radius: 5px;
-  background: var(--campo);
-  border: 1px solid var(--borda);
-  overflow: hidden;
-}
-
-.barra-cheia {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  border-radius: 5px;
-  /* Anima só a largura ao redesenhar, para a mudança ser percebida */
-  transition: width 0.25s ease;
-}
-
-.barra-valor {
-  font-size: 0.82rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* No computador sobra largura: o rótulo pode respirar */
-@media (min-width: 768px) {
-  .barra-linha {
-    grid-template-columns: 160px 1fr auto;
-  }
 }
 
 /* ----- Painel do Financeiro ----- */
@@ -2464,97 +2380,8 @@ button.lembrete-item:hover {
   margin-bottom: 8px;
 }
 
-.cascata-linha {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 0;
-  font-size: 0.92rem;
-}
-
-.cascata-linha + .cascata-linha {
-  border-top: 1px solid #313131;
-}
-
-.cascata-topo,
-.cascata-final {
-  font-size: 1rem;
-}
-
-.cascata-topo strong,
-.cascata-final strong {
-  font-size: 1.15rem;
-}
-
-/* A linha do resultado é a que importa: separada por uma borda mais forte */
-.cascata-final {
-  border-top: 2px solid var(--borda) !important;
-}
-
-/* Explicação curta ao lado do rótulo, sem virar outra linha */
-.cascata-nota {
-  color: var(--muted);
-  font-size: 0.78rem;
-  font-style: normal;
-}
-
-.valor-positivo {
-  color: var(--ok);
-}
-
-.valor-negativo {
-  color: var(--error);
-}
-
 .resumo-positivo {
   color: var(--ok);
-}
-
-.resumo-nota {
-  display: block;
-  font-size: 0.72rem;
-  color: var(--muted);
-  margin-top: 3px;
-}
-
-/* Tabelas de previsão e fluxo. Rolam sozinhas na horizontal no celular, em vez
-   de empurrar a página inteira para o lado */
-.tabela-rolavel {
-  overflow-x: auto;
-  margin-bottom: 8px;
-}
-
-.tabela-fin {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.85rem;
-  white-space: nowrap;
-}
-
-.tabela-fin th {
-  text-align: right;
-  font-weight: 500;
-  color: var(--muted);
-  font-size: 0.75rem;
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--borda);
-}
-
-.tabela-fin th:first-child,
-.tabela-fin td:first-child {
-  text-align: left;
-}
-
-.tabela-fin td {
-  text-align: right;
-  padding: 8px;
-  border-bottom: 1px solid #313131;
-}
-
-/* Mês em que o caixa fica negativo: o aviso mais importante da tela */
-.tabela-fin .linha-negativa {
-  background: rgba(229, 72, 77, 0.1);
 }
 
 /* A conta a receber é dinheiro entrando: a barra lateral verde diferencia da
@@ -2567,73 +2394,10 @@ button.lembrete-item:hover {
   border-left-color: var(--error);
 }
 
-/* ----- Divisão do lucro ----- */
-
-/* Um cartão por sócio: no computador ficam lado a lado, no celular empilham */
-#divisao-socios {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-@media (min-width: 768px) {
-  #divisao-socios {
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  }
-}
-
-.socio-cartao {
-  border: 1px solid var(--borda);
-  border-radius: 10px;
-  padding: 4px 14px 8px;
-}
-
-.socio-nome {
-  font-weight: 600;
-  font-size: 0.92rem;
-  padding: 10px 0 2px;
-}
-
 /* Retirada é dinheiro saindo para os sócios: barra lateral própria, para não
    se confundir nem com despesa nem com conta a receber */
 .despesa.retirada {
   border-left: 3px solid var(--accent);
-}
-
-/* ----- Fatura do cartão vencendo (Painel) ----- */
-
-.fatura-aviso {
-  margin-bottom: 12px;
-}
-
-.fatura-itens {
-  margin: 8px 0;
-  padding-left: 18px;
-  font-size: 0.85rem;
-}
-
-.fatura-itens li {
-  margin-bottom: 2px;
-}
-
-.fatura-confirmar {
-  margin-top: 4px;
-}
-
-/* Segundo toque, prestes a marcar tudo como pago: mesmo vermelho usado nas
-   outras confirmações de duas etapas do projeto. */
-.fatura-confirmar.confirmando {
-  border-color: var(--error);
-  color: var(--error);
-}
-
-.fatura-status {
-  margin: 8px 0 0;
-}
-
-.fatura-status:empty {
-  display: none;
 }
 
 /* ----- Cartões de crédito ----- */
@@ -2644,62 +2408,6 @@ button.lembrete-item:hover {
   border-radius: 10px;
   padding: 14px;
   margin-bottom: 16px;
-}
-
-.despesa.cartao-item {
-  border-left: 3px solid var(--aviso);
-}
-
-/* Valor da fatura: editável, porque a fatura real pode ter compra não lançada */
-.fatura-valor-linha {
-  margin-top: 10px;
-}
-
-.fatura-valor-rotulo {
-  margin-bottom: 4px;
-}
-
-.fatura-valor-campo {
-  font-size: 1.1rem;
-  font-weight: 600;
-}
-
-.fatura-diferenca {
-  margin-top: -8px;
-}
-
-/* Pagar move dinheiro de verdade: é o único botão cheio deste bloco, e no
-   segundo toque fica vermelho porque aí sim vai sair PIX */
-.fatura-pagar {
-  margin-bottom: 8px;
-}
-
-.fatura-pagar.confirmando {
-  background: var(--error);
-  white-space: normal;
-}
-
-.fatura-subtitulo {
-  margin: 4px 0 8px;
-}
-
-/* Bloco de pagar por boleto (cartao sem chave PIX fixa) */
-.fatura-boleto-bloco {
-  margin: 6px 0 10px;
-}
-
-.fatura-boleto-campo {
-  width: 100%;
-  min-height: 52px;
-  font-family: monospace;
-  font-size: 0.85rem;
-  resize: vertical;
-}
-
-.fatura-pagar-boleto.confirmando {
-  border-color: var(--error);
-  color: var(--error);
-  white-space: normal;
 }
 
 /* ===================== Chamados ===================== */
@@ -3002,13 +2710,6 @@ input[type="text"].campo-busca-entrada {
   .chamado-card-editavel:hover {
     border-color: rgba(137, 137, 137, 0.55);
   }
-}
-
-.chamado-card-topo {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 4px;
 }
 
 /* .doc-hint por padrão tem margem de cima NEGATIVA (pensada pra colar num
@@ -3708,12 +3409,6 @@ input[type="text"].campo-busca-entrada {
   cursor: pointer;
 }
 
-.agenda-fila-horario {
-  color: var(--text) !important;
-  font-weight: 600;
-  font-size: 0.78rem !important;
-}
-
 .agenda-fila-card strong {
   display: block;
   font-size: 0.86rem;
@@ -3728,35 +3423,6 @@ input[type="text"].campo-busca-entrada {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-.agenda-fila-topo {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 3px;
-}
-
-/* Separador simples entre grupos de datas próximas (hoje/ontem/essa semana/
-   esse mês/esse ano/anos anteriores) -- só pra situar, sem virar calendário
-   de verdade. */
-.agenda-grupo-titulo {
-  font-size: 0.78rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-  margin: 18px 0 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--borda);
-}
-
-.agenda-grupo-titulo:first-child {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: none;
-}
-
 
 /* ===================== Atendimento =====================
    O chamado que está acontecendo agora. Roxo = "em andamento" em todo lugar
@@ -6195,7 +5861,6 @@ div.lembrete-item:hover {
 .arq-form-acoes button { width: auto; padding: 9px 16px; }
 .arq-origem { font-size: 0.7rem; padding: 2px 7px; border-radius: 99px; background: rgba(160, 160, 160, 0.14); color: var(--muted); margin-left: 6px; font-weight: 400; }
 
-
 /* =====================================================================================================
    VISUAL V2 (16/11/2026)
    Pedido do dono: mais capricho no visual do sistema todo, sem mexer no que já funciona. Daqui até o
@@ -6713,43 +6378,6 @@ dialog.dialogo {
   min-width: 0;
 }
 
-/* --- Gatilho da busca rápida (no Início e na barra de cima): parece um campo, abre a janela. --- */
-.busca-gatilho {
-  width: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  background: rgba(22, 22, 22, 0.55);
-  border: 1px solid var(--borda);
-  color: var(--muted);
-  font-size: 0.9rem;
-  font-weight: 500;
-  transition: border-color var(--transicao), color var(--transicao), background var(--transicao);
-}
-
-.busca-gatilho svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-.busca-gatilho span {
-  flex: 1;
-  text-align: left;
-  white-space: nowrap;
-}
-
-.inicio-hero .busca-gatilho {
-  flex: 1 1 260px;
-  max-width: 360px;
-}
-
 kbd {
   font-family: inherit;
   font-size: 0.7rem;
@@ -6896,17 +6524,7 @@ kbd {
   display: inline;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .busca-gatilho:not(:disabled):hover {
-    filter: none;
-    border-color: var(--accent);
-    color: var(--text);
-  }
-}
-
 @media (pointer: coarse) {
-  .busca-gatilho kbd,
-  .busca-rodape,
   .busca-topo kbd {
     display: none;
   }
@@ -7905,19 +7523,6 @@ button.fat-filtro.ativo { border-color: rgba(153, 153, 153, 0.8); background: rg
   backdrop-filter: blur(6px);
 }
 
-.busca-caixa {
-  width: min(620px, 100%);
-  max-height: min(560px, 76vh);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border-radius: 16px;
-  background: linear-gradient(180deg, #2c2c2c 0%, #252525 100%);
-  border: 1px solid var(--borda);
-  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.8);
-  animation: v2-janela 0.18s ease;
-}
-
 .busca-topo {
   display: flex;
   align-items: center;
@@ -8071,19 +7676,6 @@ button.fat-filtro.ativo { border-color: rgba(153, 153, 153, 0.8); background: rg
   font-size: 0.9rem;
 }
 
-.busca-rodape {
-  display: flex;
-  gap: 16px;
-  padding: 9px 16px;
-  border-top: 1px solid var(--borda-suave);
-  font-size: 0.74rem;
-  color: var(--muted);
-}
-
-.busca-rodape kbd {
-  margin-right: 4px;
-}
-
 /* --- Telas menores: números-chave em duas colunas, cartões um embaixo do outro. --- */
 @media (max-width: 900px) {
   .painel-kpis {
@@ -8158,18 +7750,12 @@ button.fat-filtro.ativo { border-color: rgba(153, 153, 153, 0.8); background: rg
   .busca-rapida {
     padding: 10px;
   }
-
-  .busca-caixa {
-    max-height: calc(100vh - 20px);
-    max-height: calc(100dvh - 20px);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .mei-arco,
-  .fat-pilha,
-  .busca-caixa,
-  .esqueleto {
+.fat-pilha,
+.esqueleto {
     animation: none;
   }
 }
@@ -8277,29 +7863,11 @@ button.fat-filtro.ativo { border-color: rgba(153, 153, 153, 0.8); background: rg
 .painel-kpis.cob-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 900px) { .painel-kpis.cob-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .cob-contas-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 0 0 14px; font-size: 0.8rem; color: var(--muted); }
-.cob-contas-sinc { margin-left: auto; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-/* "Conferir agora" (22/11/2026): botão à vista, com o símbolo de atualizar (gira enquanto confere). */
-button.cob-conferir {
-  display: inline-flex; align-items: center; gap: 6px; width: auto; flex: none;
-  padding: 5px 12px; border: 1px solid var(--accent); border-radius: 999px; box-shadow: none;
-  background: rgba(137, 137, 137, 0.12); color: var(--accent);
-  font-size: 0.8rem; font-weight: 600; white-space: nowrap; cursor: pointer;
-}
-button.cob-conferir svg { flex: none; }
-button.cob-conferir.girando svg { animation: v2-gira 0.9s linear infinite; }
-button.cob-conferir:disabled { opacity: 0.85; cursor: default; }
-@media (hover: hover) and (pointer: fine) {
-  button.cob-conferir:not(:disabled):hover { background: rgba(137, 137, 137, 0.24); filter: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  button.cob-conferir.girando svg { animation-duration: 2.5s; }
-}
 .cob-link,
 button.cob-link {
   width: auto; padding: 0; border: none; background: none; box-shadow: none;
   color: var(--accent); font-size: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
 }
-.cob-grade { margin-bottom: 12px; }
 .cob-contagem, .cob-cab-total { font-weight: 700; font-variant-numeric: tabular-nums; }
 .cob-contagem { min-width: 24px; padding: 1px 8px; border-radius: 999px; text-align: center; background: rgba(245, 166, 35, 0.18); color: var(--aviso); font-size: 0.8rem; }
 
@@ -8434,17 +8002,6 @@ button.cob-tag-conta:hover { filter: brightness(1.2); }
 .cob-regra { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .cob-vermelho, .cob-linha-valor .cob-vermelho { color: #ff7b7f; font-weight: 600; }
 .cob-amarelo { color: var(--aviso); }
-
-/* Boletos por dia: cada dia abre e fecha; vencidos e hoje já vêm abertos. */
-.cob-dia { border-top: 1px solid var(--borda-suave); }
-.cob-dia > summary { display: flex; align-items: center; gap: 10px; padding: 10px 4px; cursor: pointer; list-style: none; }
-.cob-dia > summary::-webkit-details-marker { display: none; }
-.cob-dia > summary::before { content: ""; flex: none; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); transition: transform var(--transicao); }
-.cob-dia[open] > summary::before { transform: rotate(45deg); }
-.cob-dia-qtd { font-size: 0.8rem; color: var(--muted); }
-.cob-dia-total { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
-.cob-dia-vencido > summary strong, .cob-dia-vencido > summary .cob-dia-total { color: #ff4d4f; }
-.cob-dia button.cob-linha { padding-left: 18px; }
 .cob-sem-previsao { margin: -4px 0 8px; }
 
 /* Botões de escolha colados (Dia / Semana / Mês, filtros). */
@@ -8492,7 +8049,6 @@ button.cob-tag-conta:hover { filter: brightness(1.2); }
 .cob-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 .cob-busca { flex: 1; min-width: 180px; }
 input[type="text"].cob-busca { width: auto; margin-bottom: 0; padding: 8px 12px; font-size: 0.9rem; }
-.cob-rodape { margin-top: 6px; text-align: right; }
 
 /* Janela das cobranças. */
 .cob-dialogo { width: min(540px, calc(100vw - 32px)); max-height: 88vh; overflow: auto; }
@@ -8506,7 +8062,6 @@ input[type="text"].cob-busca { width: auto; margin-bottom: 0; padding: 8px 12px;
 .cob-evento-quando { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cob-antiga { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-top: 1px solid var(--borda-suave); }
 .cob-antiga-txt { font-size: 0.86rem; }
-.cob-manual-titulo { margin-top: 8px; }
 
 /* Boleto dentro da nota fiscal. */
 .nf-boleto { margin-top: 14px; }
@@ -8522,7 +8077,6 @@ input[type="text"].cob-busca { width: auto; margin-bottom: 0; padding: 8px 12px;
 @media (max-width: 560px) {
   .cob-fila-item { flex-direction: column; align-items: stretch; }
   .cob-fila-acoes { justify-content: flex-start; }
-  .cob-contas-sinc { margin-left: 0; }
   .cob-t-linha { grid-template-columns: minmax(0, 1fr) auto; }
   .cob-t-qtd { display: none; }
   .cob-filtros .cob-seg { width: 100%; }
@@ -8836,10 +8390,6 @@ input[type="text"].cob-busca { width: auto; margin-bottom: 0; padding: 8px 12px;
   }
   #cob-conteudo #cob-pagos { grid-area: pagos; }
 
-  #cob-conteudo .cob-grade {
-    display: contents;
-  }
-
   #cob-conteudo #cob-asaas { grid-area: asaas; }
   #cob-conteudo #cob-avisos { grid-area: fila; min-width: 0; }
   #cob-conteudo #cob-periodo { grid-area: periodo; grid-column: 1 / -1; }
@@ -9056,12 +8606,6 @@ button.rec-doc:hover { border-color: var(--accent); filter: none; }
 #subfin-receber.vendo-tudo > :not(#cob-tudo) { display: none !important; }
 #subfin-receber.vendo-exp > :not(#cob-exp) { display: none !important; }
 #subfin-receber.vendo-anot > :not(#cob-anot) { display: none !important; }
-/* Cartãozinho "Entradas anotadas" dentro do "Recebido no mês" (29/11/2026). */
-/* (29/11/2026) o cartãozinho saiu do cartão; ficou em Recebidos (.rec-anot). */
-button.kpi-anot { all: unset; box-sizing: border-box; display: flex; flex-wrap: wrap; white-space: nowrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; padding: 5px 9px; border-radius: 8px; border: 1px solid rgba(245, 166, 35, 0.35); background: rgba(245, 166, 35, 0.08); color: #f5c26b; font-size: 0.72rem; font-weight: 600; cursor: pointer; }
-button.kpi-anot:hover { background: rgba(245, 166, 35, 0.15); }
-button.kpi-anot:focus-visible { outline: 2px solid #f5c26b; outline-offset: 2px; }
-button.kpi-anot b { color: var(--text); font-variant-numeric: tabular-nums; }
 #cob-tudo #cob-periodo { margin: 0; }
 .ext-item {
   display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: start; gap: 0 12px; grid-template-areas: "data cli valor";
@@ -9135,27 +8679,12 @@ button.rec-anot:focus-visible { outline: 2px solid #f9a8d4; outline-offset: 2px;
 .ext-obs-estado:empty { display: none; }
 .ext-obs-ok { color: var(--ok); }
 .ext-fim { grid-area: valor; }
-@media (max-width: 480px) {
-  .ext-filtro { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  button.ext-aplicar { grid-column: 1 / -1; }
-}
 @media (min-width: 1024px) {
   .ext-item { grid-template-columns: 72px minmax(0, 1fr) 150px; align-items: center; gap: 0 18px; }
   .ext-item .rec-data { align-items: flex-start; padding-top: 0; }
   .ext-item.ext-com-obs { grid-template-columns: 72px minmax(0, 1fr) minmax(200px, 320px) 150px; grid-template-areas: "data cli obs valor"; }
   .ext-item.ext-com-obs .ext-obs { margin-top: 0; }
 }
-
-/* Lista que abre e fecha nos cartões "Boletos por dia" e "Notas e recibos sem boleto" (23/11/2026). */
-button.cob-abre-lista {
-  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 2px 0 4px; padding: 7px 10px;
-  border: 1px dashed var(--borda); border-radius: 10px; background: transparent; box-shadow: none;
-  color: var(--accent); font-size: 0.8rem; font-weight: 600;
-}
-button.cob-abre-lista:hover { border-color: var(--accent); background: rgba(137, 137, 137, 0.08); filter: none; }
-button.cob-abre-lista svg { flex: none; transition: transform var(--transicao); }
-button.cob-abre-lista.aberta svg { transform: rotate(180deg); }
-.cob-lista-recolhe[hidden] { display: none; }
 
 /* A receber simétrico no computador (23/11/2026, pedido do dono: "mais simétrico, espaçamentos organizados").
    Um espaço só (--cob-vao) entre tudo. Os quatro blocos ficam nas mesmas colunas dos quatro números de cima, com a
@@ -9180,8 +8709,6 @@ button.cob-abre-lista.aberta svg { transform: rotate(180deg); }
       "fila fila";
   }
   #cob-conteudo #cob-pagos { grid-area: pagos; margin: 0; }
-  #cob-conteudo:has(.cob-lista-recolhe:not([hidden])) { align-items: start; }
-  #cob-conteudo .cob-grade { display: contents; }
   #cob-conteudo #cob-asaas { grid-area: asaas; }
   #cob-conteudo #cob-avisos { grid-area: fila; min-width: 0; }
   #cob-conteudo #cob-fila { margin: 0; }
@@ -9193,12 +8720,8 @@ button.cob-abre-lista.aberta svg { transform: rotate(180deg); }
   #cob-conteudo .painel-cab { margin-bottom: 12px; min-height: 34px; }
   #cob-conteudo .cob-sem-previsao { margin: 0 0 18px; line-height: 1.55; }
   #cob-conteudo .cob-sem-previsao + .doc-hint { margin: -8px 0 18px; }
-  #cob-conteudo button.cob-abre-lista { margin: auto 0 0; padding: 10px; }
-  #cob-conteudo .cob-lista-recolhe { margin-top: 14px; }
   #subfin-receber .cob-kpis { gap: var(--cob-vao); margin-bottom: 14px; }
   #subfin-receber .cob-contas-linha { margin: 0; }
-  #subfin-receber .cob-manual-titulo { margin-top: 44px; padding-top: 32px; border-top: 1px solid var(--borda-suave); }
-  #subfin-receber .cob-manual-titulo + .doc-hint { margin: 4px 0 18px; }
   #subfin-receber #nova-receita, #subfin-receber .busca-linha, #subfin-receber .filtros-linha { margin-bottom: 12px; }
 }
 /* Tela larga: os quatro blocos lado a lado, um embaixo de cada número. */
@@ -9449,8 +8972,15 @@ button.nav-icone.girando svg { animation: v2-gira 0.9s linear infinite; }
   .main-content { padding-top: 4px; }
 }
 .botao-atualizar-tudo,
-#ct-atualizar, #recarregar-lista, #adm-atualizar, #sind-atualizar, #em-atualizar,
-#recarregar-despesas, #recarregar-receitas, #recarregar-chamados, #agenda-atualizar, #usuarios-atualizar {
+#ct-atualizar,
+#recarregar-lista,
+#adm-atualizar,
+#sind-atualizar,
+#em-atualizar,
+#recarregar-receitas,
+#recarregar-chamados,
+#agenda-atualizar,
+#usuarios-atualizar {
   display: none !important;
 }
 
@@ -9476,9 +9006,7 @@ button.nav-icone.girando svg { animation: v2-gira 0.9s linear infinite; }
 .sidebar-setas button.nav-icone svg { width: 15px; height: 15px; stroke-width: 2.2; }
 /* "Financeiro" novo (antiga Nova página, 01/12/2026): símbolo $ verde, sempre (não só quando aberta). */
 
-
 /* Escrita do "Financeiro" novo não fica verde quando aberta (dono, 01/12/2026): só o $ e o fundo/risquinho são verdes. */
-
 
 /* Financeiro novo: mão com moeda no canto superior direito (2026.12.01g) */
 
@@ -9512,19 +9040,15 @@ button.nav-icone.girando svg { animation: v2-gira 0.9s linear infinite; }
 .sidebar .sidebar-item.active[data-page] { color: var(--text); }
 /* "Saldo" escrito acima do R$, mais apagado (01/12/2026). */
 
-
 /* Saldo alinhado com o "Soluções Rápidas" do menu, no computador (01/12/2026). */
 
 /* Sombra esfumaçada atrás do Saldo, sem borda (01/12/2026). O texto fica no mesmo lugar: o recuo compensa o espaço interno. */
 
 /* Troca a caixa branca com sombra por uma névoa suave atrás do Saldo, sem borda nem fundo marcado (modelo do dono, 01/12/2026). */
 
-
 /* Névoa do Saldo mais visível, e o "Saldo" um pouco mais escuro para não sumir nela (01/12/2026). */
 
-
 /* Névoa do Saldo (01/12/2026): começa colada no menu sem clarear ali e some bem devagar embaixo e à direita, sem beirada marcada. */
-
 
 /* ===== Saldo do Financeiro novo, versão "designer" (01/12/2026) =====
    Tipografia faz o trabalho: rótulo pequeno e calmo, número grande, R$ e centavos menores na mesma linha de base.
@@ -10022,21 +9546,6 @@ button.nav-icone.girando svg { animation: v2-gira 0.9s linear infinite; }
   scrollbar-color: #4a4a4a transparent;
 }
 
-#page-agenda .agenda-grupo-titulo {
-  margin: 20px 0 8px;
-  padding-top: 16px;
-  border-top: 1px solid var(--borda);
-  font-size: 0.72rem;
-  letter-spacing: 0.1em;
-  color: var(--ag-texto-2);
-}
-
-#page-agenda .agenda-grupo-titulo:first-child {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: none;
-}
-
 /* Cada ficha da fila usa a cor do status na borda da esquerda: a mesma do bloco na linha do tempo.
    Sem sombra e sem canto exagerado; o que muda de uma para outra é o conteúdo, não o enfeite. */
 #page-agenda .agenda-fila-card {
@@ -10060,10 +9569,6 @@ button.nav-icone.girando svg { animation: v2-gira 0.9s linear infinite; }
 
 #page-agenda .agenda-fila-card.agendado {
   background: #171717;
-}
-
-#page-agenda .agenda-fila-topo {
-  margin-bottom: 4px;
 }
 
 #page-agenda .agenda-fila-card .chamado-numero {
@@ -10091,12 +9596,6 @@ button.nav-icone.girando svg { animation: v2-gira 0.9s linear infinite; }
   font-size: 0.76rem;
   line-height: 1.45;
   color: var(--ag-texto-2);
-}
-
-#page-agenda .agenda-fila-horario {
-  margin-bottom: 4px !important;
-  font-size: 0.78rem !important;
-  font-variant-numeric: tabular-nums;
 }
 
 #page-agenda .agenda-fila-card .chamado-tipo-badge {
@@ -10190,7 +9689,6 @@ button.nav-icone.girando svg { animation: v2-gira 0.9s linear infinite; }
     column-gap: 16px;
     align-content: start;
   }
-  #page-agenda .agenda-grupo-titulo,
   #page-agenda .agenda-lista > .doc-hint {
     grid-column: 1 / -1;
   }
@@ -11490,7 +10988,6 @@ body:has(#page-chamados:not(.hidden)) .topbar {
 #page-chamados .chamado-card strong { margin: 8px 0 2px; }
 #page-chamados .chamado-card p.doc-hint { margin: 2px 0 0; }
 #page-chamados .chamado-card p { margin: 4px 0 0; overflow-wrap: anywhere; }
-#page-chamados .chamado-card-topo { margin-bottom: 0; }
 #page-chamados .chamado-status-badge,
 #page-chamados .chamado-tipo-badge { border-radius: 6px; }
 #page-chamados .chamado-tipo-badge { align-self: flex-start; margin-top: 8px; border-color: #343434; }
@@ -11602,7 +11099,6 @@ body:has(#page-chamados:not(.hidden)) .topbar {
 /* CHAMADOS BOTOES MENORES E CODIGO NO CANTO */
 #page-chamados .chamado-card-acoes button{min-height:26px;height:26px;font-size:.72rem;padding:0 6px;border-radius:6px}
 #page-chamados .chamado-card-acoes{gap:6px}
-#page-chamados .chamado-card-topo .chamado-numero{font-size:.68rem}
 /* FIM CHAMADOS BOTOES MENORES E CODIGO NO CANTO */
 
 /* CHAMADOS DIVISAO VERTICAL */
@@ -11637,36 +11133,11 @@ body:has(#page-chamados:not(.hidden)) .topbar {
 /* CHAMADOS CARDS LINHAS PEQUENAS */
 #page-chamados .chamado-card .chamado-card-contato,
 #page-chamados .chamado-card .chamado-card-criado{font-size:.72rem;margin:2px 0 0}
-/* FIM CHAMADOS CARDS LINHAS PEQUENAS */
-
-/* CHAMADOS CARDS TOPO */
-#page-chamados .chamado-card-topo{align-items:flex-start}
-#page-chamados .chamado-card-status-col{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:0}
 #page-chamados .chamado-card .chamado-card-criado{font-size:.62rem;margin:0;text-align:right;white-space:nowrap}
-#page-chamados .chamado-card-topo .chamado-numero{font-size:.5rem}
 #page-chamados .chamado-card .chamado-card-contato{font-size:.62rem}
-/* FIM CHAMADOS CARDS TOPO */
-
-/* CHAMADOS CARDS TOPO ALINHADO: o # fica na mesma linha do "Criado em" */
-#page-chamados .chamado-card-topo{align-items:flex-end}
-@supports (align-items:last baseline){
-  #page-chamados .chamado-card-topo{align-items:last baseline}
-}
-/* FIM CHAMADOS CARDS TOPO ALINHADO */
-
-/* CHAMADOS CARDS NOME E CRIADO NA MESMA LINHA: # alinha com o selo; cliente alinha com o "Criado em" */
-#page-chamados .chamado-card-topo{align-items:center}
-@supports (align-items:last baseline){
-  #page-chamados .chamado-card-topo{align-items:center}
-}
 #page-chamados .chamado-card-nome-linha{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:8px}
 #page-chamados .chamado-card-nome-linha strong{margin:0;min-width:0}
 #page-chamados .chamado-card-nome-linha .chamado-card-criado{margin:0;flex:none;text-align:right;white-space:nowrap}
-/* FIM CHAMADOS CARDS NOME E CRIADO NA MESMA LINHA */
-
-/* CHAMADOS CARDS CODIGO NO TOPO E CONTATO EM DESTAQUE */
-#page-chamados .chamado-card-topo{align-items:flex-start}
-#page-chamados .chamado-card-topo .chamado-numero{line-height:1;margin-top:0}
 #page-chamados .chamado-card .chamado-card-contato{font-size:.86rem;font-weight:600;color:var(--text);margin:4px 0 0}
 /* FIM CHAMADOS CARDS CODIGO NO TOPO E CONTATO EM DESTAQUE */
 
@@ -11678,7 +11149,6 @@ body:has(#page-chamados:not(.hidden)) .topbar {
 /* CHAMADOS CARDS SELO ABAIXO: # sozinho no topo; selo e "Criado em" na linha do cliente, topo do selo parelho com o cliente */
 #page-chamados .chamado-card-nome-linha{align-items:flex-start;margin-top:4px}
 #page-chamados .chamado-card-nome-linha strong{line-height:1.2}
-#page-chamados .chamado-card-nome-linha .chamado-card-status-col{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
 #page-chamados .chamado-card-nome-linha .chamado-status-badge{line-height:1.2}
 /* FIM CHAMADOS CARDS SELO ABAIXO */
 
@@ -11839,7 +11309,6 @@ body:has(#page-chamados:not(.hidden)) .topbar {
 #page-agenda .agenda-fila-card strong{margin: 8px 0 2px;}
 #page-agenda .agenda-fila-card p.doc-hint{margin: 2px 0 0;}
 #page-agenda .agenda-fila-card p{margin: 4px 0 0; overflow-wrap: anywhere;}
-#page-agenda .chamado-card-topo{margin-bottom: 0;}
 #page-agenda .chamado-status-badge,
 #page-agenda .chamado-tipo-badge{border-radius: 6px;}
 #page-agenda .chamado-tipo-badge{align-self: flex-start; margin-top: 8px; border-color: #343434;}
@@ -11854,30 +11323,21 @@ body:has(#page-chamados:not(.hidden)) .topbar {
 }
 #page-agenda .chamado-card-acoes button{min-height:26px;height:26px;font-size:.72rem;padding:0 6px;border-radius:6px}
 #page-agenda .chamado-card-acoes{gap:6px}
-#page-agenda .chamado-card-topo .chamado-numero{font-size:.68rem}
 #page-agenda .agenda-fila-card .chamado-card-endereco,
 #page-agenda .agenda-fila-card .chamado-card-descricao,
 #page-agenda .agenda-fila-card .chamado-card-horario{display:none}
 #page-agenda .agenda-fila-card .chamado-card-contato,
 #page-agenda .agenda-fila-card .chamado-card-criado{font-size:.72rem;margin:2px 0 0}
-#page-agenda .chamado-card-topo{align-items:flex-start}
-#page-agenda .chamado-card-status-col{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:0}
 #page-agenda .agenda-fila-card .chamado-card-criado{font-size:.62rem;margin:0;text-align:right;white-space:nowrap}
-#page-agenda .chamado-card-topo .chamado-numero{font-size:.5rem}
 #page-agenda .agenda-fila-card .chamado-card-contato{font-size:.62rem}
-#page-agenda .chamado-card-topo{align-items:flex-end}
-#page-agenda .chamado-card-topo{align-items:center}
 #page-agenda .chamado-card-nome-linha{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:8px}
 #page-agenda .chamado-card-nome-linha strong{margin:0;min-width:0}
 #page-agenda .chamado-card-nome-linha .chamado-card-criado{margin:0;flex:none;text-align:right;white-space:nowrap}
-#page-agenda .chamado-card-topo{align-items:flex-start}
-#page-agenda .chamado-card-topo .chamado-numero{line-height:1;margin-top:0}
 #page-agenda .agenda-fila-card .chamado-card-contato{font-size:.86rem;font-weight:600;color:var(--text);margin:4px 0 0}
 #page-agenda .agenda-fila-card .chamado-card-contato{font-size:.62rem;font-weight:400;color:var(--muted);margin:4px 0 0}
 #page-agenda .agenda-fila-card .chamado-contato-nome{font-size:.74rem;font-weight:600;color:var(--text)}
 #page-agenda .chamado-card-nome-linha{align-items:flex-start;margin-top:4px}
 #page-agenda .chamado-card-nome-linha strong{line-height:1.2}
-#page-agenda .chamado-card-nome-linha .chamado-card-status-col{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
 #page-agenda .chamado-card-nome-linha .chamado-status-badge{line-height:1.2}
 #page-agenda .chamado-card-nome-linha{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:2px;margin-top:4px}
 #page-agenda .chamado-card-nome-linha strong{grid-column:1;grid-row:1;margin:0;line-height:1.2}
