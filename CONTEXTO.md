@@ -140,7 +140,7 @@ Asaas CNPJ 1 `99sqJeNJjk6jJRgZ`; Asaas CNPJ 2 `zu74V1t3VpbrGzBO` (chave em `chav
 
 - Testes em `banco/testes/` (`comum.js`: `t.chamar`; usuário temporário; Asaas/e-mail simulados). Mudou Airtable local → rodar todos; contato → `testar-fluxo-contatos.js` e `testar-contato-varias-empresas.js`; cobrança → `testar-cobrancas.js`.
 - Só registro de teste, apagado no fim; nunca boleto ou nota real. Telas: conferir por texto/código, no máximo 1 print reduzido; PC e celular.
-- **Publicar só quando o dono pedir:** `exportar.js` se mexeu em fluxo → `js/` sem linhas só-locais → `conferir-segredos.js` → commit por assunto (`git commit -q -F <arquivo>`) → **push em chamada separada** → subir versão no `service-worker.js`/`version` → conferir o site.
+- **Publicar só quando o dono pedir:** `exportar.js` se mexeu em fluxo → `js/` sem linhas só-locais → `conferir-segredos.js` → subir a versão (`CACHE_NAME` no `service-worker.js` e `APP_VERSION` no `js/nucleo.js`, **junto com o código**, senão o app instalado pode abrir pela metade) → commit por assunto (`git commit -q -F <arquivo>`) → **push em chamada separada** → conferir o site.
 - `.claude/launch.json` nunca vai no commit.
 - Schema: backup (`pg_dump`), `alter table` + `schema.sql`, reiniciar Airtable local; conferir o esquema real antes de publicar.
 - Máquina: sem `gh`, ImageMagick nem Python; há `node`, `git`, PowerShell. Pode haver duas sessões na mesma pasta: ver `git status` no início.

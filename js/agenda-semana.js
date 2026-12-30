@@ -22,12 +22,6 @@ document.addEventListener("keydown", (evento) => {
     agendaCancelarArraste();
     return;
   }
-  // Com o chamado na mão dá pra mudar de escala pelo teclado também.
-  if (agArraste && agArraste.ativo && (evento.key === "+" || evento.key === "=" || evento.key === "-")) {
-    evento.preventDefault();
-    agendaMudarZoom(evento.key === "-" ? -1 : 1);
-    return;
-  }
 
   const alvo = evento.target;
   const digitando = alvo && (alvo.tagName === "INPUT" || alvo.tagName === "TEXTAREA" || alvo.isContentEditable);
