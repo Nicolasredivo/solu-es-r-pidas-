@@ -135,4 +135,3 @@
 .arq-form-aviso { color: var(--muted); font-size: 0.85rem; line-height: 1.4; }
 .arq-form-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
 .arq-form-acoes button { width: auto; padding: 9px 16px; }
-.arq-origem { font-size: 0.7rem; padding: 2px 7px; border-radius: 99px; background: rgba(160, 160, 160, 0.14); color: var(--muted); margin-left: 6px; font-weight: 400; }

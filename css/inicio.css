@@ -4,7 +4,7 @@
    VISUAL V2, RODADA 2 (16/11/2026): painel do Início, busca rápida e selos do menu.
    Pedido do dono: "dá pra colocar mais coisa" no Início e funções novas que ajudem. Cada tipo de informação
    tem a sua cara: número-chave em cartão com número grande, limite em anel, meses em barras, contas em
-   lista com valores alinhados à direita. O comportamento está no app.js ("PAINEL DO INÍCIO E BUSCA RÁPIDA").
+   lista com valores alinhados à direita. O comportamento está no js/inicio.js ("PAINEL DO INÍCIO E BUSCA RÁPIDA").
    Cópia de antes desta rodada: C:\Users\rediv\banco-solucoes\copias-visual-2026-11-16\rodada-2-antes.
    ===================================================================================================== */
 
@@ -881,9 +881,6 @@ kbd {
   display: block;
   min-height: 2px;
 }
-
-.fat-b1 { background: linear-gradient(180deg, #a8a8a8, #7a7a7a); }
-.fat-b2 { background: linear-gradient(180deg, #6ff0dc, #2dd4bf); }
 
 /* Filtro do gráfico (29/11/2026): Tudo, Notas, Recibos, Avulsos; dá para marcar mais de um; quebra de linha no celular. */
 .fat-filtros { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }

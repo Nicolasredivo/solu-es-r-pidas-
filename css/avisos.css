@@ -15,7 +15,7 @@ textarea {
   resize: vertical;
 }
 
-/* Cresce conforme o texto, com a altura vinda do app.js. A rolagem interna
+/* Cresce conforme o texto, com a altura vinda do js/utilitarios.js. A rolagem interna
    fica escondida de propósito: campo travado não deixa rolar, então quem cresce
    é o campo. Sem alça de arrastar, que também não funciona travada. */
 textarea.auto-altura {
@@ -115,7 +115,6 @@ button:focus-visible {
   border-radius: 999px;
   font-size: 0.85rem;
   font-weight: 600;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
@@ -373,11 +372,8 @@ button.lembrete-item:hover {
 }
 
 .versao-app {
-  margin: 10px 0 0;
-  padding: 0 12px;
   font-size: 0.7rem;
   color: var(--muted);
-  opacity: 0.7;
 }
 
 .usuario-conectado {

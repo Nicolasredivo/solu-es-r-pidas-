@@ -188,7 +188,6 @@ button.rec-anot:focus-visible { outline: 2px solid #f9a8d4; outline-offset: 2px;
   #cob-conteudo #cob-pagos { grid-area: pagos; margin: 0; }
   #cob-conteudo #cob-asaas { grid-area: asaas; }
   #cob-conteudo #cob-avisos { grid-area: fila; min-width: 0; }
-  #cob-conteudo #cob-fila { margin: 0; }
   #cob-conteudo #cob-periodo { grid-area: periodo; grid-column: 1 / -1; }
   #cob-conteudo #cob-lista-bloco { grid-area: lista; }
   #cob-conteudo #cob-periodo, #cob-conteudo #cob-lista-bloco {
@@ -446,7 +445,6 @@ button.nav-icone.girando svg { animation: v2-gira 0.9s linear infinite; }
   }
   .topbar-title { display: none; }
   .nav-setas { margin-left: 0; }
-  .main-content { padding-top: 4px; }
 }
 .botao-atualizar-tudo,
 #ct-atualizar,
@@ -473,7 +471,7 @@ button.nav-icone.girando svg { animation: v2-gira 0.9s linear infinite; }
     margin: 0 0 10px;
     padding: 0 2px;
   }
-  .sidebar-setas .nav-setas { margin: 0; gap: 4px; }
+  .sidebar-setas .nav-setas { margin: 0; }
   .topbar { display: none; }
   .main-content { padding-top: 24px; }
 }

@@ -5,7 +5,7 @@
    Pedido do dono: mais capricho no visual do sistema todo, sem mexer no que já funciona. Daqui até o
    fim do arquivo é só aparência (cor, sombra, movimento): nada aqui muda tamanho de campo, ordem de
    tela ou comportamento. Junto com este bloco mudaram: as variáveis "v2" do :root, o fundo do botão
-   principal (degradê) e a página Início (sistema.html + desenharInicio no app.js).
+   principal (degradê) e a página Início (sistema.html + desenharInicio no js/inicio.js).
    Onde podia brigar com um estilo que já existia, a regra vai dentro de :where(), que tem o menor
    peso possível: qualquer regra antiga continua ganhando.
    Para voltar ao que era: C:\Users\rediv\banco-solucoes\copias-visual-2026-11-16 (ou o commit 22cc1c7).
@@ -363,8 +363,6 @@ dialog.dialogo {
    da sua área). Os atalhos só fazem o mesmo toque do menu. --- */
 .inicio-hero {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
   margin: 4px 0 22px;
   padding: 20px;
   border-radius: 14px;

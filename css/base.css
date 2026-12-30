@@ -66,15 +66,12 @@ body {
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  background: var(--card);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
 }
 
 .menu-button {
   width: auto;
   padding: 6px 10px;
   border-radius: 8px;
-  background: transparent;
   border: 1px solid var(--borda);
   font-size: 1.1rem;
   line-height: 1;
@@ -92,11 +89,7 @@ body {
   align-items: center;
   gap: 4px;
   margin: 0 0 12px;
-  padding: 6px 12px 6px 8px;
-  border-radius: 8px;
-  background: transparent;
   border: 1px solid var(--borda);
-  color: var(--text);
   font-size: 0.9rem;
   font-weight: 600;
   line-height: 1;
@@ -130,7 +123,6 @@ body {
   left: 0;
   bottom: 0;
   width: var(--largura-menu);
-  background: var(--card);
   /* O topo, que antes ficava vazio, agora tem a marca (16/11/2026). */
   padding: 14px 12px 12px;
   transform: translateX(-100%);
@@ -193,7 +185,6 @@ body {
 
 .sidebar-marca-texto strong em {
   font-style: normal;
-  color: var(--accent);
 }
 
 .sidebar-marca-texto small {
@@ -248,10 +239,6 @@ body {
 }
 
 /* Item da tela aberta: fundo azul leve e uma barrinha na borda esquerda. */
-.sidebar-item.active {
-  background: rgba(91, 141, 239, 0.15);
-  color: var(--accent);
-}
 
 .sidebar-item.active::before {
   content: "";
@@ -261,7 +248,6 @@ body {
   bottom: 8px;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background: var(--accent);
 }
 
 /* Grupos do menu (Cadastro, Chamados): não têm página própria (só abrem/
@@ -272,10 +258,6 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-
-.sidebar-grupo:has(.sidebar-item.active) .sidebar-grupo-cabecalho {
-  color: var(--accent);
 }
 
 /* Seta do grupo: aponta pro lado fechado e pra baixo aberto. */
@@ -581,7 +563,6 @@ input[type="number"]:focus {
 }
 
 .subtab.active {
-  background: var(--accent);
   color: white;
 }
 
@@ -669,7 +650,6 @@ input[type="number"]:focus {
 }
 
 .opcao.active {
-  background: var(--accent);
   border-color: var(--accent);
   color: white;
 }

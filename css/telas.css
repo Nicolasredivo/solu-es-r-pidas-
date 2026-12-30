@@ -83,7 +83,6 @@
   #page-inicio #painel-notas { grid-area: notas; grid-column: auto; }
 
   #page-inicio .inicio-atalhos {
-    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
     gap: 14px;
   }
 }

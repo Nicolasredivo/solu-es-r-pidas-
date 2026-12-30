@@ -26,61 +26,8 @@
   max-width: 100%;
 }
 
-/* Escala do tempo: um botão por nível, no mesmo trilho, com "−/+" nas pontas
-   pra quem prefere ir de um em um. No celular o trilho não cabe inteiro, e aí
-   ele rola por dentro -- a página em volta nunca pode rolar de lado. */
-.agenda-zoom {
-  display: flex;
-  align-items: stretch;
-  border: 1px solid var(--borda);
-  border-radius: 10px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  max-width: 100%;
-  scrollbar-width: none;
-}
-
-.agenda-zoom::-webkit-scrollbar {
-  display: none;
-}
-
-.agenda-zoom button {
-  width: auto;
-  flex: 0 0 auto;
-  margin: 0;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 600;
-  padding: 7px 11px;
-  line-height: 1;
-  transition: background 0.12s ease, color 0.12s ease;
-}
-
-.agenda-zoom button + button {
-  border-left: 1px solid var(--borda);
-}
-
-.agenda-zoom button:hover {
-  background: rgba(137, 137, 137, 0.12);
-  color: var(--text);
-}
-
-.agenda-nivel.active {
-  background: var(--accent);
-  color: #fff;
-}
-
-.agenda-zoom-passo {
-  font-size: 1rem !important;
-  padding: 7px 12px !important;
-}
-
 /* Durante um arrasto, passar o mouse em cima de um nível e segurar um
    instante troca a escala sem soltar o chamado. */
-.agenda-nivel.alvo-arraste,
 #agenda-agora.alvo-arraste {
   background: rgba(62, 207, 142, 0.25);
   color: var(--text);
@@ -156,64 +103,6 @@
   min-width: 0;
 }
 
-/* O que rola de verdade. A página em volta fica parada -- a linha do tempo
-   tem a própria rolagem, senão navegar no tempo levaria a página junto. */
-.agenda-viewport {
-  position: relative;
-  height: 62vh;
-  min-height: 380px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  border: 1px solid var(--borda);
-  border-radius: 12px;
-  background: #212121;
-  overscroll-behavior: contain;
-}
-
-/* Altura definida pelo JS: é a janela de tempo desenhada no momento, não o
-   tempo todo (que é infinito). Ver "janela" em app.js. */
-.agenda-conteudo {
-  position: relative;
-  width: 100%;
-}
-
-/* Linhas de divisão do tempo. O rótulo mora na canaleta da esquerda. */
-.agenda-marca {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
-  pointer-events: none;
-}
-
-.agenda-marca-forte {
-  border-top-color: rgba(255, 255, 255, 0.16);
-}
-
-.agenda-marca-rotulo {
-  position: absolute;
-  left: 6px;
-  top: 2px;
-  font-size: 0.66rem;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.agenda-marca-forte .agenda-marca-rotulo {
-  color: var(--text);
-  font-weight: 600;
-}
-
-/* Faixa de fim de semana, só pra dar ritmo visual na escala larga. */
-.agenda-fimdesemana {
-  position: absolute;
-  left: 0;
-  right: 0;
-  background: rgba(255, 255, 255, 0.022);
-  pointer-events: none;
-}
-
 /* "Agora": a referência mais importante da tela. */
 .agenda-agora {
   position: absolute;
@@ -281,24 +170,6 @@
   z-index: 2;
 }
 
-.agenda-bloco-selo-concluido {
-  font-size: 0.98rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  line-height: 1.2;
-  color: #e3e3e3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.agenda-bloco-selo-inline {
-  font-size: 0.82rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: #e3e3e3;
-}
-
 /* Prévia de quem vai ser empurrado quando o fim de um chamado estica por cima
    dele: aparece já no lugar novo, tracejado. */
 .agenda-bloco.empurrado {
@@ -319,8 +190,7 @@
 
 /* Clicou num card já agendado na lista da direita: pisca o bloco
    correspondente na linha do tempo, pra achar mais fácil onde ele caiu. */
-.agenda-bloco.agenda-bloco-piscar,
-.agenda-bloco-semhora.agenda-bloco-piscar {
+.agenda-bloco.agenda-bloco-piscar {
   animation: agendaPiscarBloco 0.7s ease-in-out 2;
 }
 
@@ -381,29 +251,6 @@
   bottom: 2px;
 }
 
-/* Dia marcado mas sem horário exato: fica preso na linha do dia, com cara de
-   "ainda falta definir". Não ocupa horário nenhum. */
-.agenda-bloco-semhora {
-  position: absolute;
-  left: 58px;
-  right: 10px;
-  height: 22px;
-  border-radius: 6px;
-  padding: 2px 8px;
-  border: 1px dashed var(--aviso);
-  background: rgba(245, 166, 35, 0.14);
-  color: var(--text);
-  font-size: 0.7rem;
-  line-height: 1.25;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: grab;
-  z-index: 3;
-  touch-action: none;
-  user-select: none;
-}
-
 /* Onde o chamado vai cair se soltar agora. */
 .agenda-previa {
   position: absolute;
@@ -421,66 +268,39 @@
   z-index: 5;
 }
 
-.agenda-previa.conflito {
-  border-color: var(--error);
-  background: rgba(229, 72, 77, 0.18);
-}
-
 /* Cópia do card colada no cursor enquanto arrasta. */
 .agenda-fantasma {
   position: fixed;
   z-index: 60;
   pointer-events: none;
   max-width: 250px;
-  padding: 7px 11px;
-  border-radius: 9px;
   background: var(--card);
-  border: 1px solid var(--accent);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
-  font-size: 0.78rem;
   color: var(--text);
   opacity: 0.95;
-}
-
-.agenda-fantasma.conflito {
-  border-color: var(--error);
 }
 
 /* Menu de ações de um bloco (clique sem arrastar). */
 .agenda-menu {
   position: fixed;
   z-index: 55;
-  min-width: 190px;
-  padding: 8px;
-  border-radius: 10px;
-  background: var(--card);
-  border: 1px solid var(--borda);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
 }
 
 .agenda-menu p {
   margin: 0 0 6px;
-  padding: 0 6px;
-  font-size: 0.76rem;
   color: var(--muted);
 }
 
 .agenda-menu strong {
   display: block;
-  padding: 0 6px 4px;
-  font-size: 0.85rem;
 }
 
 .agenda-menu button {
   width: 100%;
   margin: 2px 0 0;
-  padding: 7px 10px;
   text-align: left;
-  font-size: 0.8rem;
   background: transparent;
   color: var(--text);
   border: none;
-  border-radius: 7px;
 }
 
 .agenda-menu button:hover {
@@ -500,13 +320,7 @@
 
 /* A ação principal do menu (Iniciar / Abrir atendimento) vem destacada. */
 .agenda-menu button.agenda-menu-principal {
-  background: var(--accent);
-  color: #fff;
   font-weight: 600;
-}
-.agenda-menu button.agenda-menu-principal:hover {
-  background: var(--accent);
-  filter: brightness(1.1);
 }
 
 /* Fila da direita: só o que ainda não tem lugar na agenda. */
@@ -566,13 +380,6 @@
   transition: border-color var(--transicao);
 }
 
-/* Só com mouse de verdade -- no toque, arrastar já é o próprio gesto, não
-   precisa de dica extra de que dá pra mexer. */
-@media (hover: hover) and (pointer: fine) {
-  .agenda-fila-card:hover {
-    border-color: var(--accent);
-  }
-}
 
 .agenda-fila-card:hover {
   border-color: var(--accent);

@@ -322,7 +322,6 @@ select:disabled {
 
 /* Travada, a lista não abre: sem a setinha, que fazia o valor parecer um menu. */
 select:disabled {
-  appearance: none;
   -webkit-appearance: none;
   background-image: none;
 }
@@ -333,7 +332,7 @@ textarea:disabled {
   field-sizing: content;
 }
 
-/* Campo travado e vazio mostra "—" em cinza (o app.js troca a dica de
+/* Campo travado e vazio mostra "—" em cinza (o js/utilitarios.js troca a dica de
    exemplo, tipo "Ex: Torre A", que lida assim parecia dado). */
 input:disabled::placeholder,
 textarea:disabled::placeholder {
@@ -609,7 +608,7 @@ textarea:disabled::placeholder {
 
 /* Só leitura: cada moldura/bloco reage ao mouse, mostrando que dá para mexer.
    Os campos travados deixam o toque passar para o bloco (campo travado não
-   recebe clique), e o app.js descobre qual campo foi tocado. */
+   recebe clique), e o js/cadastro.js descobre qual campo foi tocado. */
 .detalhe.leitura :is(.moldura, .local, .contato, .vazio-leitura) {
   cursor: pointer;
   transition: border-color var(--transicao), background var(--transicao);
@@ -652,10 +651,6 @@ textarea:disabled::placeholder {
    (o de copiar fica: ele não mexe em nada). */
 .somente-leitura button:not(.campo-copiar) {
   display: none;
-}
-
-.lista-somente-leitura {
-  margin-bottom: 16px;
 }
 
 .vazio-leitura {

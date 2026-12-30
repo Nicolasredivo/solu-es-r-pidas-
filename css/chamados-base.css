@@ -104,12 +104,6 @@
 }
 
 /* Anexos: miniatura + nome + remover, um por linha */
-#chamado-anexos-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 8px 0 16px;
-}
 
 .chamado-anexo-item {
   display: flex;

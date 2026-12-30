@@ -14,7 +14,6 @@
 
 .subtab-fin.active,
 .subtab-doc.active {
-  background: var(--accent);
   color: white;
 }
 
@@ -214,12 +213,6 @@
 
 .despesa.receita.vencida {
   border-left-color: var(--error);
-}
-
-/* Retirada é dinheiro saindo para os sócios: barra lateral própria, para não
-   se confundir nem com despesa nem com conta a receber */
-.despesa.retirada {
-  border-left: 3px solid var(--accent);
 }
 
 /* ----- Cartões de crédito ----- */

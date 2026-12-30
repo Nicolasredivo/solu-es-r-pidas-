@@ -3,8 +3,8 @@
 /* Financeiro sem o cartao em volta: tudo direto sobre o fundo (08/12, dono) */
 #page-financeiro.card.page{background:none;border:0;box-shadow:none;padding-left:0;padding-right:0}
 /* Cartoes do Financeiro so em preto, branco e cinza (08/12, dono) */
-#page-financeiro .cob-kpis .kpi{--cor:150,150,150 !important;background:#1c1c1c !important;border-color:#333 !important;border-left-color:#8a8a8a !important}
-#page-financeiro .cob-kpis .kpi:hover{background:#242424 !important;border-color:#4a4a4a !important}
+#page-financeiro .cob-kpis .kpi{--cor:150,150,150 !important;border-color:#333 !important;border-left-color:#8a8a8a !important}
+#page-financeiro .cob-kpis .kpi:hover{border-color:#4a4a4a !important}
 #page-financeiro .cob-kpis .kpi *{color:#a3a3a3 !important}
 #page-financeiro .cob-kpis .kpi .kpi-valor,#page-financeiro .cob-kpis .kpi .kpi-ver{color:#f2f2f2 !important}
 #page-financeiro.page{--pg-rgb:170,170,170;--pg-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4d4d4' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9.5a1.5 1.5 0 0 1-1.5 1.5H5.5A1.5 1.5 0 0 1 4 18.5z'/%3E%3Cpath d='M4 7.5 15.5 4v3.5'/%3E%3Cpath d='M15.5 13.75h1.5'/%3E%3C/svg%3E")}
@@ -42,7 +42,7 @@ body:has(.card.page:not(.hidden)) .topbar{background:#1b1b1b;-webkit-backdrop-fi
 #page-financeiro .cob-kpis{justify-content:space-between}
 /* Periodo do extrato: botao pequeno + calendario */
 .ext-periodo{position:relative;width:max-content;margin:0 0 12px}
-button.ext-periodo-botao{display:inline-flex;align-items:center;gap:8px;width:auto;margin:0;padding:6px 12px;font-size:.82rem;font-weight:600;color:#e6e6e6;background:#222;border:1px solid #3a3a3a;border-radius:9px;box-shadow:none}
+button.ext-periodo-botao{display:inline-flex;align-items:center;width:auto;margin:0;color:#e6e6e6;background:#222;border:1px solid #3a3a3a;box-shadow:none}
 button.ext-periodo-botao:hover{background:#2a2a2a;border-color:#555}
 .ext-cal{position:absolute;z-index:30;top:calc(100% + 6px);left:0;width:252px;padding:10px;background:#222;border:1px solid #3a3a3a;border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.55)}
 .ext-cal-topo{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:.85rem}
@@ -57,8 +57,8 @@ button.ext-periodo-botao:hover{background:#2a2a2a;border-color:#555}
 .ext-cal button.ext-cal-dia.ponta{background:#e6e6e6;color:#111;font-weight:700}
 .ext-cal button:disabled{opacity:.3;cursor:default}
 .ext-cal-dica{margin:8px 0 0;font-size:.72rem;color:#9a9a9a;text-align:center}
-button.ext-periodo-botao{gap:12px;padding:9px 16px;font-size:.85rem;font-weight:500;letter-spacing:.02em;font-variant-numeric:tabular-nums}
-.ext-periodo-ate{color:#8a8a8a;font-size:.76rem;font-weight:400}
+button.ext-periodo-botao{font-weight:500;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.ext-periodo-ate{color:#8a8a8a;font-weight:400}
 #cob-extrato .rec-titulo{font-size:13.6px;font-weight:600;color:var(--muted)}
 /* "Extrato" ao lado do titulo Financeiro */
 #cob-extrato .rec-titulo{display:none}
@@ -77,7 +77,7 @@ button.ext-periodo-botao svg{width:13px;height:13px}
 /* Extrato: periodo a esquerda e saldo (so leitura) no canto direito */
 .ext-topo{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:0 0 12px}
 .ext-topo .ext-periodo{margin:0;position:relative;top:1px}
-.ext-saldo{display:flex;flex-direction:column;align-items:flex-end;gap:1px;margin-left:auto;padding:6px 12px;background:#222;border:1px solid #333;border-radius:9px}
+.ext-saldo{display:flex;flex-direction:column;gap:1px;margin-left:auto;padding:6px 12px;background:#222;border:1px solid #333;border-radius:9px}
 .ext-saldo small{font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#9a9a9a}
 .ext-saldo strong{font-size:.95rem;color:#43864f;font-variant-numeric:tabular-nums}
 .ext-saldo em{font-style:normal;font-size:.66rem;color:var(--aviso)}
@@ -86,7 +86,7 @@ button.ext-periodo-botao svg{width:13px;height:13px}
 .ext-saldo{align-items:flex-start;border-left:3px solid #8a8a8a}
 /* Saldo do extrato na altura do titulo Financeiro (09/12, dono) */
 #page-financeiro{position:relative}
-#page-financeiro .ext-saldo{position:absolute;top:0;right:0;height:40px;justify-content:center;margin:0;padding:2px 12px;z-index:2}
+#page-financeiro .ext-saldo{position:absolute;top:0;right:0;justify-content:center;margin:0;z-index:2}
 #page-financeiro .ext-saldo{height:50px;padding:2px 16px}
 #page-financeiro .ext-saldo small{font-size:.7rem}
 #page-financeiro .ext-saldo strong{font-size:1.1rem}
@@ -110,47 +110,37 @@ button.ext-periodo-botao svg{width:13px;height:13px}
 button.ext-mais{display:block;width:auto;margin:14px auto 4px;padding:8px 22px;font-size:.8rem;font-weight:600;color:#e6e6e6;background:#222;border:1px solid #3a3a3a;border-radius:9px;box-shadow:none}
 button.ext-mais:hover{background:#2a2a2a;border-color:#555}
 button.ext-mais:disabled{opacity:.6;cursor:default}
-#cob-extrato .ext-valor{font-size:.88rem}
 #cob-extrato .ext-valor{font-size:.78rem}
 #cob-extrato .ext-credito{color:#43864f}
 #cob-extrato .rec-data strong{font-size:.8rem}
 #cob-extrato .rec-data small{font-size:.66rem}
 #cob-extrato .rec-cliente-nome strong{font-size:.8rem}
 #cob-extrato .rec-cliente small{font-size:.68rem}
-#cob-extrato .rec-cliente .cob-tag{font-size:.62rem}
 #cob-extrato .rec-cliente .cob-tag{font-size:.54rem;padding:1px 5px}
 #cob-extrato .rec-soma span{font-size:.74rem}
 #cob-extrato .ext-item .rec-cliente{align-self:stretch;justify-content:center;border-left:1px solid #3a3a3a;padding-left:9px;margin-left:-9px}
-#cob-extrato .ext-topo{margin-bottom:28px}
-#cob-extrato .ext-topo{margin-bottom:48px}
-#cob-extrato .ext-topo{margin-bottom:72px}
 #cob-extrato .ext-topo{margin-bottom:100px}
-#page-financeiro .ext-cols{margin-top:62px}
 #cob-extrato .ext-cols .ext-mini-card{justify-content:center;color:#9a9a9a;font-size:.7rem}
-@media (min-width:1024px){
-  #cob-extrato .ext-item.ext-com-obs{grid-template-columns:72px minmax(0,300px) minmax(200px,320px) minmax(120px,1fr)}
-}
 #page-financeiro .ext-cols{margin-top:50px}
-#cob-extrato .ext-saldodia{grid-area:sdia;display:block;text-align:right;font-size:.78rem;font-weight:600;color:#cfcfcf;font-variant-numeric:tabular-nums;white-space:nowrap}
+#cob-extrato .ext-saldodia{grid-area:sdia;display:block;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* Celular (09/12/2026, dono): o saldo do dia vai embaixo do valor da movimentação. */
 #cob-extrato .ext-item.ext-com-obs{grid-template-areas:"data cli valor" "data cli sdia" ". obs obs"}
 #cob-extrato .ext-saldodia{font-size:.7rem;font-weight:500;color:#9a9a9a;margin-top:2px}
 #cob-extrato .ext-saldodia::before{content:"saldo "}
 @media (min-width:1024px){
-  #cob-extrato .ext-item.ext-com-obs{grid-template-columns:72px minmax(0,300px) minmax(200px,320px) minmax(0,1fr) var(--ext-w1,120px) calc(var(--ext-w2,121px) + var(--ext-gap,6px));grid-template-areas:"data cli obs . valor sdia";column-gap:0}
+  #cob-extrato .ext-item.ext-com-obs{column-gap:0}
   #cob-extrato .ext-item.ext-com-obs>.rec-cliente{margin-right:18px}
   #cob-extrato .ext-item.ext-com-obs>.ext-obs{margin-right:18px}
   #cob-extrato .ext-item.ext-com-obs>.rec-data{margin-right:18px}
-  #cob-extrato .ext-saldodia{margin-left:var(--ext-gap,6px);padding-right:12px;margin-top:0;font-size:.78rem;font-weight:600;color:#cfcfcf}
+  #cob-extrato .ext-saldodia{margin-left:var(--ext-gap,6px);font-weight:600;color:#cfcfcf}
   #cob-extrato .ext-saldodia::before{content:none}
-  #cob-extrato .ext-item .ext-valor{padding-right:12px}
 }
 @media (min-width:1024px){
   #cob-extrato .ext-item .ext-valor,#cob-extrato .ext-saldodia{position:relative;left:var(--ext-desl,15px);text-align:center;padding-right:0}
 }
 #cob-extrato .ext-esq{max-width:calc(100% - 262px)}
 @media (min-width:1024px){
-  #cob-extrato .ext-saldodia{align-self:stretch;display:flex;align-items:center;justify-content:center;border-left:1px solid #3a3a3a}
+  #cob-extrato .ext-saldodia{align-self:stretch;display:flex;align-items:center;justify-content:center;}
 }
 /* Linhas verticais contínuas: cada coluna estica pela folga de cima e de baixo da linha, sem quebrar entre uma movimentação e outra. */
 #cob-extrato .ext-item .rec-cliente{margin-top:-12px;margin-bottom:-12px;padding-top:12px;padding-bottom:12px}
@@ -197,15 +187,7 @@ button.ext-mais:disabled{opacity:.6;cursor:default}
 }
 /* Pesquisa do extrato: solta embaixo do botão do calendário (não ocupa espaço, nada se mexe); a largura vem do botão. */
 #cob-extrato .ext-esq{position:relative}
-#cob-extrato .ext-busca{position:absolute;left:0;top:calc(100% + 8px);width:206px;height:28px;box-sizing:border-box;padding:0 12px;font-size:.76rem;color:#fff;background:#222;border:1px solid #3a3a3a;border-radius:8px;outline:none;z-index:1}
-#cob-extrato .ext-busca::placeholder{color:#8a8a8a}
-#cob-extrato .ext-busca:focus{border-color:#5a5a5a}
-/* Cartão "Saldo" do Financeiro: mais largo e mais fino (10/12/2026, dono), sem mexer nas fontes. */
-#page-financeiro .cob-kpis .kpi:first-child{align-self:flex-start;min-width:230px;padding:9px 14px}
-#page-financeiro .cob-kpis .kpi:first-child .kpi-ver{margin-top:6px}
-#page-financeiro .cob-kpis .kpi:first-child .kpi-valor{font-size:1.2rem}
-/* Saldo por último na fileira (10/12/2026, dono): só a ordem na tela. */
-#page-financeiro .cob-kpis .kpi:first-child{order:2}
+#cob-extrato .ext-busca{position:absolute;left:0;top:calc(100% + 8px);width:206px;height:28px;box-sizing:border-box;padding:0 12px;color:#fff;border:1px solid #3a3a3a;outline:none;z-index:1}
 /* Início, "Hoje na agenda" (20/12/2026, dono): a linha não passa mais da beirada do cartão (cortava a etiqueta e o "Iniciar").
    Cartão estreito: etiqueta e botão descem para a linha de baixo, alinhados com o nome. */
 #painel-hoje .hoje-lista{grid-template-columns:minmax(0,1fr);container-type:inline-size;container-name:hoje}
