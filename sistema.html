@@ -2261,8 +2261,48 @@
 
   <script src="config.js"></script>
   <!-- Desenho dos PDFs (leve). O jsPDF, pesado, só carrega quando a aba
-       Documentos abre (ver carregarGeradorPdf no app.js). -->
+       Documentos abre (ver carregarGeradorPdf em js/documentos.js). -->
   <script src="pdf-documentos.js"></script>
-  <script src="app.js"></script>
+  <!-- O sistema, um arquivo por assunto. A ordem importa: cada um pode usar na carga só o que veio antes, e partida.js é o último.
+       Arquivo novo entra aqui e na lista do service-worker.js. -->
+  <script src="js/nucleo.js"></script>
+  <script src="js/utilitarios.js"></script>
+  <script src="js/menu.js"></script>
+  <script src="js/cadastro.js"></script>
+  <script src="js/clientes.js"></script>
+  <script src="js/receitas.js"></script>
+  <script src="js/entrada.js"></script>
+  <script src="js/salvar-antes.js"></script>
+  <script src="js/chamado-novo.js"></script>
+  <script src="js/chamados.js"></script>
+  <script src="js/agenda.js"></script>
+  <script src="js/agenda-semana.js"></script>
+  <script src="js/lembretes.js"></script>
+  <script src="js/chamado-editar.js"></script>
+  <script src="js/atendimento.js"></script>
+  <script src="js/usuarios.js"></script>
+  <script src="js/contatos.js"></script>
+  <script src="js/administradoras.js"></script>
+  <script src="js/emails.js"></script>
+  <script src="js/documentos.js"></script>
+  <script src="js/veiculo.js"></script>
+  <script src="js/veiculo-pneus.js"></script>
+  <script src="js/notas.js"></script>
+  <script src="js/notas-lista.js"></script>
+  <script src="js/arquivos.js"></script>
+  <script src="js/navegacao.js"></script>
+  <script src="js/campos.js"></script>
+  <script src="js/desfazer.js"></script>
+  <script src="js/inicio.js"></script>
+  <script src="js/busca.js"></script>
+  <script src="js/cobrancas.js"></script>
+  <script src="js/cobrancas-paginas.js"></script>
+  <script src="js/extrato.js"></script>
+  <script src="js/cobrancas-fila.js"></script>
+  <script src="js/cobrancas-lista.js"></script>
+  <script src="js/cobrancas-janela.js"></script>
+  <script src="js/voz-e-texto.js"></script>
+  <script src="js/atualizacao.js"></script>
+  <script src="js/partida.js"></script>
 </body>
 </html>
