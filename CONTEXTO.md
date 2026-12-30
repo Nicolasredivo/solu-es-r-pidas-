@@ -117,6 +117,15 @@ Asaas CNPJ 1 `99sqJeNJjk6jJRgZ`; Asaas CNPJ 2 `zu74V1t3VpbrGzBO` (chave em `chav
 - Extrato: 30 dias + "Exibir mais", período, pesquisa, Ordenar/Filtrar/Limpar, saldo por CNPJ. **Testar sempre com itens.**
 - Início: painel do dia (chamados, contas a pagar, faturado, quanto cabe no MEI: amarelo ≥70%, vermelho ≥90%).
 - App publicado: **2026.12.30a**.
+- **Onde fica cada peça do Financeiro** (temporário, 30/12/2026: apagar este bloco ao editar a próxima tela; confira com `grep` antes de confiar):
+  - `js/cobrancas-janela.js`: cartões "Recebido no mês", "Tudo a receber", "Boletos expirados", "Entradas anotadas", "Precisa de você".
+  - `js/cobrancas-lista.js`: listas que abrem dos cartões "Tudo a receber" e "Entradas anotadas".
+  - `js/cobrancas-fila.js`: "Precisa de você" e "Boletos pagos".
+  - `js/cobrancas.js`: "Saldo no Asaas".
+  - `js/extrato.js`: tela do Extrato.
+  - `js/receitas.js`: "Lançar à mão".
+  - `js/inicio.js`: "Limite do MEI" no Início.
+  - `css/financeiro.css`: visual de tudo acima.
 
 ### Telas e editor
 - **Mapa do código** (30/12/2026; antes era um `app.js` e um `style.css`). A 1ª linha de cada arquivo diz o que tem nele. São scripts comuns, sem módulos: tudo se enxerga, então **não repetir nome** entre arquivos.
