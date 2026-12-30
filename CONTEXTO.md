@@ -116,7 +116,7 @@ Asaas CNPJ 1 `99sqJeNJjk6jJRgZ`; Asaas CNPJ 2 `zu74V1t3VpbrGzBO` (chave em `chav
 - Cartões: Saldo no Asaas (abre Extrato), Recebido no mês, Tudo a receber (com "Lançar à mão"), Boletos expirados (sino), Boletos pagos, Vai entrar, Limite do MEI. "Precisa de você" (inclui saídas sem explicação, `Extrato_Saidas`) e "Entradas anotadas".
 - Extrato: 30 dias + "Exibir mais", período, pesquisa, Ordenar/Filtrar/Limpar, saldo por CNPJ. **Testar sempre com itens.**
 - Início: painel do dia (chamados, contas a pagar, faturado, quanto cabe no MEI: amarelo ≥70%, vermelho ≥90%).
-- App publicado: **2026.12.27b**.
+- App publicado: **2026.12.30a**.
 
 ### Telas e editor
 - **Mapa do código** (30/12/2026; antes era um `app.js` e um `style.css`). A 1ª linha de cada arquivo diz o que tem nele. São scripts comuns, sem módulos: tudo se enxerga, então **não repetir nome** entre arquivos.
@@ -147,7 +147,6 @@ Asaas CNPJ 1 `99sqJeNJjk6jJRgZ`; Asaas CNPJ 2 `zu74V1t3VpbrGzBO` (chave em `chav
 
 ## 10. Pendente agora (30/12/2026)
 
-- Ajustes de tela do Extrato/Financeiro: no disco, **não publicados**.
 - **Lembrar o dono:** webhook do Asaas (quando houver domínio fixo e servidor sempre ligado); Atendimento fase 2 (fotos antes/depois); chat/assistente no sistema (mesma senha, voz→texto, IA no n8n, confirmar ação com dinheiro); ver/derrubar aparelhos conectados.
 - Domínio fixo (.com.br + Cloudflare com túnel nomeado): registrar/pagar é com o dono; não insistir.
 - Refazer Painel/A pagar/Contas fixas/Divisão do Financeiro (lógica do dono; perguntar antes). Captura de compras: só desenhada.
