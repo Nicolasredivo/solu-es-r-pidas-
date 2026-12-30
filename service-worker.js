@@ -89,7 +89,7 @@ const APP_SHELL = [
 self.addEventListener("install", (event) => {
   // cache.addAll() busca cada arquivo com o modo padrão de cache, que
   // respeita o Cache-Control do CDN do GitHub Pages -- descoberto que
-  // isso podia trazer uma cópia velha de app.js pro cache novo mesmo
+  // isso podia trazer uma cópia velha do código pro cache novo mesmo
   // logo depois de um deploy de verdade (o service worker reinstala,
   // mas busca o arquivo errado). Corrigido buscando cada arquivo com um
   // parâmetro de versão na URL (força o CDN a tratar como pedido novo,
@@ -101,7 +101,7 @@ self.addEventListener("install", (event) => {
         const urlComVersao = url.includes("?") ? `${url}&v=${CACHE_NAME}` : `${url}?v=${CACHE_NAME}`;
         const resposta = await fetch(urlComVersao, { cache: "no-store" });
         // cache.put() aceita qualquer resposta, inclusive um 404 ou a página
-        // de erro do CDN. Guardar isso sob a chave "./app.js" envenenava o
+        // de erro do CDN. Guardar isso sob a chave do arquivo envenenava o
         // cache: como o fetch abaixo serve o cache primeiro, o app passava a
         // carregar a página de erro em vez do código -- e só saía disso na
         // próxima virada de versão. Melhor a instalação falhar aqui e o

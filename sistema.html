@@ -75,7 +75,7 @@
 
     <!-- Busca rápida (16/11/2026): uma caixa só para achar cliente, chamado, nota, tela ou ação, de qualquer
          lugar. Escolher um cliente mostra o que dá para fazer com ele (abrir cadastro, emitir nota, gerar
-         documento, ver arquivos). Montada pelo app.js. -->
+         documento, ver arquivos). Montada pelo js/busca.js. -->
     <div id="sidebar-overlay" class="sidebar-overlay"></div>
 
     <!-- Cada item tem um ícone (traço fino, cor do texto) e o nome num
@@ -88,7 +88,7 @@
         <span class="sidebar-marca-simbolo"><img src="imagens/logo.png" alt="" width="397" height="247" /></span>
         <span class="sidebar-marca-texto"><strong>Soluções <em>Rápidas</em></strong><small>Manutenção predial</small></span>
       </div>
-      <!-- Setas ← → ↻ (01/12/2026, pedido do dono): no computador o app.js traz o #nav-setas da barra do topo para cá;
+      <!-- Setas ← → ↻ (01/12/2026, pedido do dono): no computador o js/partida.js traz o #nav-setas da barra do topo para cá;
            no celular elas continuam na barra do topo, ao lado do ☰ (o menu fica escondido). -->
       <div id="nav-setas-menu" class="sidebar-setas"></div>
       <!-- Busca rápida no menu (30/11/2026, pedido do dono): o próprio campo fica no menu, acima do Início, e os
@@ -180,7 +180,7 @@
     <div id="sidebar-alca" class="sidebar-alca" role="separator" aria-orientation="vertical" aria-label="Largura do menu" title="Arraste para mudar a largura do menu (duplo clique volta ao padrão)"></div>
 
     <!-- Barra de baixo no celular (22/11/2026): as telas mais usadas a um toque e o "+" de novo chamado no meio.
-         Só faz o mesmo toque do menu; no computador não aparece. Os ícones vêm do menu (app.js). -->
+         Só faz o mesmo toque do menu; no computador não aparece. Os ícones vêm do menu (js/entrada.js). -->
     <nav id="barra-baixo" class="barra-baixo" aria-label="Telas principais">
       <button type="button" class="barra-item" data-ir="inicio"><span>Início</span></button>
       <button type="button" class="barra-item" data-ir="chamados"><span>Chamados</span></button>
@@ -194,7 +194,7 @@
         <h1>Início <button type="button" class="botao-secundario botao-atualizar-tudo" title="Confere com o Asaas agora e atualiza todos os números (o sistema também confere sozinho a cada 30 minutos).">↻ Atualizar</button></h1>
         <!-- Início = painel do dia (16/11/2026, pedido do dono: "dá pra colocar mais coisa"). De cima para baixo:
              saudação + busca rápida, ações de um toque, quatro números-chave, e os cartões (hoje na agenda, limite
-             do MEI, contas a pagar, faturamento por mês, últimas notas). Tudo é desenhado pelo app.js (painel do
+             do MEI, contas a pagar, faturamento por mês, últimas notas). Tudo é desenhado pelo js/inicio.js (painel do
              Início) com o que o sistema já sabe; nada aqui grava dado. Os atalhos de baixo só fazem o toque do menu. -->
         <div class="inicio-hero">
           <div class="inicio-hero-texto">
@@ -979,7 +979,7 @@
           <button type="button" id="nova-receita" class="botao-secundario">+ Nova conta a receber</button>
 
           <form id="form-receita" class="hidden">
-            <!-- Atalhos da conta aberta aqui (pagar, excluir...): o app.js os traz da lista. -->
+            <!-- Atalhos da conta aberta aqui (pagar, excluir...): o js/receitas.js os traz da lista. -->
             <div class="form-acoes-conta hidden"></div>
             <label for="receita-descricao">Descrição</label>
             <input type="text" id="receita-descricao" list="lista-descricoes-receita"
@@ -1282,7 +1282,7 @@
 
         <form id="chamado-form">
             <!-- Opção "Orçamento" tirada da criação (dono, 02/12/2026): sobra só Atendimento, então o grupo inteiro fica
-                 escondido (continua aqui porque o app.js lê o tipo; para voltar: tirar o "hidden" e reativar o botão). -->
+                 escondido (continua aqui porque o js/chamado-novo.js lê o tipo; para voltar: tirar o "hidden" e reativar o botão). -->
             <div class="grupo hidden">
               <label>Tipo de chamado</label>
               <div class="opcoes" id="chamado-grupo-tipo">
@@ -1445,7 +1445,7 @@
 
       <!-- Atendimento: o chamado que está acontecendo agora. Começa pelo
            "Iniciar" da Agenda, do lembrete ou do cartão; tudo aqui dentro é
-           desenhado pelo app.js (desenharAtendimento). -->
+           desenhado pelo js/atendimento.js (desenharAtendimento). -->
       <div id="page-atendimento" class="card page hidden">
         <h1>Atendimento</h1>
         <div id="atendimento-conteudo"></div>
@@ -1780,7 +1780,7 @@
 
             <!-- Veículo (08/11/2026): o PDF do documento do carro (CRLV) e os dados dele.
            Anexar o PDF lê o documento (ler-crlv.js + pdf.js) e preenche os campos;
-           tocar num campo edita. Os blocos de campos são montados pelo app.js (VEICULO_GRUPOS). -->
+           tocar num campo edita. Os blocos de campos são montados pelo js/veiculo.js (VEICULO_GRUPOS). -->
       <div id="page-veiculo" class="card page hidden">
         <h1>Veículo</h1>
 
@@ -2152,7 +2152,7 @@
   <!-- Confirmação com a própria senha: convidar, mudar nível, desativar e
        cancelar convite passam por aqui (o n8n confere, nunca a tela). -->
   <!-- Sair de algo mexido e não salvo (outra tela, outra aba, fechar ou trocar de cadastro):
-       pergunta se quer salvar (pedido do dono, 31/10/2026). Ver antesDeSair no app.js. -->
+       pergunta se quer salvar (pedido do dono, 31/10/2026). Ver antesDeSair no js/salvar-antes.js. -->
   <dialog id="dialogo-salvar" class="dialogo" aria-labelledby="dialogo-salvar-titulo">
     <h2 id="dialogo-salvar-titulo" class="dialogo-titulo">Salvar as alterações?</h2>
     <p class="dialogo-texto">Você mexeu aqui e ainda não salvou.</p>
@@ -2165,7 +2165,7 @@
 
   <!-- "Tem certeza?" da chave Gera boletos do cliente (18/11/2026). -->
   <!-- Janela das cobranças (20/11/2026): detalhe com histórico, recebi por fora, mudar vencimento, escolher de qual
-       cobrança é uma entrada e organizar as notas de antes. O conteúdo é montado pelo app.js. -->
+       cobrança é uma entrada e organizar as notas de antes. O conteúdo é montado pelo js/cobrancas-janela.js. -->
   <dialog id="cob-dialogo" class="dialogo cob-dialogo" aria-labelledby="cob-dialogo-titulo">
     <form id="cob-dialogo-form" novalidate>
       <h2 id="cob-dialogo-titulo" class="dialogo-titulo"></h2>
@@ -2237,7 +2237,7 @@
   <div id="toast" class="toast" aria-live="polite"></div>
 
   <!-- Rede de segurança pra erro que ninguém previu -- fica escondido o
-       tempo todo, só aparece se algo realmente quebrar (ver app.js). Sem
+       tempo todo, só aparece se algo realmente quebrar (ver js/nucleo.js). Sem
        isso, um erro assim travava a tela muda, sem nenhum aviso. -->
   <div id="erro-inesperado" class="erro-inesperado hidden" role="alert">
     <span>Algo deu errado.</span>
