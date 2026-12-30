@@ -1,0 +1,540 @@
+/* Páginas do Financeiro (Recebidos, Extrato, Expirados, Anotadas), Cabe no MEI, setas do topo e Saldo. */
+
+/* ===== Recebidos do mês (23/11/2026) =====
+   Aberta pelo cartão "Recebido no mês". Celular: cada recebimento é um cartão. Computador: tabela com colunas,
+   números à direita. O A receber some enquanto ela está aberta (volta pelo "‹ A receber"). */
+#subfin-receber.vendo-recebidos > :not(#cob-recebidos) { display: none !important; }
+.kpi.kpi-clicavel { cursor: pointer; }
+.kpi.kpi-clicavel:hover, .kpi.kpi-clicavel:focus-visible { border-color: rgba(var(--cor), 0.7); box-shadow: var(--sombra-1); }
+.kpi-ver { margin-top: 2px; font-size: 0.75rem; font-weight: 700; color: rgb(var(--cor)); }
+.rec-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 16px; }
+button.rec-voltar {
+  display: inline-flex; align-items: center; gap: 4px; width: auto; padding: 6px 12px 6px 6px;
+  border: 1px solid var(--borda); border-radius: 999px; background: transparent; box-shadow: none;
+  color: var(--muted); font-size: 0.85rem; font-weight: 600;
+}
+button.rec-voltar:hover { color: var(--text); border-color: var(--accent); filter: none; }
+.rec-titulo { margin: 0; font-size: 1.35rem; }
+.rec-nav { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.rec-mes { min-width: 11.5em; text-align: center; font-size: 1rem; }
+button.rec-seta {
+  display: inline-grid; place-items: center; width: 38px; height: 38px; padding: 0;
+  border: 1px solid var(--borda); border-radius: 10px; background: var(--card); box-shadow: none; color: var(--text);
+}
+button.rec-seta:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); filter: none; }
+button.rec-seta:disabled { opacity: 0.3; cursor: default; }
+.rec-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rec-kpis.rec-kpis-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rec-kpi-com-taxa { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.rec-kpi-taxa { font-size: 0.85rem; font-weight: 600; color: #fcd34d; }
+.kpi-nota:empty { display: none; }
+.rec-vazio { margin: 6px 0; font-size: 0.95rem; }
+.rec-tabela { display: flex; flex-direction: column; }
+.rec-topo { display: none; }
+.rec-item {
+  display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; grid-template-areas: "data cli cli" "data nota valor" "data como como" "data docs docs";
+  gap: 3px 12px; padding: 12px 4px; border-top: 1px solid var(--borda-suave); cursor: pointer;
+}
+.rec-topo + .rec-item { border-top: none; }
+.rec-item:hover { background: rgba(255, 255, 255, 0.03); }
+.rec-data { grid-area: data; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 2px; }
+.rec-data strong { font-variant-numeric: tabular-nums; }
+.rec-data small, .rec-cliente small, .rec-como small, .rec-valor small { font-size: 0.75rem; color: var(--muted); }
+.rec-cliente { grid-area: cli; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rec-cliente-nome { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rec-cliente small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-nota { grid-area: nota; font-size: 0.82rem; font-weight: 600; color: #bdbdbd; }
+.rec-nota .rec-feito { display: block; margin-top: 2px; font-size: 0.75rem; font-weight: 500; color: var(--muted); }
+.rec-como { grid-area: como; display: flex; flex-direction: column; gap: 1px; font-size: 0.85rem; }
+.rec-valor { grid-area: valor; display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rec-docs { grid-area: docs; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+button.rec-doc {
+  width: auto; padding: 5px 11px; border: 1px solid var(--borda); border-radius: 8px; background: rgba(137, 137, 137, 0.1);
+  box-shadow: none; color: var(--accent); font-size: 0.78rem; font-weight: 600;
+}
+button.rec-doc:hover { border-color: var(--accent); filter: none; }
+.rec-sem { color: var(--muted); }
+.rec-soma { display: flex; justify-content: space-between; padding: 12px 4px 2px; border-top: 2px solid var(--borda); font-variant-numeric: tabular-nums; }
+.rec-soma span { color: var(--muted); }
+@media (max-width: 767px) {
+  .rec-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rec-kpis .kpi:first-child { grid-column: 1 / -1; }
+  .rec-kpis.rec-kpis-2 { grid-template-columns: minmax(0, 1fr); }
+  .rec-nav { width: 100%; justify-content: space-between; margin-left: 0; }
+}
+@media (min-width: 1024px) {
+  .rec-topo, .rec-item {
+    display: grid; grid-template-columns: 72px minmax(0, 2.2fr) minmax(110px, 0.8fr) minmax(0, 1.6fr) 130px minmax(170px, auto);
+    grid-template-areas: none; align-items: center; gap: 0 18px;
+  }
+  .rec-topo { padding: 0 4px 8px; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+  .rec-topo span:nth-child(5) { text-align: right; }
+  .rec-topo + .rec-item { border-top: 1px solid var(--borda-suave); }
+  .rec-item > * { grid-area: auto; }
+  .rec-data { align-items: flex-start; padding-top: 0; }
+  .rec-docs { margin-top: 0; }
+}
+
+/* ===== Extrato do Asaas (25/11/2026) =====
+   Aberto pelo cartão "Saldo no Asaas": as duas contas numa lista só. Mesmo cabeçalho, cartões e linhas dos
+   Recebidos; cada linha é data | cliente ou descrição (+ CNPJ) | valor (verde entrou, vermelho saiu). */
+#subfin-receber.vendo-extrato > :not(#cob-extrato) { display: none !important; }
+/* Tudo a receber como página (28/11/2026). */
+#subfin-receber.vendo-tudo > :not(#cob-tudo) { display: none !important; }
+#subfin-receber.vendo-exp > :not(#cob-exp) { display: none !important; }
+#subfin-receber.vendo-anot > :not(#cob-anot) { display: none !important; }
+#cob-tudo #cob-periodo { margin: 0; }
+.ext-item {
+  display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: start; gap: 0 12px; grid-template-areas: "data cli valor";
+  padding: 12px 4px; border-top: 1px solid var(--borda-suave);
+}
+.ext-item:first-child { border-top: none; }
+.ext-item .rec-cliente small { white-space: normal; }
+/* Dia em que o cliente pagou, quando não é o dia em que o dinheiro entrou (30/11/2026). */
+.ext-item .rec-cliente small.ext-pago { align-self: flex-start; padding: 1px 7px; border-radius: 6px; background: rgba(62, 207, 142, 0.12); color: var(--ok); font-weight: 600; white-space: nowrap; }
+.ext-valor { grid-area: valor; padding-top: 1px; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.ext-credito { color: var(--ok); }
+/* Nota: valores lidos da descrição (26/11/2026). */
+.nf-dica-valores { margin: 4px 0 12px; }
+.nf-valores-lidos { margin: 8px 0 0; font-size: 0.85rem; font-weight: 600; color: var(--ok); }
+.nf-valores-lidos.nf-valores-pendentes { color: #fcd34d; font-weight: 500; }
+.nf-valores-lidos:empty { display: none; }
+/* Entradas anotadas (25/11/2026): desde 28/11/2026 entre o "Precisa de você" e o "Tudo a receber". */
+#cob-anotadas { margin: 12px 0 0; }
+#cob-expirados { margin: 12px 0 0; }
+.cob-anotacao { font-size: 0.85rem; color: #fcd34d; overflow-wrap: anywhere; }
+.ext-debito { color: #ff7b7f; }
+/* "Precisa de você" abre e fecha ao tocar no título (28/11/2026). */
+.cob-cab-abre { cursor: pointer; user-select: none; border-radius: 10px; }
+#cob-conteudo .cob-cab-abre[aria-expanded="false"] { margin-bottom: 0; } /* fechado não precisa do espaço da lista */
+.cob-cab-abre:hover .cob-fila-seta, .cob-cab-abre:focus-visible .cob-fila-seta { color: var(--texto, #fff); }
+.cob-fila-lado { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; }
+/* Quem gira é o desenho, não o quadro dele: assim mudar a posição da seta vale igual aberta ou fechada (20/12/2026). */
+.cob-fila-seta { display: inline-flex; color: var(--muted); }
+.cob-fila-seta svg { transition: transform 0.2s; transform: rotate(-90deg); }
+.cob-fila-seta.aberta svg { transform: rotate(0deg); }
+/* "Lançar conta a receber à mão" como bloquinho que abre ao tocar (28/11/2026). */
+.cob-manual { margin-top: 24px; border: 1px solid var(--borda); border-radius: 14px; background: rgba(255, 255, 255, 0.02); }
+.cob-manual-resumo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; cursor: pointer; list-style: none; border-radius: 14px; }
+.cob-manual-resumo::-webkit-details-marker { display: none; }
+.cob-manual-resumo:hover { background: rgba(255, 255, 255, 0.03); }
+.cob-manual-textos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cob-manual-textos small { font-size: 0.8rem; color: var(--muted); }
+.cob-manual-seta { flex: none; color: var(--muted); transform: rotate(-90deg); transition: transform 0.2s; }
+.cob-manual[open] .cob-manual-seta { transform: rotate(0deg); }
+.cob-manual-corpo { padding: 4px 18px 18px; }
+/* Linha da ficha que edita ao tocar (28/11/2026). */
+.cob-ficha-editavel { cursor: pointer; border-radius: 8px; }
+.cob-ficha-editavel:hover, .cob-ficha-editavel:focus-visible { background: rgba(137, 137, 137, 0.08); }
+.cob-ficha-lapis { color: var(--accent); font-weight: 600; }
+.cob-ficha-vazio { color: var(--muted); font-weight: 500; }
+.cob-anotadas-resumo { font-size: 0.85rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cob-fila .cob-cab-abre:last-child { margin-bottom: 0; }
+/* Filtro dos recebidos (28/11/2026): botões com quantos e o total de cada tipo. */
+.rec-filtro { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+button.rec-filtro-botao { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: auto; min-width: 130px; margin: 0; padding: 8px 14px;
+  border: 1px solid var(--borda); border-radius: 10px; background: transparent; box-shadow: none; color: var(--muted); text-align: left; }
+button.rec-filtro-botao strong { color: var(--texto, #fff); font-variant-numeric: tabular-nums; }
+.rec-filtro-nome { font-size: 0.78rem; }
+button.rec-filtro-botao.ativo { border-color: rgba(137, 137, 137, 0.85); background: rgba(137, 137, 137, 0.16); color: #c2c2c2; } /* azul do "Recebido no mês" (29/11/2026, dono) */
+@media (max-width: 480px) { button.rec-filtro-botao { flex: 1 1 calc(50% - 4px); min-width: 0; } }
+/* Entradas anotadas em Recebidos (29/11/2026): menor que os filtros, tracejado e rosa (não é filtro nem soma). */
+button.rec-anot { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; width: auto; margin: 0 0 0 auto; padding: 5px 11px;
+  align-self: center; border-radius: 10px; border: 1px dashed rgba(244, 114, 182, 0.55); background: rgba(244, 114, 182, 0.07); box-shadow: none; color: #f9a8d4; cursor: pointer; transform: none; filter: none; }
+button.rec-anot:hover { background: rgba(244, 114, 182, 0.14); border-style: solid; }
+button.rec-anot:focus-visible { outline: 2px solid #f9a8d4; outline-offset: 2px; }
+.rec-anot-nome { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em; }
+.rec-anot-valor { font-size: 0.78rem; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) { button.rec-anot { margin-left: 0; flex: 1 1 100%; } }
+/* Observação em cada movimentação do extrato (28/11/2026): embaixo do nome no celular, coluna própria no computador. */
+.ext-item.ext-com-obs { grid-template-areas: "data cli valor" ". obs obs"; }
+.ext-obs { grid-area: obs; display: flex; flex-direction: column; gap: 2px; margin-top: 8px; min-width: 0; }
+.ext-obs textarea { width: 100%; min-height: 0; margin: 0; padding: 7px 10px; font: inherit; font-size: 0.85rem; line-height: 1.35; resize: none; overflow: hidden; border: 1px dashed var(--borda); border-radius: 8px; background: transparent; color: #fcd34d; }
+.ext-obs textarea:focus { border-style: solid; background: rgba(255, 255, 255, 0.03); color: var(--texto, #fff); }
+.ext-obs textarea::placeholder { color: var(--muted); opacity: 0.6; }
+.ext-obs-estado { font-size: 0.72rem; color: var(--muted); min-height: 0; }
+.ext-obs-estado:empty { display: none; }
+.ext-obs-ok { color: var(--ok); }
+.ext-fim { grid-area: valor; }
+@media (min-width: 1024px) {
+  .ext-item { grid-template-columns: 72px minmax(0, 1fr) 150px; align-items: center; gap: 0 18px; }
+  .ext-item .rec-data { align-items: flex-start; padding-top: 0; }
+  .ext-item.ext-com-obs { grid-template-columns: 72px minmax(0, 1fr) minmax(200px, 320px) 150px; grid-template-areas: "data cli obs valor"; }
+  .ext-item.ext-com-obs .ext-obs { margin-top: 0; }
+}
+
+/* A receber simétrico no computador (23/11/2026, pedido do dono: "mais simétrico, espaçamentos organizados").
+   Um espaço só (--cob-vao) entre tudo. Os quatro blocos ficam nas mesmas colunas dos quatro números de cima, com a
+   mesma altura e a seta "Ver a lista" alinhada no pé de cada um. Lista aberta: cada bloco volta à altura dele.
+   Celular não muda. */
+@media (min-width: 1280px) {
+  #subfin-receber { --cob-vao: 22px; }
+  #cob-conteudo:not(.hidden) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-template-areas:
+      "asaas asaas"
+      "fila fila";
+    gap: var(--cob-vao);
+    align-items: stretch;
+  }
+  #cob-conteudo:not(.hidden):has(#cob-pagos:not(.hidden)) {
+    grid-template-areas:
+      "asaas asaas"
+      "pagos pagos"
+      "fila fila";
+  }
+  #cob-conteudo #cob-pagos { grid-area: pagos; margin: 0; }
+  #cob-conteudo #cob-asaas { grid-area: asaas; }
+  #cob-conteudo #cob-avisos { grid-area: fila; min-width: 0; }
+  #cob-conteudo #cob-fila { margin: 0; }
+  #cob-conteudo #cob-periodo { grid-area: periodo; grid-column: 1 / -1; }
+  #cob-conteudo #cob-lista-bloco { grid-area: lista; }
+  #cob-conteudo #cob-periodo, #cob-conteudo #cob-lista-bloco {
+    display: flex; flex-direction: column; margin: 0; padding: 22px 24px;
+  }
+  #cob-conteudo .painel-cab { margin-bottom: 12px; min-height: 34px; }
+  #cob-conteudo .cob-sem-previsao { margin: 0 0 18px; line-height: 1.55; }
+  #cob-conteudo .cob-sem-previsao + .doc-hint { margin: -8px 0 18px; }
+  #subfin-receber .cob-kpis { gap: var(--cob-vao); margin-bottom: 14px; }
+  #subfin-receber .cob-contas-linha { margin: 0; }
+  #subfin-receber #nova-receita, #subfin-receber .busca-linha, #subfin-receber .filtros-linha { margin-bottom: 12px; }
+}
+/* Tela larga: os quatro blocos lado a lado, um embaixo de cada número. */
+@media (min-width: 2200px) {
+  #cob-conteudo:not(.hidden) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "asaas asaas"
+      "fila fila";
+  }
+}
+
+/* Voltar e Avançar lado a lado no alto da página (23/11/2026). */
+
+/* "Aprimorar descrição" (23/11/2026): botãozinho na linha do nome do campo, sem roubar largura do campo. */
+.rotulo-com-acao { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.rotulo-com-acao label { margin-bottom: 4px; }
+button.botao-aprimorar {
+  display: inline-flex; align-items: center; gap: 5px; width: auto; flex: none; margin: 0 0 4px; padding: 4px 10px;
+  border: 1px solid rgba(153, 153, 153, 0.55); border-radius: 999px; background: rgba(153, 153, 153, 0.12); box-shadow: none;
+  color: #bdbdbd; font-size: 0.78rem; font-weight: 600; white-space: nowrap; cursor: pointer;
+}
+button.botao-aprimorar:hover:not(:disabled) { background: rgba(153, 153, 153, 0.24); filter: none; }
+button.botao-aprimorar:disabled { opacity: 0.75; cursor: default; }
+button.botao-aprimorar.trabalhando svg { animation: v2-gira 1.2s linear infinite; }
+/* Microfone (26/11/2026): azul parado; vermelho piscando enquanto grava. */
+.rotulo-acoes { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+button.botao-microfone {
+  display: inline-flex; align-items: center; gap: 5px; width: auto; flex: none; margin: 0 0 4px; padding: 4px 10px;
+  border: 1px solid rgba(156, 156, 156, 0.55); border-radius: 999px; background: rgba(156, 156, 156, 0.12); box-shadow: none;
+  color: #bebebe; font-size: 0.78rem; font-weight: 600; white-space: nowrap; cursor: pointer;
+}
+button.botao-microfone:hover { background: rgba(156, 156, 156, 0.24); filter: none; }
+button.botao-microfone.gravando { border-color: #ef4444; background: #ef4444; color: #fff; animation: mic-pulsa 1.2s ease-in-out infinite; }
+@keyframes mic-pulsa { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); } 50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); } }
+button.botao-microfone.hidden { display: none; }
+
+/* --- "Cabe no MEI" com os dois CNPJs (23/11/2026): duas colunas iguais no mesmo cartão, um risco fino entre elas.
+   No celular (cartão estreito) uma embaixo da outra. --- */
+.kpi-mei {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+}
+.kpi-mei-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.kpi-mei-col + .kpi-mei-col {
+  padding-left: 14px;
+  margin-left: 14px;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+}
+.kpi-mei-nome {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text);
+  opacity: 0.85;
+}
+.kpi-mei .kpi-nota { font-size: 0.75rem; }
+@media (max-width: 600px) {
+  .kpi-mei { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .kpi-mei-col + .kpi-mei-col { padding: 8px 0 0; margin: 0; border-left: 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+}
+
+/* Tela grande (23/11/2026): os números-chave um pouco mais altos e, no "Cabe no MEI", o vão de cima do cartão até
+   "CNPJ 1 / CNPJ 2" igual ao vão de baixo (pedido do dono). Vão de baixo = respiro de cima + linha do rótulo + espaço. */
+@media (min-width: 901px) {
+  /* O rótulo de cima fica mais perto da borda e mais longe dos números (pedido do dono, 23/11/2026). */
+  .painel-kpis .kpi {
+    --kpi-respiro: 12px;
+    --kpi-vao-rotulo: 14px;
+    padding: var(--kpi-respiro) 16px 18px 18px;
+  }
+  .painel-kpis .kpi-rotulo { line-height: 14px; margin-bottom: calc(var(--kpi-vao-rotulo) - 4px); }
+  /* Espaço de baixo menor (pedido do dono, 23/11/2026): o "Cabe no MEI" usa o mesmo pé dos outros cartões. */
+}
+
+/* Os dois valores do "Cabe no MEI" diminuem junto com o cartão: em tela média o do CNPJ 2 saía cortado na direita. */
+.painel-kpis .kpi:has(.kpi-mei) { container-type: inline-size; }
+.kpi-mei .kpi-valor { font-size: clamp(0.9rem, 6.2cqi, 1.5rem); }
+/* Cartão estreito (notebook pequeno, tablet deitado): os dois CNPJs um embaixo do outro, como no celular. */
+@container (max-width: 240px) {
+  .kpi-mei { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .kpi-mei-col + .kpi-mei-col { padding: 8px 0 0; margin: 0; border-left: 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+  .kpi-mei .kpi-valor { font-size: clamp(1rem, 11cqi, 1.5rem); }
+}
+
+/* --- Limite do MEI aberto pelo cartão "Cabe no MEI" (23/11/2026): fica entre os números-chave e a grade. --- */
+.painel-mei-detalhe { margin-bottom: 12px; }
+.kpi-abre { cursor: pointer; }
+.kpi-seta {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: rgba(var(--cor), 0.16);
+  color: rgb(var(--cor));
+}
+.kpi-seta svg { transform: rotate(90deg); transition: transform var(--transicao); width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.kpi-abre[aria-expanded="true"] { border-color: rgba(var(--cor), 0.7); }
+.kpi-abre[aria-expanded="true"] .kpi-seta svg { transform: rotate(-90deg); }
+.painel-fechar {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--borda-suave);
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.2rem;
+  line-height: 1;
+}
+.painel-fechar:hover { color: var(--text); border-color: var(--text); }
+@media (min-width: 901px) {
+  /* Aberto na largura toda: os dois CNPJs lado a lado, com um risco entre eles. */
+  .painel-mei-detalhe .mei-itens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+  .painel-mei-detalhe .mei-item + .mei-item { margin-top: 0; padding-top: 0; border-top: 0; padding-left: 28px; border-left: 1px dashed var(--borda-suave); }
+}
+@media (min-width: 1280px) {
+  #page-inicio .painel-mei-detalhe { margin-bottom: 20px; }
+}
+
+/* Sininho do Financeiro (24/11/2026): algo no "Precisa de você". Mesma cor laranja do cartão. */
+.menu-sino {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-left: 8px;
+  border-radius: 999px;
+  background: rgba(245, 166, 35, 0.18);
+  color: rgb(245, 166, 35);
+  flex: none;
+  animation: menu-sino-balanca 2.4s ease-in-out 2;
+}
+.menu-sino.hidden { display: none; }
+.menu-sino svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.barra-item { position: relative; }
+.barra-sino { position: absolute; top: 2px; right: 50%; margin: 0 -26px 0 0; width: 18px; height: 18px; }
+.barra-sino svg { width: 11px; height: 11px; }
+@keyframes menu-sino-balanca {
+  0%, 70%, 100% { transform: rotate(0); }
+  75% { transform: rotate(14deg); }
+  85% { transform: rotate(-12deg); }
+  95% { transform: rotate(6deg); }
+}
+@media (prefers-reduced-motion: reduce) { .menu-sino { animation: none; } }
+
+/* Copiar no Cadastro de e-mails (24/11/2026): ao lado do Excluir, sem aumentar a linha. */
+.sind-item-acoes:has(.em-copiar) { align-items: center; gap: 8px; }
+.sind-item-acoes .em-copiar { margin: -6px 0; }
+
+/* Cadastro de e-mails (dono, 24/11/2026): todos os cartões com a altura do maior que existir, com o mesmo
+   espaçamento por dentro (o texto fica no alto e o resto do cartão fica vazio). Só na grade do computador. */
+@media (min-width: 1600px) {
+  #em-lista.contatos-lista {
+    grid-auto-rows: 1fr;
+    align-items: stretch;
+  }
+  #em-lista > li { justify-content: flex-start; }
+}
+
+.fat-claro {
+  margin-left: 10px;
+  opacity: 0.7;
+}
+
+/* X que fecha o aviso de servidor fora (dono, 30/11/2026). */
+.aviso-servidor button.aviso-servidor-fechar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .aviso-servidor button.aviso-servidor-fechar:hover { background: rgba(229, 72, 77, 0.18); color: var(--text); }
+}
+
+/* Voltar / Avançar / Atualizar no topo (dono, 30/11/2026): três botõezinhos só com o desenho, como no navegador.
+   No computador a barra é fininha e sem moldura (o aviso de servidor fora aparece na linha de baixo dela).
+   No celular ficam à direita, na mesma barra do ☰. Os "Atualizar" antigos de cada tela saem: o ↻ faz o mesmo. */
+.nav-setas {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+button.nav-icone {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background var(--transicao), color var(--transicao);
+}
+button.nav-icone svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+button.nav-icone:disabled { opacity: 0.35; cursor: default; }
+button.nav-icone.girando { opacity: 1; color: var(--accent); }
+button.nav-icone.girando svg { animation: v2-gira 0.9s linear infinite; }
+@media (hover: hover) and (pointer: fine) {
+  button.nav-icone:not(:disabled):hover { background: rgba(255, 255, 255, 0.07); color: var(--text); }
+}
+@media (min-width: 768px) {
+  .topbar {
+    padding: 8px 20px;
+    gap: 0;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-bottom: none;
+    box-shadow: none;
+  }
+  .topbar-title { display: none; }
+  .nav-setas { margin-left: 0; }
+  .main-content { padding-top: 4px; }
+}
+.botao-atualizar-tudo,
+#ct-atualizar,
+#recarregar-lista,
+#adm-atualizar,
+#sind-atualizar,
+#em-atualizar,
+#recarregar-receitas,
+#recarregar-chamados,
+#agenda-atualizar,
+#usuarios-atualizar {
+  display: none !important;
+}
+
+/* sem moldura: a Nova página é só o fundo branco (dono, 01/12/2026) */
+
+/* Setas ← → ↻ dentro do menu no computador (dono, 01/12/2026). A barra do topo fica vazia de novo, então some
+   (só volta com o aviso de servidor fora). No celular nada muda: setas na barra do topo, ao lado do ☰. */
+.sidebar-setas { display: none; }
+@media (min-width: 768px) {
+  .sidebar-setas {
+    display: flex;
+    align-items: center;
+    margin: 0 0 10px;
+    padding: 0 2px;
+  }
+  .sidebar-setas .nav-setas { margin: 0; gap: 4px; }
+  .topbar { display: none; }
+  .main-content { padding-top: 24px; }
+}
+/* Setas do menu menores (dono, 01/12/2026). */
+.sidebar-setas .nav-setas { gap: 2px; }
+.sidebar-setas button.nav-icone { width: 26px; height: 26px; border-radius: 6px; }
+.sidebar-setas button.nav-icone svg { width: 15px; height: 15px; stroke-width: 2.2; }
+/* "Financeiro" novo (antiga Nova página, 01/12/2026): símbolo $ verde, sempre (não só quando aberta). */
+
+/* Escrita do "Financeiro" novo não fica verde quando aberta (dono, 01/12/2026): só o $ e o fundo/risquinho são verdes. */
+
+/* Financeiro novo: mão com moeda no canto superior direito (2026.12.01g) */
+
+/* Aviso do servidor dentro do menu, no computador (2026.12.01h). */
+.aviso-servidor-menu { display: none; }
+@media (min-width: 768px) {
+  .aviso-servidor-menu { display: block; }
+  .aviso-servidor-menu .aviso-servidor {
+    position: relative;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0 0 10px;
+    padding: 10px 30px 10px 10px;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: var(--text);
+    background: rgba(229, 72, 77, 0.14);
+  }
+  .aviso-servidor-menu .aviso-servidor svg { width: 16px; height: 16px; margin-top: 1px; }
+  .aviso-servidor-menu .aviso-servidor span { flex: 1 1 0; min-width: 0; }
+  .aviso-servidor-menu .aviso-servidor #aviso-servidor-tentar { flex: 1 1 100%; padding: 6px 10px; font-size: 0.78rem; }
+  .aviso-servidor-menu .aviso-servidor button.aviso-servidor-fechar { position: absolute; top: 4px; right: 4px; }
+}
+
+/* Menu sem cores (dono, 01/12/2026): ícones e destaque do item aberto em cinza claro, como o texto. O Sair continua vermelho. */
+.sidebar .sidebar-item[data-page],
+.sidebar .sidebar-grupo-cabecalho { --sec: #e5e7eb; --sec-rgb: 229, 231, 235; }
+.sidebar .sidebar-item[data-page] > .sidebar-icone,
+.sidebar .sidebar-grupo-cabecalho > .sidebar-icone { color: currentColor; stroke: currentColor; }
+.sidebar .sidebar-item.active[data-page] { color: var(--text); }
+/* "Saldo" escrito acima do R$, mais apagado (01/12/2026). */
+
+/* Saldo alinhado com o "Soluções Rápidas" do menu, no computador (01/12/2026). */
+
+/* Sombra esfumaçada atrás do Saldo, sem borda (01/12/2026). O texto fica no mesmo lugar: o recuo compensa o espaço interno. */
+
+/* Troca a caixa branca com sombra por uma névoa suave atrás do Saldo, sem borda nem fundo marcado (modelo do dono, 01/12/2026). */
+
+/* Névoa do Saldo mais visível, e o "Saldo" um pouco mais escuro para não sumir nela (01/12/2026). */
+
+/* Névoa do Saldo (01/12/2026): começa colada no menu sem clarear ali e some bem devagar embaixo e à direita, sem beirada marcada. */
+
+/* ===== Saldo do Financeiro novo, versão "designer" (01/12/2026) =====
+   Tipografia faz o trabalho: rótulo pequeno e calmo, número grande, R$ e centavos menores na mesma linha de base.
+   A névoa é uma camada separada atrás (::before), presa ao menu e ao topo da tela, que se apaga para a direita
+   e para baixo com máscara — por isso não existe beirada em lugar nenhum. */
+
+/* Névoa verde "nota de dólar" (#85bb65), pedido do dono 01/12/2026. */
+
+/* Névoa: menos para a direita, mais para baixo (01/12/2026). */
+
+/* Névoa só no espaço do Saldo (do menu até um pouco depois do valor, do topo até um pouco abaixo), 01/12/2026.
+   Acompanha o tamanho do valor; ainda se apaga nas beiradas da direita e de baixo. */

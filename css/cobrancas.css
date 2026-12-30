@@ -1,0 +1,233 @@
+/* Cobranças: cartões, "Precisa de você", linhas, Tudo a receber e a janela da cobrança. */
+
+/* =====================================================================================================
+   COBRANÇAS (20/11/2026): central do A receber (as duas contas do Asaas como uma só) e o boleto na nota fiscal.
+   Mesmo visual do painel do Início (cartões, números-chave); cada situação com a sua cor.
+   ===================================================================================================== */
+.cob-central { margin-bottom: 28px; }
+.cob-escondido { display: none !important; }
+.cob-asaas { margin-bottom: 12px; }
+.cob-kpis { margin-bottom: 8px; }
+/* Três cartões desde 28/11/2026 (o "Vencido" saiu). */
+.painel-kpis.cob-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 900px) { .painel-kpis.cob-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cob-contas-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 0 0 14px; font-size: 0.8rem; color: var(--muted); }
+.cob-link,
+button.cob-link {
+  width: auto; padding: 0; border: none; background: none; box-shadow: none;
+  color: var(--accent); font-size: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+}
+.cob-contagem, .cob-cab-total { font-weight: 700; font-variant-numeric: tabular-nums; }
+.cob-contagem { min-width: 24px; padding: 1px 8px; border-radius: 999px; text-align: center; background: rgba(245, 166, 35, 0.18); color: var(--aviso); font-size: 0.8rem; }
+
+/* Boletos pagos (29/11/2026, dono): bloco verde próprio, logo abaixo dos cartões e separado do "Precisa de você".
+   Cada boleto pago é uma linha: data do pagamento | quem pagou, nota e serviço, prazo, como pagou | valor + "Visto ✓". */
+.cob-pagos { margin-bottom: 12px; border-color: rgba(62, 207, 142, 0.4); background: linear-gradient(rgba(62, 207, 142, 0.05), rgba(62, 207, 142, 0.05)), #212121; }
+.cob-pagos .painel-cab { margin-bottom: 6px; }
+.cob-contagem.cob-pagos-contagem { background: rgba(62, 207, 142, 0.18); color: var(--ok); }
+.cob-pagos-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 0 0 8px; }
+.cob-pagos-total { font-size: 0.85rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+button.cob-pagos-todos { width: auto; margin: 0; padding: 6px 12px; border: 1px solid rgba(62, 207, 142, 0.5); border-radius: 999px; background: transparent; box-shadow: none;
+  color: var(--ok); font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+button.cob-pagos-todos:hover:not(:disabled) { background: rgba(62, 207, 142, 0.12); filter: none; }
+.cob-pagos-lista { display: flex; flex-direction: column; }
+.cob-pago-item { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: start; gap: 0 12px; padding: 12px 4px 12px 10px;
+  border-top: 1px solid var(--borda-suave); box-shadow: inset 3px 0 0 var(--ok); cursor: pointer; border-radius: 4px; }
+/* As peças vêm dos Recebidos (.rec-data, .rec-valor), que têm áreas de grade próprias: aqui seguem a ordem. */
+.cob-pagos .cob-pago-item > *, .cob-pagos .cob-pago-lado > * { grid-area: auto; }
+.cob-pago-item:hover, .cob-pago-item:focus-visible { background: rgba(62, 207, 142, 0.07); }
+.cob-pago-data { padding-top: 2px; }
+.cob-pago-meio { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cob-pago-servico { font-size: 0.8rem; color: #bdbdbd; overflow-wrap: anywhere; }
+.cob-pago-parcela { padding: 1px 7px; border-radius: 999px; background: rgba(137, 137, 137, 0.15); color: #b2b2b2; font-size: 0.7rem; font-weight: 700; }
+.cob-pago-prazo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 0.8rem; }
+.cob-pago-venc { color: var(--muted); }
+.cob-pago-selo { padding: 1px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+.cob-pago-selo.ok { background: rgba(62, 207, 142, 0.16); color: var(--ok); }
+.cob-pago-selo.atraso { background: rgba(245, 166, 35, 0.16); color: #f5c26b; }
+.cob-pago-multa { color: #f5c26b; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cob-pago-como { font-size: 0.78rem; color: var(--muted); }
+.cob-pago-lado { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.cob-pago-valor strong { color: var(--ok); }
+.cob-pago-valor small { font-size: 0.75rem; color: var(--muted); }
+button.cob-pago-visto { width: auto; margin: 0; padding: 6px 12px; border: 1px solid rgba(62, 207, 142, 0.55); border-radius: 8px; background: rgba(62, 207, 142, 0.12);
+  box-shadow: none; color: var(--ok); font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+button.cob-pago-visto:hover:not(:disabled) { background: rgba(62, 207, 142, 0.24); filter: none; }
+@media (max-width: 480px) {
+  /* Celular estreito: valor e "Visto ✓" descem para baixo do texto, lado a lado. */
+  .cob-pago-item { grid-template-columns: 44px minmax(0, 1fr); }
+  .cob-pagos .cob-pago-item > .cob-pago-lado { grid-column: 2; flex-direction: row; align-items: center; justify-content: space-between; margin-top: 8px; }
+  .cob-pago-valor { align-items: flex-start; }
+}
+
+/* Precisa de você: cada item com a cor do que é (vermelho = cobrar, amarelo = atenção, azul = conferir). */
+.cob-fila { margin-bottom: 12px; }
+.cob-fila-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0 10px 12px; border-top: 1px solid var(--borda-suave); box-shadow: inset 3px 0 0 var(--accent); }
+.cob-fila-item.cob-erro { box-shadow: inset 3px 0 0 var(--error); }
+.cob-fila-item.cob-aviso { box-shadow: inset 3px 0 0 var(--aviso); }
+.cob-fila-texto { flex: 1; min-width: 0; margin: 0; font-size: 0.9rem; line-height: 1.4; }
+.cob-fila-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.cob-fila-acoes button, .cob-acoes button { width: auto; padding: 7px 12px; font-size: 0.82rem; }
+/* Saída do Asaas sem explicação (29/11/2026): cartão vermelho de saída, com a pergunta, o campo e os anexos. */
+.cob-fila-item.cob-saida { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; padding: 12px 12px 12px 14px;
+  box-shadow: inset 3px 0 0 var(--error); background: rgba(229, 72, 77, 0.06); }
+.cob-saida-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.cob-saida-selo { padding: 1px 8px; border-radius: 999px; background: rgba(229, 72, 77, 0.16); color: #ff9a9d; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; }
+.cob-saida-valor { color: #ff7b7f; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.cob-saida-dia { margin-left: auto; color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.cob-saida-desc { margin: 0; color: var(--muted); font-size: 0.82rem; line-height: 1.35; overflow-wrap: anywhere; }
+.cob-saida-pergunta { display: block; margin: 6px 0 0; font-size: 0.86rem; font-weight: 600; color: var(--texto, #fff); }
+.cob-saida .cob-saida-campo { width: 100%; min-height: 0; margin: 0; padding: 8px 10px; font: inherit; font-size: 0.9rem; line-height: 1.4; resize: none; overflow: hidden; border-radius: 8px; }
+.cob-saida-botoes { margin: 2px 0 0; }
+.cob-saida-botoes .chamado-anexo-botao { width: auto; margin: 0; padding: 7px 12px; font-size: 0.82rem; }
+.cob-saida-anexos { display: flex; flex-direction: column; gap: 6px; }
+.cob-saida-tam { color: var(--muted); font-size: 0.72rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cob-saida-acoes { justify-content: flex-start; }
+.cob-saida-status { font-size: 0.78rem; color: var(--muted); }
+.cob-saida-status:empty { display: none; }
+.cob-saida-status.erro { color: #ff7b7f; }
+/* Anexos na linha do extrato (29/11/2026). */
+.ext-anexos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+button.ext-anexo { display: inline-flex; align-items: center; gap: 6px; width: auto; max-width: 100%; margin: 0; padding: 3px 8px 3px 3px; border: 1px solid var(--borda); border-radius: 8px;
+  background: transparent; box-shadow: none; color: var(--muted); font-size: 0.75rem; cursor: pointer; }
+button.ext-anexo:hover { border-color: rgba(137, 137, 137, 0.7); color: var(--texto, #fff); }
+.ext-anexo img { width: 28px; height: 28px; object-fit: cover; border-radius: 6px; }
+.ext-anexo-icone { display: inline-flex; width: 28px; justify-content: center; font-size: 1rem; }
+.ext-anexo-nome { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Linha de uma cobrança: situação, cliente e CNPJ em cima; de onde veio embaixo; valor à direita. */
+/* 29/11/2026: valia só dentro de .cob-central/.cob-dialogo; nas páginas (Tudo a receber, extrato) o botão herdava o azul chapado do `button` geral. Agora vale em qualquer lugar. */
+button.cob-linha {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  padding: 10px 6px; border: none; border-top: 1px solid var(--borda-suave); border-radius: 0;
+  background: transparent; color: var(--text); font-size: 0.9rem; font-weight: 400; text-align: left; box-shadow: none;
+}
+button.cob-linha:not(:disabled):hover { background: rgba(255, 255, 255, 0.03); filter: none; transform: none; }
+/* Dentro das caixas do Tudo a receber, cada conta é um cartão escuro (um tom acima da caixa), borda sutil e filete na cor do grupo. */
+.cob-t-caixa { --filete: #898989; }
+.cob-t-caixa.cob-l-vencido { --filete: #ff4d4f; }
+.cob-t-caixa.cob-l-expirado { --filete: #e5484d; }
+.cob-t-caixa.cob-l-previsto { --filete: #facc15; }
+.cob-t-caixa.cob-l-sem { --filete: #ff6a00; }
+.cob-t-caixa.cob-l-recebido { --filete: #999999; }
+.cob-t-caixa.cob-l-cancelado { --filete: #777777; }
+.cob-t-caixa button.cob-linha {
+  margin: 0 0 6px; padding: 10px 12px 10px 14px; border: 1px solid var(--borda-suave); border-radius: 10px;
+  background: rgba(255, 255, 255, 0.045); box-shadow: inset 3px 0 0 var(--filete);
+}
+.cob-t-caixa button.cob-linha:not(:disabled):hover { background: rgba(255, 255, 255, 0.08); border-color: var(--borda); }
+.cob-t-caixa button.cob-linha:active { transform: none; background: rgba(255, 255, 255, 0.1); }
+.cob-t-caixa button.cob-linha:focus-visible { outline: none; box-shadow: inset 3px 0 0 var(--filete), var(--anel); }
+.cob-t-caixa button.cob-linha .cob-linha-topo strong { font-size: 0.95rem; font-weight: 700; color: var(--text); }
+.cob-t-caixa button.cob-linha .cob-linha-valor > strong { font-size: 1rem; font-weight: 700; color: var(--text); }
+.cob-t-caixa button.cob-linha .cob-linha-sub { color: #b4b4b4; line-height: 1.35; }
+.cob-t-caixa button.cob-linha .cob-linha-email.ok { color: #6ee7b7; }
+.cob-t-caixa .cob-t-detalhe button.cob-linha:last-child, .cob-t-caixa .cob-t-corpo > button.cob-linha:last-child { margin-bottom: 0; }
+.cob-linha-txt { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.cob-linha-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cob-linha-sub { font-size: 0.78rem; color: var(--muted); }
+.cob-linha-valor { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cob-linha-valor span { font-size: 0.75rem; color: var(--muted); }
+.cob-linha-valor span.cob-linha-vence { padding: 2px 8px; border: 1px solid rgba(137, 137, 137, 0.45); border-radius: 999px; background: rgba(137, 137, 137, 0.12); color: #c2c2c2; font-size: 0.78rem; font-weight: 600; }
+.cob-linha-valor:has(.cob-linha-vence) { align-self: flex-start; gap: 8px; }
+.cob-linha-valor span.cob-linha-vence.vencido { border-color: rgba(255, 123, 127, 0.5); background: rgba(255, 123, 127, 0.12); color: #ff9a9d; }
+.cob-pilula { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.68rem; font-weight: 700; white-space: nowrap; }
+.cob-p-ok { background: rgba(62, 207, 142, 0.16); color: var(--ok); }
+.cob-p-erro { background: rgba(229, 72, 77, 0.16); color: #ff7b7f; }
+.cob-p-aviso { background: rgba(245, 166, 35, 0.16); color: var(--aviso); }
+.cob-p-info { background: rgba(137, 137, 137, 0.16); color: #aeaeae; }
+.cob-p-visto { background: rgba(153, 153, 153, 0.18); color: #bdbdbd; }
+.cob-p-neutro { background: rgba(160, 160, 160, 0.16); color: var(--muted); }
+.cob-tag { padding: 1px 6px; border: 1px solid var(--borda); border-radius: 6px; font-size: 0.68rem; color: var(--muted); }
+/* PIX sem cobrança (28/11/2026). */
+.cob-tag-transf { border-color: rgba(137, 137, 137, 0.6); color: #b2b2b2; }
+button.cob-tag-conta { width: auto; margin: 0; padding: 1px 8px; background: transparent; box-shadow: none; cursor: pointer; font-weight: 600; border-color: rgba(160, 160, 160, 0.6); color: var(--muted); }
+button.cob-tag-conta.sim { border-color: rgba(62, 207, 142, 0.7); color: var(--ok); }
+button.cob-tag-conta:hover { filter: brightness(1.2); }
+.cob-check { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-weight: 500; cursor: pointer; }
+.cob-check input { width: 18px; height: 18px; margin: 0; flex: none; }
+.ext-fim { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.ext-fim .link-button, .cob-regra .link-button { font-size: 0.78rem; padding: 0; }
+.cob-regra { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.cob-vermelho, .cob-linha-valor .cob-vermelho { color: #ff7b7f; font-weight: 600; }
+.cob-amarelo { color: var(--aviso); }
+.cob-sem-previsao { margin: -4px 0 8px; }
+
+/* Botões de escolha colados (Dia / Semana / Mês, filtros). */
+.cob-seg { display: inline-flex; overflow: hidden; border: 1px solid var(--borda); border-radius: 9px; }
+.cob-seg button { width: auto; padding: 6px 11px; border: none; border-radius: 0; background: transparent; color: var(--muted); font-size: 0.78rem; font-weight: 600; box-shadow: none; }
+.cob-seg button + button { border-left: 1px solid var(--borda); }
+.cob-seg button.cob-seg-ativo { background: rgba(137, 137, 137, 0.2); color: var(--text); }
+
+/* Tudo a receber por período: nome com barra proporcional, quantidade e total alinhado à direita. */
+.cob-t-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 9px 0; border-top: 1px solid var(--borda-suave); }
+.cob-t-nome { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.cob-t-barra { display: block; height: 4px; border-radius: 4px; background: rgba(62, 207, 142, 0.7); }
+.cob-l-vencido .cob-t-barra { background: #ff4d4f; }
+.cob-l-vencido .cob-t-nome > span:first-child { color: #ff4d4f; font-weight: 600; }
+.cob-l-sem .cob-t-barra { background: #ff6a00; }
+.cob-t-qtd { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+.cob-t-total { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cob-t-soma { border-top: 2px solid var(--borda); font-weight: 700; }
+/* 25/11/2026: cada dia (semana, mês) abre a lista das contas dele ao tocar. */
+.cob-t-abre { cursor: pointer; margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: 8px; }
+.cob-t-abre:hover, .cob-t-abre:focus-visible { background: rgba(255, 255, 255, 0.04); outline: none; }
+.cob-t-abre.aberta { background: rgba(137, 137, 137, 0.08); }
+/* Os dois retângulos do "Tudo a receber" (25/11/2026): Previstos para receber e Sem previsão. */
+.cob-t-caixas { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+.cob-t-caixa { border: 1px solid var(--borda); border-radius: 12px; background: rgba(255, 255, 255, 0.02); overflow: hidden; }
+.cob-t-caixa > .cob-t-linha.cob-t-abre { margin: 0; padding: 12px 14px; border-top: none; border-radius: 0; }
+.cob-t-caixa > .cob-t-corpo { padding: 0 14px 8px; }
+.cob-t-caixa > .cob-t-corpo[hidden] { display: none; }
+.cob-l-sem > .cob-t-linha .cob-t-barra { background: #ff6a00; }
+.cob-l-previsto .cob-t-barra { background: #facc15; }
+/* 28/11/2026: caixas novas do "Tudo a receber" e a barra de filtros. */
+.cob-l-recebido > .cob-t-linha .cob-t-barra { background: rgba(153, 153, 153, 0.8); }
+.cob-l-expirado > .cob-t-linha .cob-t-barra { background: rgba(140, 40, 45, 0.9); }
+.cob-l-expirado > .cob-t-linha .cob-t-nome > span:first-child { color: #ff7b7f; }
+.cob-l-cancelado > .cob-t-linha .cob-t-barra { background: rgba(160, 160, 160, 0.6); }
+.cob-l-cancelado > .cob-t-linha .cob-t-nome > span:first-child { color: var(--muted); }
+.cob-t-filtros { margin: 4px 0 12px; }
+.cob-t-explica { margin: 0 0 6px; font-size: 0.8rem; line-height: 1.5; }
+.cob-t-detalhe { margin: 0 0 8px; padding: 2px 0 0; }
+.cob-t-detalhe[hidden] { display: none; }
+.cob-linha-email { display: block; margin-top: 3px; font-size: 0.76rem; color: var(--muted); }
+.cob-linha-email.ok { color: #6ee7b7; }
+.cob-linha-email.erro { color: #ff9a9d; }
+
+.cob-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.cob-busca { flex: 1; min-width: 180px; }
+input[type="text"].cob-busca { width: auto; margin-bottom: 0; padding: 8px 12px; font-size: 0.9rem; }
+
+/* Janela das cobranças. */
+.cob-dialogo { width: min(540px, calc(100vw - 32px)); max-height: 88vh; overflow: auto; }
+.cob-dialogo-campos label { display: block; margin-top: 10px; }
+.cob-ficha-linha { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 0; border-top: 1px solid var(--borda-suave); font-size: 0.9rem; }
+.cob-ficha-linha > span { color: var(--muted); }
+.cob-ficha-linha > strong { text-align: right; }
+.cob-acoes { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 6px; }
+.cob-historico { margin-top: 10px; }
+.cob-evento { display: flex; gap: 10px; padding: 6px 0; border-top: 1px solid var(--borda-suave); font-size: 0.82rem; }
+.cob-evento-quando { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cob-antiga { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-top: 1px solid var(--borda-suave); }
+.cob-antiga-txt { font-size: 0.86rem; }
+
+/* Boleto dentro da nota fiscal. */
+.nf-boleto { margin-top: 14px; }
+.nf-boleto-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.nf-boleto-topo .moldura-titulo { margin: 0; }
+.nf-boleto-liga { margin: 0; }
+.nf-boleto-prazos { margin-top: 6px; }
+.nf-boleto-lista { display: grid; gap: 4px; margin-top: 8px; }
+.nf-boleto-parcela { display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 8px; background: var(--campo); font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.nf-conf-sub { margin-top: 14px; }
+.nf-boleto-feito { border-color: var(--accent); background: rgba(137, 137, 137, 0.08); }
+
+@media (max-width: 560px) {
+  .cob-fila-item { flex-direction: column; align-items: stretch; }
+  .cob-fila-acoes { justify-content: flex-start; }
+  .cob-t-linha { grid-template-columns: minmax(0, 1fr) auto; }
+  .cob-t-qtd { display: none; }
+  .cob-filtros .cob-seg { width: 100%; }
+  .cob-filtros .cob-seg button { flex: 1; padding: 6px 4px; }
+}

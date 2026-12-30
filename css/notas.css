@@ -1,0 +1,325 @@
+/* Notas fiscais (formulário, conferência, lista) e o substituir documento. */
+
+/* ---------- Notas fiscais (08/11/2026) ---------- */
+.nf-escolhido {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+
+.nf-escolhido-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nf-escolhido-texto .placeholder-text {
+  margin: 0;
+}
+
+.nf-tipo-valor {
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.nf-tipo-valor .opcao {
+  width: auto;
+  flex: 1 1 auto;
+}
+
+.nf-previa {
+  margin-top: 4px;
+}
+
+.nf-descricao {
+  margin: 0 0 6px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.nf-contador {
+  margin: 0;
+}
+
+.nf-contador-passou {
+  color: var(--error);
+  font-weight: 700;
+}
+
+.nf-conf {
+  margin-top: 18px;
+}
+
+.nf-conf-linha {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 12px;
+}
+
+.nf-conf-rotulo {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.nf-conf-valor {
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.nf-chave {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.9rem;
+}
+
+.nf-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.nf-acoes > button,
+.nf-acoes > .botao-link {
+  width: auto;
+  flex: 1 1 180px;
+}
+
+/* Celular: o botão principal (Ver PDF) ocupa a linha toda e os secundários (Baixar PDF, Copiar chave) dividem a
+   de baixo, em vez de três botões empilhados (16/11/2026). */
+@media (max-width: 600px) {
+  .nf-acoes > button:not(.botao-secundario) {
+    flex-basis: 100%;
+  }
+
+  .nf-acoes > .botao-secundario {
+    flex: 1 1 100px;
+  }
+}
+
+.botao-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nf-emitida {
+  margin-top: 18px;
+  border: 2px solid var(--ok);
+  background: rgba(62, 207, 142, 0.08);
+}
+
+.nf-emitida .moldura-titulo {
+  color: var(--ok);
+}
+
+.nf-lista-titulo {
+  margin-top: 32px;
+  font-size: 1.1rem;
+}
+
+.nf-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nf-item {
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.nf-item-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.nf-item-valor {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+.nf-item-quem {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.nf-item-erro {
+  margin: 6px 0 0;
+  color: var(--error);
+}
+
+.nf-selo {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: rgba(160, 160, 160, 0.15);
+  color: var(--muted);
+}
+
+.nf-selo-emitida {
+  background: rgba(62, 207, 142, 0.15);
+  color: var(--ok);
+}
+
+.nf-selo-recusada {
+  background: rgba(229, 72, 77, 0.15);
+  color: var(--error);
+}
+
+.nf-selo-sem-resposta,
+.nf-selo-enviando {
+  background: rgba(245, 166, 35, 0.15);
+  color: var(--aviso);
+}
+
+/* Nota cancelada (16/11/2026): pedido do dono, um símbolo vermelho que destaque. Selo vermelho cheio com o
+   sinal de proibido, borda vermelha no cartão e o valor riscado (não conta mais). */
+.nf-selo-cancelada {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--error);
+  color: #fff;
+}
+
+.nf-selo-cancelada svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.nf-item-cancelada {
+  border-color: rgba(229, 72, 77, 0.55);
+  border-left: 4px solid var(--error);
+}
+
+.nf-item-cancelada .nf-item-valor,
+.arq-cancelada .arq-valor {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.nf-item-cancelamento {
+  margin-top: 6px;
+  color: var(--error);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.arq-titulo .nf-selo-cancelada {
+  margin-left: 8px;
+  vertical-align: 2px;
+  font-size: 0.75rem;
+}
+
+.arq-troca .nf-selo-substituido {
+  margin-right: 2px;
+  padding: 1px 8px;
+  font-size: 0.72rem;
+}
+
+/* Documento substituído por outro (17/11/2026): selo âmbar, valor riscado (sai da soma) e uma linha dizendo
+   qual o substitui. O novo mostra a mesma linha, em verde, dizendo qual ele substitui. */
+.nf-selo-substituido {
+  background: var(--aviso);
+  color: #1a1300;
+}
+
+.arq-substituido .arq-valor {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.arq-substituido .arq-titulo {
+  color: var(--muted);
+}
+
+.arq-troca {
+  margin-top: 3px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ok);
+}
+
+.arq-troca-antigo {
+  color: var(--aviso);
+}
+
+/* Botão Substituir (17/11/2026): fica ao lado do Visualizar; a janela mostra o que sai (âmbar) e a lista do que
+   pode ficar no lugar, com o escolhido destacado. */
+.arq-acoes { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.arq-caixa-troca { width: min(560px, 100%); }
+.arq-caixa-troca .arq-form { overflow: auto; }
+.arq-troca-sai {
+  display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid rgba(245, 166, 35, 0.45); background: rgba(245, 166, 35, 0.08);
+}
+.arq-troca-sai .nf-selo-substituido { flex: none; margin-top: 2px; font-size: 0.72rem; padding: 1px 8px; }
+.arq-troca-sai b, .arq-escolha b { display: block; overflow-wrap: anywhere; }
+.arq-troca-sai small, .arq-escolha small { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 2px; overflow-wrap: anywhere; }
+.arq-rotulo { font-size: 0.8rem; color: var(--muted); display: block; margin: 0 0 4px 2px; }
+.arq-escolhas { display: grid; gap: 8px; max-height: 40vh; overflow: auto; }
+.arq-form .arq-escolha {
+  display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid var(--borda-suave); cursor: pointer; color: var(--text, inherit); font-size: 0.92rem;
+}
+.arq-form .arq-escolha input { width: auto; flex: none; margin-top: 3px; accent-color: var(--ok); }
+.arq-escolha:has(input:checked) { border-color: var(--ok); background: rgba(62, 207, 142, 0.08); }
+@media (max-width: 600px) {
+  .arq-arquivo .arq-acoes button { width: auto; flex: 1; }
+  /* No celular o texto usa a largura toda e o valor desce para a linha de baixo (antes ficava espremido). */
+  .arq-arquivo .arq-texto { flex-basis: calc(100% - 52px); }
+  .arq-arquivo .arq-valor { margin-left: 50px; }
+}
+
+.nf-cancelar {
+  margin-top: 12px;
+  border: 1px solid rgba(229, 72, 77, 0.55);
+}
+
+.nf-cancelar .moldura-titulo {
+  color: var(--error);
+}
+
+.nf-cancelar-aviso {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.nf-cancelar textarea {
+  resize: none;
+  overflow: hidden;
+}
+
+.nf-cancelar .nf-contador {
+  margin: 4px 0 14px;
+}

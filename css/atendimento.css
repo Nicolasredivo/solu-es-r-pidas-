@@ -1,0 +1,277 @@
+/* Atendimento: faixa, cartões e a janela de concluir. */
+
+/* ===================== Atendimento =====================
+   O chamado que está acontecendo agora. Roxo = "em andamento" em todo lugar
+   (etiqueta, bloco da Agenda, faixa, contador do menu). */
+
+.faixa-atendimento {
+  display: block;
+  width: 100%;
+  padding: 10px 16px;
+  border-radius: 0;
+  background: linear-gradient(90deg, #6c6c6c, #898989);
+  color: #fff;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (min-width: 768px) {
+  .faixa-atendimento {
+    width: auto;
+    margin-left: var(--largura-menu);
+  }
+}
+
+.menu-contagem {
+  display: inline-block;
+  min-width: 20px;
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #7c5cdb;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Aviso rápido: versão de erro e versão com botão (ex.: Desfazer). */
+.toast.erro {
+  background: var(--error);
+  color: #fff;
+}
+
+.toast.com-acao {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 7px 7px 18px;
+}
+
+/* Só recebe toque enquanto está à vista -- escondido, não pode "roubar" o
+   clique de quem está embaixo dele. */
+.toast.com-acao.show {
+  pointer-events: auto;
+}
+
+.toast-acao {
+  width: auto;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.2);
+  color: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+/* Lembrete com atalho de Iniciar ao lado do texto. */
+div.lembrete-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+div.lembrete-item:hover {
+  background: rgba(137, 137, 137, 0.2);
+}
+
+.lembrete-texto {
+  flex: 1;
+  width: auto;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+  line-height: inherit;
+  text-align: left;
+}
+
+.lembrete-iniciar {
+  flex: none;
+  width: auto;
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-size: 0.76rem;
+}
+
+.atendimento-abas {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 0 0 14px;
+  padding-bottom: 2px;
+}
+
+.atendimento-aba {
+  flex: none;
+  width: auto;
+  padding: 7px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.atendimento-aba.ativa {
+  border-color: #999999;
+  background: rgba(153, 153, 153, 0.18);
+  color: #fff;
+}
+
+.atendimento-topo {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(153, 153, 153, 0.35);
+  border-radius: 12px;
+  background: rgba(153, 153, 153, 0.1);
+}
+
+.atendimento-topo-linha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.atendimento-tempo {
+  margin: 8px 0 2px;
+  font-size: 1.05rem;
+}
+
+.atendimento-tempo strong {
+  color: #bdbdbd;
+}
+
+/* Bolinha pulsando: "isso está acontecendo agora". */
+.atendimento-ponto {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #999999;
+  vertical-align: 1px;
+  animation: atendimentoPulso 1.6s ease-out infinite;
+}
+
+@keyframes atendimentoPulso {
+  0% { box-shadow: 0 0 0 0 rgba(153, 153, 153, 0.6); }
+  100% { box-shadow: 0 0 0 9px rgba(153, 153, 153, 0); }
+}
+
+.atendimento-topo .doc-hint {
+  margin: 0;
+}
+
+.atendimento-cliente {
+  margin: 0 0 10px;
+  font-size: 1.15rem;
+}
+
+.atendimento-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.atalho {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color var(--transicao);
+}
+
+.atalho:hover {
+  border-color: var(--accent);
+}
+
+.atendimento-dados {
+  margin: 0 0 16px;
+}
+
+.atendimento-dados dt {
+  margin-top: 10px;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.atendimento-dados dd {
+  margin: 2px 0 0;
+  font-size: 0.93rem;
+  overflow-wrap: anywhere;
+}
+
+.atendimento-dados a {
+  color: var(--accent);
+}
+
+.atendimento-local {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.atendimento-texto {
+  white-space: pre-line;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atendimento-ponto {
+    animation: none;
+  }
+}
+
+/* Hora combinada com o cliente, em destaque dentro do bloco da Agenda. */
+.agenda-bloco-chegada {
+  font-weight: 700;
+}
+
+/* Alerta persistente: um chamado empurrado tem chegada combinada com o cliente. */
+.alerta-horario-combinado {
+  position: fixed;
+  left: 50%;
+  top: 16px;
+  transform: translateX(-50%);
+  width: min(92vw, 460px);
+  background: var(--card);
+  color: var(--text);
+  border: 2px solid var(--aviso);
+  border-radius: 14px;
+  padding: 14px 16px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+.alerta-horario-combinado strong { color: var(--aviso); }
+.alerta-horario-combinado-linha { display: flex; flex-direction: column; gap: 6px; }
+.alerta-horario-combinado button {
+  align-self: flex-start;
+  border: 1px solid var(--aviso);
+  background: transparent;
+  color: var(--text);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+.alerta-horario-combinado-fechar { opacity: 0.85; }

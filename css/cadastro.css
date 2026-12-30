@@ -1,0 +1,675 @@
+/* Cadastros: formulário do cliente, detalhe, edição e a lista da Consulta. */
+
+/* Locais de atendimento: bloco que se repete, um por endereço */
+.locais-ajuda {
+  margin: -2px 0 12px;
+}
+
+.local,
+.contato {
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+/* Cliente (Adicionar e Consultar): os campos em quatro molduras, com a mesma
+   borda dos blocos de endereço e contato. O último campo de cada moldura não
+   precisa da margem de baixo: a moldura já separa. */
+.moldura {
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+.moldura > :last-child,
+.moldura-parte > :last-child {
+  margin-bottom: 0;
+}
+
+/* O mesmo para o último item que aparece de fato: depois dele às vezes vêm
+   avisos escondidos (pergunta, sugestões), e a margem dele sobrava como um
+   vão no pé da moldura. */
+:is(.moldura, .moldura-parte, .local, .contato, .campo-destaque) > :not(.hidden):not(:has(~ :not(.hidden, .doc-hint:empty))) {
+  margin-bottom: 0;
+}
+
+/* E-mails do financeiro: a moldura que mais importa, bem destacada. */
+.moldura-emails {
+  border: 2px solid var(--accent);
+  background: rgba(137, 137, 137, 0.08);
+}
+
+.moldura-titulo {
+  color: var(--accent);
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+/* Administradora e Empresa de síndicos: bem separadas uma da outra. */
+.moldura-gestao .moldura-parte + .moldura-parte {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--borda);
+}
+
+/* Exigência fiscal um pouco mais destacada que os outros campos. */
+.campo-destaque {
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--aviso);
+  border-radius: 6px;
+  background: rgba(245, 166, 35, 0.08);
+}
+
+.campo-destaque > label {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.campo-destaque > :last-child {
+  margin-bottom: 0;
+}
+
+/* Etiquetas dos e-mails do financeiro. */
+.emails-fin-lista {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.emails-fin-item {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--campo);
+  border: 1px solid var(--borda);
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.emails-fin-item:has(button) {
+  padding: 0 4px 0 0;
+}
+
+.emails-fin-texto {
+  width: auto;
+  padding: 6px 4px 6px 12px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 400;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.emails-fin-leitura {
+  padding: 6px 4px 6px 12px;
+}
+
+.emails-fin-copiar {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--muted);
+}
+
+.emails-fin-copiar:hover {
+  color: var(--text);
+}
+
+.emails-fin-copiar svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Botão de copiar colado no nome do campo (CPF/CNPJ e nomes do cliente): no
+   nome sobra espaço, e assim nome comprido nunca é cortado pelo botão. Campo
+   vazio não mostra o botão. */
+label:has(.campo-copiar) {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+label:has(+ :placeholder-shown) .campo-copiar,
+.canal:has(.canal-valor:placeholder-shown) .campo-copiar {
+  display: none;
+}
+
+/* CEP: só leitura sempre (é digitado no endereço completo), então parece texto
+   até quando o endereço está sendo editado. */
+.local-cep[readonly] {
+  background: transparent;
+  border-color: transparent;
+  padding: 0;
+  min-height: 0;
+  box-shadow: none;
+  cursor: default;
+}
+
+/* WhatsApp/e-mail lendo: o campo fica do tamanho do texto, com o copiar colado nele. */
+.detalhe.leitura .canal .canal-valor:disabled {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  field-sizing: content;
+}
+
+.campo-copiar {
+  width: 24px;
+  height: 24px;
+  margin: -6px 0;
+  flex-shrink: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--muted);
+}
+
+.campo-copiar:hover {
+  color: var(--text);
+}
+
+.campo-copiar svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.emails-fin-tirar {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--error);
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.emails-fin-vazio {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.moldura-emails input[type="text"] {
+  margin-bottom: 6px;
+}
+
+.moldura-emails .doc-hint:empty {
+  display: none;
+}
+
+/* Título "Endereço" / "Contato" de cada bloco: escondido (pedido do dono,
+   31/10/2026) -- repetia o título da seção logo acima, e a borda do bloco já
+   separa um do outro. Fica só o "Remover" (com 2 ou mais blocos), no canto. */
+.local,
+.contato {
+  position: relative;
+}
+
+.local-topo,
+.contato-topo {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Sem o Remover e sem o desfazer, o canto some. */
+.local-topo:has(.remover-local.hidden):not(:has(.botao-desfazer)),
+.contato-topo:has(.remover-contato.hidden):not(:has(.botao-desfazer)) {
+  display: none;
+}
+
+.local-titulo,
+.contato-titulo {
+  display: none;
+}
+
+.remover-local,
+.remover-contato {
+  margin-top: 0;
+  color: var(--error);
+}
+
+/* O último campo do bloco não precisa do espaço de baixo: a borda já separa */
+.local > :last-child,
+.contato > :last-child {
+  margin-bottom: 0;
+}
+
+/* Lista de WhatsApps / e-mails: uma linha por valor, sem limite de quantas */
+.canal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.canal input {
+  margin-bottom: 0;
+}
+
+.remover-canal {
+  width: 38px;
+  flex-shrink: 0;
+  padding: 0;
+  height: 38px;
+  background: transparent;
+  border: 1px solid var(--borda);
+  color: var(--muted);
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+select {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--borda);
+  background: var(--campo);
+  color: var(--text);
+  font-size: 1rem;
+  margin-bottom: 16px;
+}
+
+select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* Campo travado (só leitura): parece texto, não formulário. Sem a caixa de
+   digitação, o espaço de dentro do campo só afastava o valor do nome dele;
+   agora o valor fica logo embaixo do nome. */
+input:disabled,
+textarea:disabled,
+select:disabled {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text);
+  padding: 0;
+  min-height: 0;
+  opacity: 1;
+  -webkit-text-fill-color: var(--text);
+}
+
+/* Travada, a lista não abre: sem a setinha, que fazia o valor parecer um menu. */
+select:disabled {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: none;
+}
+
+/* Travado, o texto longo ocupa só o que tem (e sem a alça de arrastar). */
+textarea:disabled {
+  resize: none;
+  field-sizing: content;
+}
+
+/* Campo travado e vazio mostra "—" em cinza (o app.js troca a dica de
+   exemplo, tipo "Ex: Torre A", que lida assim parecia dado). */
+input:disabled::placeholder,
+textarea:disabled::placeholder {
+  color: var(--muted);
+  -webkit-text-fill-color: var(--muted);
+  opacity: 1;
+}
+
+/* Rótulo que vem logo depois de um botão "+ Adicionar": o botão fica colado
+   na lista dele, e o rótulo seguinte começa um grupo novo. */
+.rotulo-espacado {
+  margin-top: 0;
+}
+
+.link-button + .rotulo-espacado {
+  margin-top: 14px;
+}
+
+/* "+ Adicionar WhatsApp / e-mail" logo embaixo da lista que ele aumenta. */
+.adicionar-whatsapp,
+.adicionar-email,
+#adm-mais-email {
+  margin-top: 0;
+}
+
+/* ...e o botão de salvar que vem depois dele começa um grupo novo. */
+.link-button + button[type="submit"] {
+  margin-top: 18px;
+}
+
+/* Só leitura: o botão some, então o grupo seguinte só precisa do espaço normal
+   entre campos (16px; os 8px de baixo da última linha da lista se juntam a ele). */
+.somente-leitura .link-button + .rotulo-espacado {
+  margin-top: 16px;
+}
+
+/* Só leitura: o título "Endereço" / "Contato" de cada bloco repetia o título
+   da seção, e o "Remover" nem aparece. O próprio bloco (com a borda) já separa. */
+.somente-leitura .local-topo,
+.somente-leitura .contato-topo {
+  display: none;
+}
+
+/* Título de uma seção do cadastro aberto (Endereços / Contatos): mais forte
+   que o nome de um campo, e os dois da mesma altura, lado a lado. */
+.secao-titulo {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  margin: 4px 0 8px;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+/* "Contatos" no detalhe do cliente: título da seção (igual a "Endereços", ao
+   lado), mas é botão -- a borda e a setinha mostram que abre algo. */
+.d-contatos-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  min-height: 30px;
+  margin: 4px 0 8px;
+  padding: 2px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.d-contatos-botao[aria-expanded="true"] {
+  border-color: var(--accent);
+  background: rgba(137, 137, 137, 0.1);
+}
+
+.d-contatos-escolha {
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--campo);
+}
+
+.d-contatos-escolha input[type="text"] {
+  margin-bottom: 8px;
+}
+
+.d-contatos-opcoes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.d-contato-opcao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.d-contato-opcao.ligado {
+  border-color: var(--accent);
+}
+
+.d-contato-opcao-texto {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.d-contato-opcao-nome {
+  display: block;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.d-contato-opcao-detalhe {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.d-contato-opcao button {
+  width: auto;
+  flex-shrink: 0;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+}
+
+.d-contato-opcao .d-contato-tirar {
+  background: transparent;
+  border: 1px solid var(--error);
+  color: var(--error);
+}
+
+.d-contato-opcao .d-contato-tirar.confirmando {
+  background: var(--error);
+  color: white;
+}
+
+/* ----- Aba Consultar ----- */
+
+.busca-linha {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.busca-linha input {
+  margin-bottom: 0;
+}
+
+.busca-linha button {
+  width: auto;
+  flex-shrink: 0;
+}
+
+/* Uma linha por cadastro. O resumo é o próprio botão que abre o detalhe. */
+.cadastro {
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  margin-bottom: 8px;
+  /* clip (e não hidden): corta os cantos do mesmo jeito, mas deixa a barra
+     Salvar/Cancelar do cadastro aberto ficar presa no alto ao rolar. */
+  overflow: hidden;
+  overflow: clip;
+}
+
+.cadastro-resumo {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 12px 14px;
+  font-weight: 400;
+  font-size: 0.95rem;
+}
+
+.cadastro-resumo:hover {
+  background: rgba(137, 137, 137, 0.08);
+}
+
+.cadastro.aberto .cadastro-resumo {
+  background: rgba(137, 137, 137, 0.12);
+}
+
+.cadastro-doc {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.cadastro-razao {
+  display: block;
+  font-weight: 600;
+  margin: 2px 0;
+}
+
+.cadastro-extra {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.cadastro-detalhe {
+  border-top: 1px solid var(--borda);
+  padding: 14px;
+}
+
+.detalhe-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.detalhe-acoes button {
+  width: auto;
+  padding: 8px 12px;
+}
+
+/* Salvar é a ação principal da edição: azul cheio, o resto só contornado. */
+.detalhe-acoes .acao-salvar {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+/* Celular: os quatro botões numa linha só, para a barra presa no alto não
+   comer metade da tela. */
+@media (max-width: 480px) {
+  .detalhe.editando .detalhe-acoes {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .detalhe.editando .detalhe-acoes button {
+    padding: 7px 8px;
+    font-size: 0.8rem;
+  }
+}
+
+/* Excluir e Fechar à direita; à esquerda, a dica (lendo) ou Salvar/Cancelar
+   (editando). */
+.detalhe-acoes .acao-excluir {
+  margin-left: auto;
+}
+
+/* Sem o lápis (pedido do dono, 31/10/2026): tocar em qualquer campo do
+   cadastro aberto já destrava a edição. A frase diz isso a quem chega. */
+.detalhe-dica {
+  align-self: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.detalhe.editando .detalhe-dica {
+  display: none;
+}
+
+/* Só leitura: cada moldura/bloco reage ao mouse, mostrando que dá para mexer.
+   Os campos travados deixam o toque passar para o bloco (campo travado não
+   recebe clique), e o app.js descobre qual campo foi tocado. */
+.detalhe.leitura :is(.moldura, .local, .contato, .vazio-leitura) {
+  cursor: pointer;
+  transition: border-color var(--transicao), background var(--transicao);
+}
+
+.detalhe.leitura :is(input, select, textarea):disabled {
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .detalhe.leitura :is(.moldura, .local, .contato):hover {
+    border-color: rgba(137, 137, 137, 0.55);
+  }
+
+  .detalhe.leitura .vazio-leitura:hover {
+    color: var(--text);
+  }
+}
+
+/* Editando: Salvar / Cancelar ficam presos no alto da tela ao rolar, para não
+   precisar voltar lá em cima depois de mexer num contato no fim do cadastro. */
+.detalhe.editando .detalhe-acoes {
+  position: sticky;
+  top: var(--altura-topo, 52px);
+  z-index: 5;
+  margin: -14px -14px 14px;
+  padding: 10px 14px;
+  background: var(--card);
+  border-bottom: 1px solid var(--borda);
+}
+
+/* Botão armado: o segundo clique é o que confirma de verdade */
+.confirmando {
+  background: var(--error);
+  border-color: var(--error);
+  color: white;
+}
+
+/* Bloco em modo leitura: os botões de mexer somem até destravar a edição
+   (o de copiar fica: ele não mexe em nada). */
+.somente-leitura button:not(.campo-copiar) {
+  display: none;
+}
+
+.lista-somente-leitura {
+  margin-bottom: 16px;
+}
+
+.vazio-leitura {
+  color: var(--muted);
+  font-size: 0.88rem;
+  margin: 0 0 4px;
+}
+
+/* Aviso de cadastro já existente */
+.aviso {
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  margin-bottom: 16px;
+  background: rgba(229, 72, 77, 0.15);
+  color: var(--error);
+}

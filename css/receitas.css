@@ -1,0 +1,233 @@
+/* Contas a receber lançadas à mão: resumo, lista e formulário. */
+
+/* ----- Financeiro: resumo e lista de despesas ----- */
+
+.subtab-fin,
+.subtab-doc {
+  flex: 1;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.subtab-fin.active,
+.subtab-doc.active {
+  background: var(--accent);
+  color: white;
+}
+
+/* Três números lado a lado; no celular quebram sozinhos */
+.resumo-financeiro {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.resumo-item {
+  flex: 1;
+  min-width: 90px;
+  background: var(--campo);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.resumo-rotulo {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.resumo-valor {
+  display: block;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* Vencida é o número que exige ação hoje, então vem em vermelho */
+.resumo-alerta {
+  color: var(--error);
+}
+
+.despesa {
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+
+.despesa-resumo {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 12px 14px;
+  font-weight: 400;
+  font-size: 0.95rem;
+}
+
+.despesa-resumo:hover {
+  background: rgba(137, 137, 137, 0.08);
+}
+
+.despesa.aberta .despesa-resumo {
+  background: rgba(137, 137, 137, 0.12);
+}
+
+.despesa-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.despesa-descricao {
+  font-weight: 600;
+}
+
+.despesa-valor {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+.despesa-extra {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* Despesa paga fica apagada: o que importa na lista é o que ainda falta pagar */
+.despesa.paga .despesa-descricao,
+.despesa.paga .despesa-valor {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.despesa.vencida .despesa-extra {
+  color: var(--error);
+}
+
+.despesa-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 14px 12px;
+}
+
+.despesa-acoes button {
+  width: auto;
+}
+
+/* Atalhos da conta aberta no formulário (pagar, encerrar, excluir), no alto
+   dele, separados dos campos por uma linha. */
+.form-acoes-conta {
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--borda);
+}
+
+.form-acoes-conta .despesa-acoes {
+  padding: 0;
+}
+
+/* Filtros de situação e mês, lado a lado acima da lista */
+.filtros-linha {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.filtros-linha select {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+/* Título de um bloco: o primeiro campo começa com respiro embaixo dele; a
+   explicação do bloco, quando há, fica colada no título. */
+.titulo-bloco {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 22px 0 10px;
+}
+
+.titulo-bloco + .doc-hint {
+  margin-top: -6px;
+}
+
+.titulo-bloco:first-child {
+  margin-top: 0;
+}
+
+/* ----- Painel do Financeiro ----- */
+
+/* Com cinco abas, no celular elas quebram em duas linhas em vez de espremer */
+.subtabs {
+  flex-wrap: wrap;
+}
+
+.subtab-fin {
+  flex: 1 1 30%;
+}
+
+/* Aviso grande de "falta configurar": é o primeiro contato de quem abre o
+   painel sem ter informado o saldo ainda */
+.aviso-caixa {
+  border: 1px solid var(--aviso);
+  background: rgba(245, 166, 35, 0.12);
+  border-radius: 10px;
+  padding: 14px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin-bottom: 20px;
+}
+
+.aviso-caixa strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+/* A conta de onde o dinheiro está: saldo em cima, o que já tem dono no meio,
+   o que sobra livre embaixo */
+.cascata {
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  padding: 4px 14px;
+  margin-bottom: 8px;
+}
+
+.resumo-positivo {
+  color: var(--ok);
+}
+
+/* A conta a receber é dinheiro entrando: a barra lateral verde diferencia da
+   despesa num relance, sem precisar ler */
+.despesa.receita {
+  border-left: 3px solid var(--ok);
+}
+
+.despesa.receita.vencida {
+  border-left-color: var(--error);
+}
+
+/* Retirada é dinheiro saindo para os sócios: barra lateral própria, para não
+   se confundir nem com despesa nem com conta a receber */
+.despesa.retirada {
+  border-left: 3px solid var(--accent);
+}
+
+/* ----- Cartões de crédito ----- */
+
+/* O formulário de cartão vive dentro dos Ajustes: a borda separa do resto */
+.bloco-cartao {
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 16px;
+}

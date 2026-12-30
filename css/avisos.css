@@ -1,0 +1,412 @@
+/* Campos de texto longo, mouse e teclado, avisos (toast, erro, atualização), lembretes, conexão e rodapé do menu. */
+
+textarea {
+  /* block: em linha, sobrava um vão de "pé de letra" embaixo do campo. */
+  display: block;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--borda);
+  background: var(--campo);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 1rem;
+  margin-bottom: 16px;
+  resize: vertical;
+}
+
+/* Cresce conforme o texto, com a altura vinda do app.js. A rolagem interna
+   fica escondida de propósito: campo travado não deixa rolar, então quem cresce
+   é o campo. Sem alça de arrastar, que também não funciona travada. */
+textarea.auto-altura {
+  resize: none;
+  overflow: hidden;
+}
+
+textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+button {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: none;
+  /* Visual v2: o botão principal ganhou um degradê leve (claro em cima), que dá volume sem mudar a cor da marca.
+     As variantes (secundário, perigo, opções...) trocam o "background" inteiro, então continuam como eram. */
+  background: var(--grad-accent);
+  color: white;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  /* o destaque padrão de toque do celular (um retângulo sólido cobrindo
+     o botão por um instante) fica estranho em cima das cores próprias
+     de cada botão -- tira e deixa só o :active (scale) abaixo */
+  -webkit-tap-highlight-color: transparent;
+  transition: filter var(--transicao), transform var(--transicao), border-color var(--transicao), background var(--transicao);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Só em quem tem mouse de verdade: no toque, :hover gruda ligado depois do
+   dedo sair, e o botão ficava "aceso" até a próxima tocada em outro lugar. */
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled):hover {
+    filter: brightness(1.08);
+  }
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.98);
+  filter: brightness(0.96);
+}
+
+/* Contorno próprio pra quem navega só com teclado (Tab) -- sem isto, cada
+   navegador desenha o seu padrão em cima do tema escuro, que varia de quase
+   invisível a destoante. :focus-visible só aparece por teclado, nunca ao
+   clicar com o mouse/tocar na tela. */
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.status {
+  margin-top: 18px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  display: none;
+}
+
+.status.show {
+  display: block;
+}
+
+.status.ok {
+  background: rgba(62, 207, 142, 0.15);
+  color: var(--ok);
+}
+
+.status.error {
+  background: rgba(229, 72, 77, 0.15);
+  color: var(--error);
+}
+
+.status.loading {
+  background: rgba(160, 160, 160, 0.15);
+  color: var(--muted);
+}
+
+/* Confirmação rápida e discreta (ex: "Chamado #12 criado!") -- flutua por
+   cima de tudo, alguns segundos, e some sozinha. Não trava nada: quem quer
+   seguir usando o app nem precisa esperar ela sumir. */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translate(-50%, 8px);
+  background: var(--ok);
+  color: #08130d;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  /* Acima do balão de lembrete (52) e do menu da Agenda (55): o "Desfazer"
+     do aviso não pode ficar escondido atrás de nada. */
+  z-index: 60;
+  /* Centralizado com left:50%, sem isto ele só podia usar metade da tela e
+     quebrava o texto em várias linhas à toa. */
+  width: max-content;
+  max-width: 90vw;
+  text-align: center;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Rede de segurança pra erro inesperado -- faixa no topo, não some sozinha
+   (diferente do toast, que é uma confirmação e passa rápido). Fica escondida
+   o tempo todo; só aparece no caso raro de algo quebrar de verdade. */
+.erro-inesperado {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--error);
+  color: white;
+  font-size: 0.85rem;
+  font-weight: 600;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.erro-inesperado #erro-inesperado-recarregar {
+  width: auto;
+  padding: 5px 12px;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 0.8rem;
+}
+
+.erro-inesperado #erro-inesperado-recarregar:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+/* Mesma faixa no topo, mesmo formato -- só a cor muda (aviso, não erro) e
+   nunca recarrega sozinha, só quando tocada. z-index um degrau abaixo do
+   erro, pro caso raríssimo dos dois coincidirem. */
+.atualizacao-disponivel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 99;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--accent);
+  color: white;
+  font-size: 0.85rem;
+  font-weight: 600;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.atualizacao-disponivel #atualizacao-aplicar {
+  width: auto;
+  padding: 5px 12px;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 0.8rem;
+}
+
+.atualizacao-disponivel #atualizacao-aplicar:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+/* ----- Lembretes flutuantes (chamados chegando, atrasados, resumo das 6h) -----
+   Canto oposto ao toast (que é embaixo, no centro) pra nunca disputar espaço
+   com ele. Fixo em qualquer aba -- é o objetivo do recurso: avisar não
+   importa em qual tela do sistema a pessoa esteja. */
+.lembrete-balao {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 52;
+  width: min(320px, calc(100vw - 32px));
+  max-height: min(340px, calc(100vh - 90px));
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.lembrete-balao.hidden {
+  /* Sobrescreve o .hidden genérico (display:none) de propósito: sair com uma
+     transição de opacidade/posição fica menos abrupto que sumir sem aviso --
+     mesma ideia do .toast, só que aqui o conteúdo pode ter texto pra ler. */
+  display: flex;
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+}
+
+.lembrete-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 8px 10px 14px;
+  border-bottom: 1px solid var(--borda);
+  flex-shrink: 0;
+}
+
+.lembrete-topo-acoes {
+  display: flex;
+  gap: 2px;
+}
+
+.lembrete-botao-icone {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.lembrete-botao-icone:hover {
+  background: var(--borda);
+  color: var(--text);
+}
+
+.lembrete-lista {
+  overflow-y: auto;
+  padding: 6px 14px 12px;
+}
+
+.lembrete-item {
+  width: 100%;
+  margin: 6px 0 0;
+  padding: 9px 10px;
+  text-align: left;
+  font-size: 0.83rem;
+  line-height: 1.4;
+  background: rgba(137, 137, 137, 0.1);
+  border: none;
+  border-radius: 8px;
+  color: var(--text);
+}
+
+.lembrete-item:first-child {
+  margin-top: 0;
+}
+
+button.lembrete-item:hover {
+  background: rgba(137, 137, 137, 0.2);
+}
+
+/* Atrasado é o único que pede atenção diferente -- os outros dois (chegando,
+   resumo do dia) são avisos neutros, não pendências. */
+.lembrete-item.atrasado {
+  background: rgba(245, 166, 35, 0.14);
+}
+
+/* Minimizado: só uma pílula com a contagem, no mesmo canto. */
+.lembrete-pill {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 52;
+  width: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--accent);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.lembrete-pill:hover {
+  background: #323232;
+}
+
+/* ----- Indicador de conexão com o n8n ----- */
+.conexao {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.conexao-ponto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+  flex-shrink: 0;
+}
+
+.conexao.offline .conexao-ponto {
+  background: var(--error);
+}
+
+.conexao.offline .conexao-texto {
+  color: var(--error);
+}
+
+/* Em tela estreita o texto sai e fica só a bolinha, que já diz o essencial */
+@media (max-width: 420px) {
+  .conexao-texto {
+    display: none;
+  }
+}
+
+/* ----- Rodapé do menu: Sair e versão ----- */
+.sidebar-rodape {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--borda);
+}
+
+.sidebar-item.sair {
+  color: var(--error);
+}
+
+.sidebar-item.sair.confirmando {
+  background: rgba(229, 72, 77, 0.15);
+}
+
+/* Passar o mouse no Sair mantém o vermelho (a regra geral clareia o texto). */
+@media (hover: hover) and (pointer: fine) {
+  .sidebar-item.sair:not(:disabled):hover {
+    color: var(--error);
+    background: rgba(229, 72, 77, 0.1);
+  }
+}
+
+.versao-app {
+  margin: 10px 0 0;
+  padding: 0 12px;
+  font-size: 0.7rem;
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+.usuario-conectado {
+  margin: 0 0 6px;
+  padding: 0 12px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ----- Entrada por e-mail e senha ----- */
+.entrando {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.sessao-expirada #sessao-expirada-entrar {
+  width: auto;
+  padding: 5px 12px;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 0.8rem;
+}
+
+.sessao-expirada #sessao-expirada-entrar:hover {
+  background: rgba(255, 255, 255, 0.32);
+}

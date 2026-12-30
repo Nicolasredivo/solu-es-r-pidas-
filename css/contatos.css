@@ -1,0 +1,454 @@
+/* Contatos, sindicaturas, administradoras e e-mails. */
+
+/* ----- Cadastro de contatos -----
+   Celular: formulário em cima, lista embaixo. Computador largo: lado a lado,
+   com o formulário parado no alto enquanto a lista rola. Espaços em
+   múltiplos de 4px, cores só pelas variáveis do :root. */
+.contatos-layout {
+  display: grid;
+  gap: 32px;
+  margin-top: 16px;
+}
+
+.contatos-secao-titulo {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 16px;
+}
+
+.contatos-total {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.ct-ajuda {
+  margin: -8px 0 16px;
+  font-size: 0.8rem;
+}
+
+/* O "+" do e-mail tem o mesmo tamanho do "×", mas na cor de ação. */
+.remover-canal.ct-mais {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .remover-canal.ct-mais:hover {
+    background: rgba(137, 137, 137, 0.12);
+    filter: none;
+  }
+}
+
+/* Empresas escolhidas: uma etiqueta por linha, com o "×" de tirar. */
+.ct-empresas-escolhidas {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ct-empresa-escolhida {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 4px 4px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: rgba(137, 137, 137, 0.1);
+}
+
+.ct-empresa-nome {
+  overflow-wrap: anywhere;
+}
+
+.ct-empresa-escolhida .remover-canal {
+  border-color: transparent;
+}
+
+.ct-acoes-edicao {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ct-acoes-edicao button {
+  flex: 1;
+}
+
+/* Linha de baixo de uma sugestão (razão social, "inativo"). */
+.sugestao-detalhe {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.contatos-lista-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.contatos-lista-topo .contatos-secao-titulo {
+  margin-bottom: 12px;
+}
+
+.contatos-lista-topo button {
+  width: auto;
+  padding: 8px 12px;
+}
+
+/* Busca + botão Filtros na mesma linha; a barra de filtros abre embaixo. */
+.ct-busca-linha {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.ct-busca-linha input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.ct-busca-linha .botao-secundario {
+  width: auto;
+  flex-shrink: 0;
+  padding: 0 14px;
+}
+
+.ct-busca-linha .botao-secundario.ligado {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.ct-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -4px 0 16px;
+}
+
+.ct-filtro {
+  width: auto;
+  padding: 8px 14px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+/* Filtro ligado: fundo escuro (a "sombra" que o dono pediu). */
+.ct-filtro[aria-pressed="true"] {
+  background: #161616;
+  border-color: var(--accent);
+  color: var(--text);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+/* Consultar sindicaturas: um cartão por sindicatura, com quem trabalha nela. */
+.sind-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--campo);
+}
+
+.sind-item-nome {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Texto que se edita tocando nele (nome, e-mails), sem botão "Editar": parece
+   texto, e o mouse por cima sublinha, mostrando que dá para mexer. */
+.sind-item .editavel {
+  width: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  line-height: inherit;
+  text-align: left;
+}
+
+.sind-item button.sind-item-nome {
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.sind-item button.sind-item-vazio {
+  font-weight: 400;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sind-item .editavel:not(:disabled):hover {
+    filter: none;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+  }
+}
+
+.sind-item-contatos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sind-item-contatos li {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(137, 137, 137, 0.12);
+  color: var(--text);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.sind-item-contatos .sind-item-funcao {
+  color: var(--muted);
+}
+
+.sind-item-vazio {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* Nome + "Editar nome" / "Excluir" no topo de cada sindicatura/administradora. */
+.sind-item-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.sind-item-acoes {
+  display: flex;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.sind-item-acoes .link-button,
+.adm-emails-linha .link-button {
+  margin-top: 0;
+}
+
+.sind-item-acoes .sind-excluir {
+  color: var(--error);
+}
+
+/* Armado: vira um botão vermelho com texto branco (o .confirmando geral perdia para a cor do
+   texto acima e ficava vermelho em cima de vermelho). */
+.sind-item-acoes .sind-excluir.confirmando {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--error);
+  color: white;
+  font-weight: 700;
+}
+
+/* Aviso do "Excluir": linha própria embaixo do nome, sem a margem negativa do .doc-hint. */
+.sind-item-aviso {
+  margin: 6px 0 0;
+}
+
+.sind-renomear input[type="text"] {
+  margin-bottom: 6px;
+}
+
+/* E-mails da administradora + "Editar e-mails" na mesma linha (quebra no celular). */
+.adm-emails-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.adm-emails-linha .sind-item-vazio {
+  overflow-wrap: anywhere;
+}
+
+.adm-emails-linha .link-button {
+  flex-shrink: 0;
+}
+
+.adm-editor {
+  padding: 10px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: rgba(137, 137, 137, 0.06);
+}
+
+.adm-editor-botoes {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.adm-editor-botoes button {
+  flex: 1;
+  padding: 9px 12px;
+  font-size: 0.9rem;
+}
+
+.adm-editor .doc-hint:empty {
+  display: none;
+}
+
+/* Cabeçalho de cada grupo quando a lista está agrupada por empresa. */
+.contatos-grupo {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 0 2px;
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.contatos-grupo:first-child {
+  margin-top: 0;
+}
+
+.contatos-grupo-total {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.contatos-lista {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.contato-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  text-align: left;
+  background: var(--campo);
+  border: 1px solid var(--borda);
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.contato-item.editando {
+  border-color: var(--accent);
+  background: rgba(137, 137, 137, 0.1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .contato-item:not(:disabled):hover {
+    border-color: var(--accent);
+    filter: none;
+  }
+}
+
+.contato-item-nome {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.contato-item-linha {
+  color: var(--muted);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.contato-item-tag {
+  margin-left: 4px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: rgba(160, 160, 160, 0.15);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+/* Esqueleto enquanto a lista carrega: o lugar dos contatos já aparece, sem
+   a tela "pular" quando eles chegam. */
+.contato-esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+
+.contato-esqueleto span {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #2e2e2e 25%, #3c3c3c 50%, #2e2e2e 75%);
+  background-size: 300% 100%;
+  animation: contato-esqueleto 1.4s ease-in-out infinite;
+}
+
+.contato-esqueleto span:first-child {
+  width: 55%;
+}
+
+.contato-esqueleto span:last-child {
+  width: 80%;
+}
+
+@keyframes contato-esqueleto {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contato-esqueleto span {
+    animation: none;
+  }
+}
+
+@media (min-width: 1100px) {
+  #page-contatos {
+    max-width: 1100px;
+  }
+
+  .contatos-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 40px;
+  }
+
+  /* Parado logo abaixo da barra do topo (que também é fixa). */
+  .contatos-layout > .contatos-secao-form {
+    position: sticky;
+    top: 80px;
+  }
+}
+
+/* Listas de telefone/e-mail: cada linha já tem 8px embaixo; mais 8px aqui
+   fecham os 16px de distância de qualquer campo até o próximo rótulo. */
+.contatos-secao .contato-whatsapps,
+.contatos-secao .contato-emails {
+  margin-bottom: 8px;
+}
+
+/* "Contato de: ..." na lista de contatos: informação de apoio, menor. */
+.contato-item-clientes {
+  font-size: 0.8rem;
+}

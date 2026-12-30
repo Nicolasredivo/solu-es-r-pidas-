@@ -1,0 +1,494 @@
+/* Visual geral (V2): fundo, menu, títulos, movimento, botões, foco, listas e avisos. */
+
+/* =====================================================================================================
+   VISUAL V2 (16/11/2026)
+   Pedido do dono: mais capricho no visual do sistema todo, sem mexer no que já funciona. Daqui até o
+   fim do arquivo é só aparência (cor, sombra, movimento): nada aqui muda tamanho de campo, ordem de
+   tela ou comportamento. Junto com este bloco mudaram: as variáveis "v2" do :root, o fundo do botão
+   principal (degradê) e a página Início (sistema.html + desenharInicio no app.js).
+   Onde podia brigar com um estilo que já existia, a regra vai dentro de :where(), que tem o menor
+   peso possível: qualquer regra antiga continua ganhando.
+   Para voltar ao que era: C:\Users\rediv\banco-solucoes\copias-visual-2026-11-16 (ou o commit 22cc1c7).
+   ===================================================================================================== */
+
+/* --- Fundo com profundidade: dois clarões bem suaves (azul no alto à direita, lilás embaixo à esquerda),
+   presos à tela. Ficam atrás de tudo e não recebem toque. --- */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 520px at 88% -8%, rgba(137, 137, 137, 0.14), transparent 62%),
+    radial-gradient(760px 480px at -6% 104%, rgba(108, 108, 108, 0.11), transparent 60%);
+}
+
+/* --- Barra de cima "de vidro": o conteúdo passa por baixo, desfocado. --- */
+.topbar {
+  background: rgba(36, 36, 36, 0.78);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: none;
+  border-bottom: 1px solid var(--borda-suave);
+}
+
+.menu-button {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* --- Menu: fundo em degradê e cada área com a sua cor (o ícone sempre; o nome quando é a tela aberta).
+   A mesma cor aparece no quadradinho ao lado do título da página: o olho aprende "verde = Financeiro". --- */
+.sidebar {
+  background: linear-gradient(180deg, #1b2039 0%, #151930 100%);
+}
+
+.sidebar-item {
+  --sec: var(--accent);
+  --sec-rgb: 91, 141, 239;
+}
+
+.sidebar-item[data-page="inicio"] { --sec: #5b8def; --sec-rgb: 91, 141, 239; }
+.sidebar-item[data-page="cadastro"] { --sec: #c084fc; --sec-rgb: 192, 132, 252; }
+.sidebar-item[data-page="contatos"] { --sec: #c084fc; --sec-rgb: 192, 132, 252; }
+.sidebar-item[data-page="emails"] { --sec: #c084fc; --sec-rgb: 192, 132, 252; }
+.sidebar-item[data-page="sindicatura"] { --sec: #c084fc; --sec-rgb: 192, 132, 252; }
+.sidebar-item[data-page="administradoras"] { --sec: #c084fc; --sec-rgb: 192, 132, 252; }
+.sidebar-item[data-page="financeiro"] { --sec: #34d399; --sec-rgb: 52, 211, 153; }
+.sidebar-item[data-page="chamados"] { --sec: #fbbf24; --sec-rgb: 251, 191, 36; }
+.sidebar-item[data-page="agenda"] { --sec: #22d3ee; --sec-rgb: 34, 211, 238; }
+.sidebar-item[data-page="atendimento"] { --sec: #fb7185; --sec-rgb: 251, 113, 133; }
+.sidebar-item[data-page="documentos"] { --sec: #818cf8; --sec-rgb: 129, 140, 248; }
+.sidebar-item[data-page="veiculo"] { --sec: #2dd4bf; --sec-rgb: 45, 212, 191; }
+.sidebar-item[data-page="usuarios"] { --sec: #94a3b8; --sec-rgb: 148, 163, 184; }
+
+.sidebar-item[data-page] > .sidebar-icone,
+.sidebar-grupo-cabecalho > .sidebar-icone {
+  color: var(--sec);
+}
+
+.sidebar-grupo-cabecalho {
+  --sec: #c084fc;
+  --sec-rgb: 192, 132, 252;
+}
+
+.sidebar-item.active {
+  background: rgba(var(--sec-rgb), 0.14);
+  color: var(--sec);
+}
+
+.sidebar-item.active::before {
+  background: var(--sec);
+}
+
+.sidebar-grupo:has(.sidebar-item.active) .sidebar-grupo-cabecalho {
+  color: var(--sec);
+}
+
+.sidebar-rodape {
+  border-top-color: var(--borda-suave);
+}
+
+/* A versão vira uma etiqueta discreta, em vez de um texto solto. */
+.versao-app {
+  display: inline-block;
+  margin: 10px 12px 0;
+  padding: 2px 9px;
+  border: 1px solid var(--borda-suave);
+  border-radius: 999px;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Cartão de cada página: degradê leve, contorno fino e sombra mais funda (parece "pousado" no fundo). --- */
+.card.page {
+  background: linear-gradient(180deg, #2b2b2b 0%, #262626 100%);
+  border: 1px solid var(--borda-suave);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), var(--sombra-2);
+}
+
+/* --- Título de cada página com o ícone e a cor da área (os mesmos do menu). --- */
+.page {
+  --pg-rgb: 137, 137, 137;
+  --pg-ic: none;
+}
+
+#page-inicio { --pg-rgb: 137, 137, 137; --pg-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23898989' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 11 12 4l8.5 7'/%3E%3Cpath d='M5.5 9.5V20h13V9.5'/%3E%3Cpath d='M10 20v-5.5h4V20'/%3E%3C/svg%3E"); }
+#page-cadastro { --pg-rgb: 153, 153, 153; --pg-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999999' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8.5' r='3.5'/%3E%3Cpath d='M2.5 20c.6-3.6 3.2-5.8 6.5-5.8s5.9 2.2 6.5 5.8'/%3E%3Cpath d='M15.5 5.2a3.5 3.5 0 0 1 0 6.6'/%3E%3Cpath d='M18 14.6c1.9.7 3.1 2.6 3.5 5.4'/%3E%3C/svg%3E"); }
+#page-contatos { --pg-rgb: 153, 153, 153; --pg-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999999' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8.5' r='3.5'/%3E%3Cpath d='M2.5 20c.6-3.6 3.2-5.8 6.5-5.8s5.9 2.2 6.5 5.8'/%3E%3Cpath d='M15.5 5.2a3.5 3.5 0 0 1 0 6.6'/%3E%3Cpath d='M18 14.6c1.9.7 3.1 2.6 3.5 5.4'/%3E%3C/svg%3E"); }
+#page-emails { --pg-rgb: 153, 153, 153; --pg-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999999' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8.5' r='3.5'/%3E%3Cpath d='M2.5 20c.6-3.6 3.2-5.8 6.5-5.8s5.9 2.2 6.5 5.8'/%3E%3Cpath d='M15.5 5.2a3.5 3.5 0 0 1 0 6.6'/%3E%3Cpath d='M18 14.6c1.9.7 3.1 2.6 3.5 5.4'/%3E%3C/svg%3E"); }
+#page-sindicatura { --pg-rgb: 153, 153, 153; --pg-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999999' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8.5' r='3.5'/%3E%3Cpath d='M2.5 20c.6-3.6 3.2-5.8 6.5-5.8s5.9 2.2 6.5 5.8'/%3E%3Cpath d='M15.5 5.2a3.5 3.5 0 0 1 0 6.6'/%3E%3Cpath d='M18 14.6c1.9.7 3.1 2.6 3.5 5.4'/%3E%3C/svg%3E"); }
+#page-administradoras { --pg-rgb: 153, 153, 153; --pg-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999999' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8.5' r='3.5'/%3E%3Cpath d='M2.5 20c.6-3.6 3.2-5.8 6.5-5.8s5.9 2.2 6.5 5.8'/%3E%3Cpath d='M15.5 5.2a3.5 3.5 0 0 1 0 6.6'/%3E%3Cpath d='M18 14.6c1.9.7 3.1 2.6 3.5 5.4'/%3E%3C/svg%3E"); }
+#page-financeiro { --pg-rgb: 173, 173, 173; --pg-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23adadad' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9.5a1.5 1.5 0 0 1-1.5 1.5H5.5A1.5 1.5 0 0 1 4 18.5z'/%3E%3Cpath d='M4 7.5 15.5 4v3.5'/%3E%3Cpath d='M15.5 13.75h1.5'/%3E%3C/svg%3E"); }
+#page-chamados { --pg-rgb: 193, 193, 193; --pg-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c1c1c1' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='4.5' width='14' height='16.5' rx='2'/%3E%3Cpath d='M9 3h6v3H9z'/%3E%3Cpath d='M9 11.5h6M9 15.5h4'/%3E%3C/svg%3E"); }
+#page-agenda { --pg-rgb: 175, 175, 175; --pg-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23afafaf' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E"); }
+#page-atendimento { --pg-rgb: 144, 144, 144; --pg-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23909090' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15.5 3.5a4.5 4.5 0 0 0-4.2 6.1L4 16.9A2.1 2.1 0 0 0 7 19.9l7.3-7.3a4.5 4.5 0 0 0 6.1-4.2l-2.9 2.9-2.4-.6-.6-2.4z'/%3E%3C/svg%3E"); }
+#page-documentos { --pg-rgb: 145, 145, 145; --pg-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23919191' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h8l5 5v13H6z'/%3E%3Cpath d='M14 3v5h5'/%3E%3Cpath d='M9 13h7M9 17h5'/%3E%3C/svg%3E"); }
+#page-veiculo { --pg-rgb: 175, 175, 175; --pg-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23afafaf' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 16.5V12l2.5-5h7l2 4H20a1 1 0 0 1 1 1v4.5h-2'/%3E%3Cpath d='M8.5 16.5h7'/%3E%3Cpath d='M3 16.5h1.5'/%3E%3Ccircle cx='6.5' cy='16.5' r='2'/%3E%3Ccircle cx='17.5' cy='16.5' r='2'/%3E%3Cpath d='M5.5 11h9'/%3E%3C/svg%3E"); }
+#page-usuarios { --pg-rgb: 161, 161, 161; --pg-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a1a1a1' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4.5 20.5c.8-3.8 3.9-6 7.5-6s6.7 2.2 7.5 6'/%3E%3C/svg%3E"); }
+
+.page h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.4rem;
+  letter-spacing: -0.01em;
+}
+
+/* Botão "Atualizar" no título (Início e Financeiro, 22/11/2026): à direita, no tamanho dos botões normais. */
+.page h1 .botao-atualizar-tudo {
+  margin-left: auto;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  padding: 7px 14px;
+  width: auto;
+  flex: none;
+}
+/* 28/11/2026 (dono): mais destacado, azul, com o símbolo que gira enquanto atualiza. */
+.page h1 button.botao-atualizar-tudo {
+  display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px;
+  border: 1px solid var(--accent); border-radius: 999px; box-shadow: none;
+  background: rgba(137, 137, 137, 0.16); color: var(--accent);
+}
+.page h1 button.botao-atualizar-tudo svg { flex: none; }
+.page h1 button.botao-atualizar-tudo.girando svg { animation: v2-gira 0.9s linear infinite; }
+.page h1 button.botao-atualizar-tudo:disabled { opacity: 0.85; cursor: default; }
+@media (hover: hover) and (pointer: fine) {
+  .page h1 button.botao-atualizar-tudo:not(:disabled):hover { background: rgba(137, 137, 137, 0.28); filter: none; }
+}
+
+.page h1::before {
+  content: "";
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  border: 1px solid rgba(var(--pg-rgb), 0.3);
+  background: var(--pg-ic) center / 21px 21px no-repeat, linear-gradient(135deg, rgba(var(--pg-rgb), 0.22), rgba(var(--pg-rgb), 0.07));
+}
+
+/* --- Movimento: a página (e a aba) que abre aparece suave, em vez de "pular" na tela. Sem
+   "forwards": quando termina, não sobra nada preso ao elemento (um deslocamento que fica preso muda
+   onde os avisos fixos se penduram). A Agenda mede posições na tela ao abrir: lá é só o clarear. --- */
+@keyframes v2-entra {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@keyframes v2-aparece {
+  from { opacity: 0; }
+}
+
+@keyframes v2-janela {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+}
+
+.page {
+  animation: v2-entra 0.24s ease;
+}
+
+#page-agenda,
+.subpage,
+.subpage-fin,
+.subpage-doc {
+  animation: v2-aparece 0.2s ease;
+}
+
+/* Janelas por cima da tela (visualizador de arquivo, "salvar antes de sair?") chegam com um leve crescer,
+   e o fundo atrás delas fica desfocado. */
+.arq-caixa,
+dialog.dialogo[open] {
+  animation: v2-janela 0.2s ease;
+}
+
+.arq-modal {
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+dialog.dialogo::backdrop {
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+dialog.dialogo {
+  background: linear-gradient(180deg, #2c2c2c 0%, #262626 100%);
+  border: 1px solid var(--borda);
+}
+
+.arq-caixa {
+  box-shadow: var(--sombra-2);
+}
+
+/* --- Botões, abas e opções: o escolhido ganha o degradê da marca e uma sombra da própria cor. --- */
+.subtabs {
+  border: 1px solid var(--borda-suave);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.subtab.active,
+.subtab-fin.active,
+.subtab-doc.active,
+.opcao.active {
+  background: var(--grad-accent);
+  box-shadow: 0 4px 12px -4px rgba(127, 127, 127, 0.6);
+}
+
+.nav-voltar {
+  border-radius: 999px;
+  padding: 6px 14px 6px 10px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  transition: border-color var(--transicao), color var(--transicao), background var(--transicao);
+}
+
+.nav-voltar svg {
+  transition: transform var(--transicao);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nav-voltar:hover svg {
+    transform: translateX(-2px);
+  }
+
+  .botao-secundario:not(.botao-perigo):not(:disabled):hover {
+    background: rgba(137, 137, 137, 0.07);
+  }
+
+  .botao-link:hover {
+    background: rgba(137, 137, 137, 0.1);
+  }
+}
+
+.botao-link {
+  transition: background var(--transicao);
+}
+
+/* --- Foco: quem navega pelo teclado enxerga onde está; o campo em edição ganha um anel azul suave.
+   Campo só de leitura (cadastro fechado para edição) não acende. --- */
+:where(button, a, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+:where(input, select, textarea) {
+  transition: border-color var(--transicao), box-shadow var(--transicao);
+}
+
+:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select, textarea):not([readonly]):not(:disabled):focus {
+  box-shadow: var(--anel);
+}
+
+/* --- Listas: o item sob o mouse responde (contorno azul e uma sombra curta); as pastas levantam um pouco. --- */
+:where(.moldura) {
+  background: rgba(255, 255, 255, 0.015);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nf-item,
+  .arq-arquivo,
+  .arq-pasta,
+  .inicio-atalho {
+    transition: border-color var(--transicao), box-shadow var(--transicao), transform var(--transicao);
+  }
+
+  .nf-item:not(.nf-item-cancelada):hover,
+  .arq-arquivo:hover {
+    border-color: rgba(137, 137, 137, 0.45);
+    box-shadow: var(--sombra-1);
+  }
+
+  .arq-pasta:not(.breve):hover {
+    transform: translateY(-2px);
+    box-shadow: var(--sombra-1);
+  }
+}
+
+/* --- Avisos: "carregando" ganha uma rodinha girando; certo e errado ganham uma barra da própria cor. --- */
+@keyframes v2-gira {
+  to { transform: rotate(360deg); }
+}
+
+.status.loading::before {
+  content: "";
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: v2-gira 0.7s linear infinite;
+}
+
+.status.ok,
+.status.error {
+  box-shadow: inset 3px 0 0 currentColor;
+}
+
+.toast {
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.65);
+}
+
+/* "Cancelar nota" é ação sem volta: fica pequeno e à direita, sem disputar atenção com Ver/Baixar PDF. */
+.nf-acoes > .nf-botao-cancelar {
+  flex: 0 1 auto;
+  margin-left: auto;
+  padding: 8px 14px;
+  font-size: 0.82rem;
+}
+
+/* --- Conexão: a bolinha verde "respira" enquanto o servidor responde. --- */
+@keyframes v2-pulso {
+  0% { box-shadow: 0 0 0 0 rgba(62, 207, 142, 0.55); }
+  70%, 100% { box-shadow: 0 0 0 7px rgba(62, 207, 142, 0); }
+}
+
+.conexao:not(.offline) .conexao-ponto {
+  animation: v2-pulso 2.4s ease-out infinite;
+}
+
+/* --- Barras de rolagem finas e escuras (as do Windows, claras e largas, destoavam), e a cor da seleção. --- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #464646 transparent;
+}
+
+::selection {
+  background: rgba(137, 137, 137, 0.35);
+}
+
+/* --- Início: saudação com o nome de quem entrou e atalhos para as telas mais usadas (cada um com a cor
+   da sua área). Os atalhos só fazem o mesmo toque do menu. --- */
+.inicio-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 22px;
+  padding: 20px;
+  border-radius: 14px;
+  border: 1px solid rgba(137, 137, 137, 0.25);
+  background:
+    radial-gradient(420px 170px at 100% 0%, rgba(137, 137, 137, 0.24), transparent 70%),
+    linear-gradient(135deg, rgba(137, 137, 137, 0.1), rgba(108, 108, 108, 0.08));
+}
+
+.inicio-sauda {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.inicio-data {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.inicio-data::first-letter {
+  text-transform: uppercase;
+}
+
+.inicio-rotulo {
+  margin: 0 0 10px 2px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.inicio-atalhos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.inicio-atalho {
+  --cor: 137, 137, 137;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 14px;
+  text-align: left;
+  border-radius: 14px;
+  background: #212121;
+  border: 1px solid var(--borda-suave);
+  color: var(--text);
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.inicio-atalho-ic {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: rgba(var(--cor), 0.15);
+  border: 1px solid rgba(var(--cor), 0.3);
+  color: rgb(var(--cor));
+}
+
+.inicio-atalho-ic svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.inicio-atalho small {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* Celular: os atalhos ficam em duas colunas (um por linha deixava a tela comprida demais). */
+@media (max-width: 600px) {
+  .inicio-atalhos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .inicio-atalho {
+    padding: 12px;
+    gap: 10px;
+    font-size: 0.92rem;
+  }
+
+  .inicio-hero {
+    padding: 16px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .inicio-atalho:not(:disabled):hover {
+    filter: none;
+    transform: translateY(-2px);
+    border-color: rgba(var(--cor), 0.55);
+    box-shadow: var(--sombra-1);
+  }
+}
+
+/* --- Quem pediu menos movimento no aparelho (acessibilidade) não recebe as animações. --- */
+@media (prefers-reduced-motion: reduce) {
+  .page,
+  #page-agenda,
+  .subpage,
+  .subpage-fin,
+  .subpage-doc,
+  .arq-caixa,
+  dialog.dialogo[open],
+  .conexao:not(.offline) .conexao-ponto {
+    animation: none;
+  }
+}

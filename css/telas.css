@@ -1,0 +1,441 @@
+/* Tamanhos de tela: Início no computador, letra que cresce, barra de baixo do celular e tela larga de verdade. */
+
+/* =====================================================================================================
+   INÍCIO NO COMPUTADOR (22/11/2026, pedido do dono): em tela larga o painel ocupa o espaço vazio dos lados.
+   Só vale a partir de 1280px; celular e tablet continuam iguais. Cartões em 3 colunas: (agenda + contas a
+   pagar) | (limite do MEI + faturamento) | últimas notas; mais respiro entre os blocos.
+   ===================================================================================================== */
+@media (min-width: 1280px) {
+  /* Todas as telas (22/11/2026, "faz nas outras abas tbm" e "ainda ta sobrando uma porrada de espaço"): a página
+     ocupa a largura toda que sobra ao lado do menu, em qualquer monitor (o dono usa um ultrawide de 3440px). */
+  .page,
+  #page-inicio,
+  #page-contatos,
+  #page-veiculo {
+    max-width: none;
+    padding: 32px 36px;
+  }
+
+  /* Formulários (campos um embaixo do outro) não esticam até 1640px: campo de 1,5 m é ruim de ler e de preencher.
+     Ficam com largura confortável, centralizados; as listas e painéis é que ocupam a tela toda. */
+  #form-entidade, #adm-form, #sind-form, #em-form, #chamado-form, #chamado-editar-box,
+  #form-documento, #form-nota, #form-convite {
+    max-width: 920px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* Chamados: os cartões viram grade (2 a 3 por linha) em vez de faixas esticadas de ponta a ponta. */
+  #lista-chamados-sem-data,
+  #lista-chamados-com-data,
+  #lista-chamados-andamento,
+  #lista-chamados-concluidos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+
+  #lista-chamados-sem-data > .chamado-card,
+  #lista-chamados-com-data > .chamado-card,
+  #lista-chamados-andamento > .chamado-card,
+  #lista-chamados-concluidos > .chamado-card {
+    margin: 0;
+  }
+
+  #page-inicio .inicio-hero {
+    margin-bottom: 26px;
+    padding: 24px 28px;
+  }
+
+  #page-inicio .painel-acoes {
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  #page-inicio .painel-acao {
+    flex: 1 1 0;
+    padding: 12px 16px;
+  }
+
+  #page-inicio .painel-kpis {
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  /* As colunas do celular "somem" e os cartões se encaixam numa grade de 3 x 2, cada linha com a mesma altura
+     (fica alinhado, sem vão): agenda | limite do MEI | últimas notas (alta) / contas a pagar | faturamento. */
+  #page-inicio .painel-grade {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+    /* Sem o Limite do MEI (agora abre pelo cartão "Cabe no MEI"): o faturamento ganha a largura de duas colunas. */
+    grid-template-areas: "hoje contas notas" "fat fat notas";
+    align-items: stretch;
+    gap: 18px;
+  }
+
+  #page-inicio .painel-coluna {
+    display: contents;
+  }
+
+  #page-inicio #painel-hoje { grid-area: hoje; }
+  #page-inicio #painel-contas { grid-area: contas; }
+  #page-inicio #painel-fat { grid-area: fat; }
+  #page-inicio #painel-notas { grid-area: notas; grid-column: auto; }
+
+  #page-inicio .inicio-atalhos {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 14px;
+  }
+}
+
+/* =====================================================================================================
+   22/11/2026 — três técnicas escolhidas pelo dono:
+   1) Letra que cresce com a tela no computador (clamp) + texto cinza um pouco mais claro (contraste).
+   2) Barra de baixo no celular com as telas mais usadas e o "+" de novo chamado (Bottom Tab Bar + FAB).
+   3) Aviso de servidor fora do ar, em qualquer tela, dizendo o que fazer (Offline State).
+   ===================================================================================================== */
+
+/* 1) Quase tudo no sistema é medido em rem: mudar a letra-base aumenta o texto todo junto, na proporção.
+      16px até 1280px de largura (celular e notebook pequeno ficam como estão); ~18px em 1920; teto de 20px. */
+@media (min-width: 1280px) {
+  html {
+    font-size: clamp(16px, 0.25vw + 13px, 20px);
+  }
+
+  :root {
+    --muted: #b0b0b0;
+    /* O menu cresce junto com a letra (senão "MANUTENÇÃO PREDIAL" quebra em duas linhas). */
+    --largura-menu: 16.5rem;
+  }
+}
+
+/* 3) Aviso do servidor: ocupa a linha de baixo da barra do topo (fica grudado nela ao rolar). */
+.topbar {
+  flex-wrap: wrap;
+}
+
+.aviso-servidor {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(229, 72, 77, 0.45);
+  background: rgba(229, 72, 77, 0.12);
+  color: var(--text);
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.aviso-servidor.hidden {
+  display: none;
+}
+
+.aviso-servidor svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--error);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.aviso-servidor span {
+  flex: 1;
+}
+
+.aviso-servidor button {
+  flex: none;
+  width: auto;
+  padding: 6px 12px;
+}
+
+/* 2) Barra de baixo: só no celular (abaixo de 768px, onde o menu vira ☰). */
+.barra-baixo {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .barra-baixo {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: end;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: rgba(22, 26, 46, 0.92);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    backdrop-filter: blur(14px) saturate(1.3);
+    border-top: 1px solid var(--borda-suave);
+  }
+
+  .barra-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    width: auto;
+    min-height: 52px;
+    padding: 6px 2px;
+    border: none;
+    border-radius: 12px;
+    background: none;
+    box-shadow: none;
+    color: var(--muted);
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+
+  .barra-item.hidden {
+    display: none;
+  }
+
+  .barra-item .sidebar-icone {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+  }
+
+  .barra-item.active {
+    color: var(--text);
+    background: rgba(91, 141, 239, 0.14);
+  }
+
+  .barra-item.active .sidebar-icone {
+    color: var(--accent);
+    stroke: var(--accent);
+  }
+
+  /* O "+" no meio, maior e destacado (FAB): a ação mais comum do dia. */
+  .barra-mais {
+    justify-self: center;
+    width: 54px;
+    height: 54px;
+    margin-bottom: 4px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--grad-accent);
+    box-shadow: 0 8px 20px -6px rgba(91, 141, 239, 0.7);
+    display: grid;
+    place-items: center;
+  }
+
+  .barra-mais svg {
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+  }
+
+  /* Espaço no fim de cada tela para nada ficar escondido atrás da barra; avisos e o sino sobem junto. */
+  .main-content {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .toast {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .lembrete-balao,
+  .lembrete-pill {
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Digitando: o teclado sobe e a barra sairia por cima do campo. Some enquanto um campo está em uso. */
+  body:has(input:focus, textarea:focus, select:focus) .barra-baixo {
+    display: none;
+  }
+}
+
+/* =====================================================================================================
+   TELA LARGA DE VERDADE (22/11/2026, "ainda ta sobrando uma porrada de espaço vazio na tela do pc"): o dono usa
+   um monitor ultrawide (3440px). A página já ocupa a largura toda (bloco "INÍCIO NO COMPUTADOR"); aqui cada tela
+   ganha mais colunas para o espaço ser usado com sentido, sem campo nem linha esticados de ponta a ponta.
+   Tudo em "min-width": celular e tablet não mudam.
+   ===================================================================================================== */
+
+/* PDFs e Notas: abaixo de 1800px tudo continua um embaixo do outro; a prévia do PDF só existe na tela larga. */
+.doc-previa {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  /* "Ir direto para": os atalhos se esticam e enchem a linha (antes sobrava o fim dela vazio). */
+  #page-inicio .inicio-atalhos {
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  }
+}
+
+@media (min-width: 1600px) {
+  /* Cadastros de contatos, administradoras, sindicaturas e e-mails: de uma faixa por linha para uma grade de cartões. */
+  .contatos-lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
+    align-items: start;
+  }
+}
+
+@media (min-width: 1800px) {
+  /* A receber: três colunas — boletos por dia + total a receber | notas e recibos sem boleto | todas as cobranças.
+     A última linha é flexível (1fr): as colunas compridas crescem para baixo sem abrir vão entre os cartões da 1ª. */
+  #cob-conteudo:not(.hidden) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "asaas asaas"
+      "fila fila";
+    column-gap: 18px;
+    align-items: start;
+  }
+  /* Boletos pagos (29/11/2026): uma linha própria entre os cartões e o "Precisa de você", só quando aparece. */
+  #cob-conteudo:not(.hidden):has(#cob-pagos:not(.hidden)) {
+    grid-template-areas:
+      "asaas asaas"
+      "pagos pagos"
+      "fila fila";
+  }
+  #cob-conteudo #cob-pagos { grid-area: pagos; }
+
+  #cob-conteudo #cob-asaas { grid-area: asaas; }
+  #cob-conteudo #cob-avisos { grid-area: fila; min-width: 0; }
+  #cob-conteudo #cob-periodo { grid-area: periodo; grid-column: 1 / -1; }
+  #cob-conteudo #cob-lista-bloco { grid-area: lista; }
+
+  /* PDFs: o formulário e, ao lado, a prévia do PDF (folha A4 inteira à vista, acompanhando a rolagem). */
+  .doc-lado-a-lado {
+    display: grid;
+    grid-template-columns: minmax(0, 1200px) min(46%, calc((100vh - 150px) * 0.72));
+    justify-content: center;
+    gap: 36px;
+    align-items: start;
+  }
+
+  .doc-lado-a-lado #form-documento {
+    max-width: none;
+    margin: 0;
+  }
+
+  .doc-previa {
+    display: block;
+    position: sticky;
+    top: 96px;
+  }
+
+  .doc-previa-cab {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .doc-previa iframe {
+    display: block;
+    width: 100%;
+    aspect-ratio: 210 / 297;
+    border: 1px solid var(--borda);
+    border-radius: 10px;
+    background: #fff;
+  }
+
+  /* Notas fiscais: formulário (e a conferência) à esquerda, notas emitidas à direita. */
+  .nf-lado-a-lado {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 36px;
+    align-items: start;
+  }
+
+  .nf-lado-a-lado #form-nota {
+    max-width: none;
+    margin: 0;
+  }
+
+  .nf-col-lista .nf-lista-titulo {
+    margin-top: 0;
+  }
+
+  /* Cadastro de cliente (Adicionar): as molduras lado a lado em vez de uma embaixo da outra. */
+  #form-entidade:not(.hidden) {
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 18px;
+    align-items: start;
+  }
+
+  #form-entidade > .lado-a-lado {
+    grid-column: span 2;
+  }
+}
+
+@media (min-width: 2000px) {
+  /* Veículo: o custo do km numa coluna e os cartões (combustível, pneus, manutenção, IPVA, seguro) em duas. */
+  .veiculo-custos-topo {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  .veiculo-custos-coluna {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+@media (min-width: 2200px) {
+  /* Início: os cinco cartões numa linha só (agenda | contas a pagar | limite do MEI | faturamento | últimas notas). */
+  #page-inicio .painel-grade {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-areas: "hoje contas fat notas";
+  }
+
+  /* Chamados: a lista e o "Criar chamado" lado a lado, sem precisar trocar de aba. */
+  #page-chamados:not(.hidden) {
+    display: grid;
+    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+    column-gap: 36px;
+    align-items: start;
+  }
+
+  #page-chamados > * {
+    grid-column: 1 / -1;
+  }
+
+  #page-chamados > .subtabs {
+    display: none;
+  }
+
+  #page-chamados > #subpage-ch-consultar {
+    grid-column: 1;
+  }
+
+  #page-chamados > #subpage-ch-criar {
+    grid-column: 2;
+  }
+
+  #page-chamados > #subpage-ch-consultar.hidden,
+  #page-chamados > #subpage-ch-criar.hidden {
+    display: block !important;
+  }
+
+  #page-chamados > #subpage-ch-criar::before {
+    content: "Novo chamado";
+    display: block;
+    margin: 0 0 12px;
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+
+  #page-chamados #chamado-form {
+    max-width: none;
+  }
+}
