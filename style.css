@@ -11600,17 +11600,27 @@ button.ext-periodo-botao{gap:12px;padding:9px 16px;font-size:.85rem;font-weight:
 #cob-extrato .rec-titulo{font-size:13.6px;font-weight:600;color:var(--muted)}
 /* "Extrato" ao lado do titulo Financeiro */
 #cob-extrato .rec-titulo{display:none}
-#page-financeiro:has(#cob-extrato:not(.hidden)) > h1::after{content:"Extrato";font-size:13.6px;font-weight:600;color:var(--muted);letter-spacing:0}
+/* Virou um elemento de verdade (span.ext-selo no sistema.html), para o editor de tela poder pegar e mexer só nele. */
+#page-financeiro .ext-selo{display:none}
+/* Bloco próprio (não faz mais parte do título): fica por cima dos cartões. Posição inicial aproximada; o dono ajusta no editor. */
+#page-financeiro:has(#cob-extrato:not(.hidden)) .ext-selo{display:block;position:absolute;top:13.4px;left:3028px;z-index:9000;width:max-content;font-size:15px;font-weight:700;color:var(--muted);letter-spacing:0}
 button.ext-periodo-botao{gap:8px;padding:5px 11px;font-size:.74rem;border-radius:8px}
 button.ext-periodo-botao svg{width:13px;height:13px}
 .ext-periodo-ate{font-size:.68rem}
+/* Bloco do título Financeiro: só o tamanho do conteúdo, não até o fim da tela (pedido do dono, 27/12/2026). */
+.page > h1{width:fit-content}
+/* Cartões CNPJ 1 / CNPJ 2 (topo do extrato): texto menor (pedido do dono, 27/12/2026). */
+#cob-extrato .ext-mini-card small{font-size:10.5px}
+#cob-extrato .ext-mini-card strong{font-size:12.5px}
 /* Extrato: periodo a esquerda e saldo (so leitura) no canto direito */
 .ext-topo{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:0 0 12px}
-.ext-topo .ext-periodo{margin:0}
+.ext-topo .ext-periodo{margin:0;position:relative;top:1px}
 .ext-saldo{display:flex;flex-direction:column;align-items:flex-end;gap:1px;margin-left:auto;padding:6px 12px;background:#222;border:1px solid #333;border-radius:9px}
 .ext-saldo small{font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#9a9a9a}
 .ext-saldo strong{font-size:.95rem;color:#43864f;font-variant-numeric:tabular-nums}
 .ext-saldo em{font-style:normal;font-size:.66rem;color:var(--aviso)}
+/* Card Saldo da primeira tela do Financeiro: borda invisível (pedido do dono, 27/12/2026). */
+#page-financeiro #subfin-receber .kpi.kpi-clicavel:first-child{border-color:transparent !important}
 .ext-saldo{align-items:flex-start;border-left:3px solid #8a8a8a}
 /* Saldo do extrato na altura do titulo Financeiro (09/12, dono) */
 #page-financeiro{position:relative}
