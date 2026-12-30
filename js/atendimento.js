@@ -103,7 +103,7 @@ setInterval(atualizarTemposAtendimento, 30000);
 
 function redesenharDepoisDoAtendimento() {
   desenharListaChamados();
-  if (chamadosPaginaCarregada) agendaRedesenhar();
+  if (chamadosPaginaCarregada) agendaRedesenhar(true);
   lembreteAtualizar();
   atualizarFaixaAtendimento();
   painelDesenhar();

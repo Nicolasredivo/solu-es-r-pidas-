@@ -60,7 +60,7 @@ function baseUrlN8n() {
   const salvo = localStorage.getItem(CHAVE_URL);
   // `typeof` em vez de usar N8N_BASE_URL direto: config.js é buscado sempre na
   // rede (o endereço do túnel muda), então sem internet ele não carrega, a
-  // constante nunca chega a existir e a referência solta derrubaria o app.js
+  // constante nunca chega a existir e a referência solta derrubaria este arquivo
   // inteiro com ReferenceError -- inclusive a tela de entrada.
   const padrao = typeof N8N_BASE_URL === "string" ? N8N_BASE_URL : "";
   return (salvo || padrao || "").replace(/\/+$/, "");

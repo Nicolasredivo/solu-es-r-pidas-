@@ -284,7 +284,6 @@ function cobDesenharAsaas(d) {
   const itens = d.recebimentos || [];
   const saldo = cobSoma(["CNPJ 1", "CNPJ 2"].map((k) => contas[k] || {}), (c) => c.saldo);
   const abertos = itens.filter((x) => cobAberta(x) && x.asaasId && !cobExpirado(x));
-  const vencidos = itens.filter((x) => cobVencida(x) && !cobExpirado(x));
   // Tudo o que está em aberto sem boleto no Asaas (nota, recibo, conta à mão, boleto que não chegou a ser criado):
   // a mesma conta do "Total a receber" lá embaixo.
   const semBoleto = itens.filter((x) => cobAberta(x) && !x.asaasId);

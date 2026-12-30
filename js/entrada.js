@@ -32,8 +32,6 @@ function mostrarUsuarioConectado() {
   el.classList.remove("hidden");
 }
 
-// ----- Início (visual v2, 16/11/2026) -----
-
 function irParaLogin() {
   window.location.replace("conta.html#entrar");
 }

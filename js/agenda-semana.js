@@ -40,7 +40,7 @@ document.addEventListener("keydown", (evento) => {
 /* ================================================================================================================
    AGENDA FUNCOES ROBSON (01/12/2026): seis funções novas na Agenda. Para DESFAZER: apagar este bloco inteiro
    (até "FIM AGENDA FUNCOES ROBSON"), as linhas marcadas "AGENDA FUNCOES ROBSON" espalhadas na Agenda (ganchos de
-   2 a 3 linhas), o bloco "AGENDA FUNCOES ROBSON" do sistema.html e o do style.css. A Agenda volta ao que era.
+   2 a 3 linhas), o bloco "AGENDA FUNCOES ROBSON" do sistema.html e o do css/agenda.css. A Agenda volta ao que era.
      1) barra do dia fixa no topo da linha do tempo   2) visão de semana em colunas (seg a dom)
      3) legenda de cores que filtra                   4) mini-calendário do mês para pular de dia
      5) contador por dia ("3 chamados · 5h30 ocupadas")   6) filtros "Hoje" e "Esta semana" na fila
@@ -48,7 +48,6 @@ document.addEventListener("keydown", (evento) => {
    ================================================================================================================ */
 
 const agendaSemanaEl = document.getElementById("agenda-semana");
-const agendaSemanaNavEl = document.getElementById("agenda-semana-nav");
 const agendaMiniEl = document.getElementById("agenda-mini");
 const agendaMiniBotao = document.getElementById("agenda-mini-abrir");
 const agendaPaginaEl = document.getElementById("page-agenda");
@@ -402,7 +401,7 @@ agendaSemanaEl.addEventListener("pointerdown", (evento) => {
   const alcaEl = evento.target.closest(".agenda-bloco-alca");
   const blocoEl = evento.target.closest(".agenda-bloco, .as-semhora");
   if (!blocoEl) return;
-  const c = agendaAcharChamado(blocoEl.dataset.id);
+  const c = chamadoPorId(blocoEl.dataset.id);
   if (!c) return;
   evento.preventDefault();
   if (alcaEl) agendaComecarArraste(c, evento, alcaEl.dataset.alca, 0);
@@ -570,16 +569,17 @@ function escapeCssAttr(valor) {
 // "Consultar chamados" lê as MESMAS listas (chamadosSemData/chamadosComData),
 // então redesenha junto: sem isso, agendar aqui deixava a outra tela mostrando
 // o chamado no bloco errado até alguém apertar "Atualizar".
-function agendaRedesenhar() {
+// listaPronta: quem chamou acabou de desenhar a lista de chamados; não desenha de novo.
+function agendaRedesenhar(listaPronta = false) {
   agendaDesenharFila();
   agendaSemanaDesenhar();
-  desenharListaChamados();
+  if (!listaPronta) desenharListaChamados();
   agendaFuncoesAtualizar(); // AGENDA FUNCOES ROBSON
 }
 
 // Chamada por carregarChamados(): é o ponto de entrada da Agenda inteira.
-function desenharAgenda() {
-  agendaRedesenhar();
+function desenharAgenda(listaPronta = false) {
+  agendaRedesenhar(listaPronta);
   agendaAtualizarBotoesHistorico();
 }
 
@@ -623,7 +623,7 @@ async function carregarChamados() {
   chamadosJuntarAntigos();
   desenharListaChamados();
   if (!document.getElementById("page-chamados").classList.contains("hidden")) chamadosBuscarPagina();
-  desenharAgenda();
+  desenharAgenda(true);
   lembreteAtualizar();
   painelChamadosChegaram("ok");
   mostrarChamadosListaStatus("neutral", "");

@@ -454,12 +454,6 @@ filtroMesReceita.addEventListener("change", () => {
 });
 recarregarReceitasBotao.addEventListener("click", () => carregarFinanceiro());
 
-// ----- Financeiro: divisão do lucro entre os sócios e a empresa -----
-
-// O lucro de cada serviço é o que o cliente pagou menos o material. Cada sócio
-// tem uma fatia; o que sobra fica com a empresa. O direito de cada um é sempre
-// CALCULADO, nunca gravado — assim corrigir um serviço corrige a divisão junto.
-
 // ----- Carregar tudo -----
 
 // As três listas saem ao mesmo tempo de propósito: cada ida ao Airtable custa

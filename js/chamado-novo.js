@@ -199,15 +199,12 @@ function edicaoMotivosMontar(texto) {
     botao.replaceWith(mais);
   }
 }
-function edicaoMotivosTexto() {
-  return [...editChamadoMotivos.querySelectorAll("textarea")].map((t) => t.value.trim().replace(/\s*\n\s*/g, " ")).filter(Boolean).join("\n");
-}
 editChamadoMotivos.addEventListener("input", (e) => { if (e.target.matches("textarea")) chamadoMotivoAjustar(e.target); });
 chamadoMotivoMontarAnexos(chamadoMotivos.querySelector(".chamado-motivo-linha"));
 document.getElementById("chamado-motivo-mais").addEventListener("click", () => chamadoMotivoAdicionar(true));
 chamadoMotivoAdicionar(false); // padrao: dois campos abertos
-function chamadoMotivosTexto() {
-  return [...chamadoMotivos.querySelectorAll("textarea")].map((t) => t.value.trim().replace(/\s*\n\s*/g, " ")).filter(Boolean).join("\n");
+function chamadoMotivosTexto(destino = chamadoMotivos) {
+  return [...destino.querySelectorAll("textarea")].map((t) => t.value.trim().replace(/\s*\n\s*/g, " ")).filter(Boolean).join("\n");
 }
 const chamadoObservacoesInput = document.getElementById("chamado-observacoes");
 const chamadoForm = document.getElementById("chamado-form");
@@ -255,7 +252,7 @@ async function chamadosBuscarAntigos(pedido) {
   novos.forEach((c) => chamadosAntigos.set(c.id, c));
   chamadosJuntarAntigos();
   desenharListaChamados();
-  desenharAgenda();
+  desenharAgenda(true);
   return vieram.length;
 }
 

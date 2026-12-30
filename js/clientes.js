@@ -45,6 +45,17 @@ async function garantirCadastrosCarregados() {
   }
 }
 
+// Sugestões de cliente enquanto digita (Documentos e Notas fiscais), para o ligarSugestoesContato.
+function sugestoesDeCliente(termo) {
+  if (!termo) return [];
+  return cadastros
+    .filter((c) => normalizarTexto(`${c.razaoSocial} ${c.nomeFantasia} ${c.documento}`).includes(termo))
+    .map((c) => {
+      const nome = c.nomeFantasia || c.razaoSocial || "Cliente sem nome";
+      return { rotulo: nome, detalhe: c.razaoSocial && c.razaoSocial !== nome ? c.razaoSocial : "", valor: c.id };
+    });
+}
+
 // Cadastro novo, alterado ou excluído (23/11/2026, pedido do dono): todas as listas de clientes do sistema (Consulta,
 // Chamados, Documentos, Notas, Arquivos, Financeiro, busca rápida) buscam de novo sozinhas, em segundo plano, sem
 // precisar tocar em "Atualizar". A Consulta só é redesenhada quando pedido (com um cadastro aberto, fecharia ele).

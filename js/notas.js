@@ -422,15 +422,7 @@ function nfTirarCliente() {
   nfDesfazerConferencia();
 }
 
-ligarSugestoesContato(nfCampos.busca, document.getElementById("nf-cliente-sugestao"), (termo) => {
-  if (!termo) return [];
-  return cadastros
-    .filter((c) => normalizarTexto(`${c.razaoSocial} ${c.nomeFantasia} ${c.documento}`).includes(termo))
-    .map((c) => {
-      const nome = c.nomeFantasia || c.razaoSocial || "Cliente sem nome";
-      return { rotulo: nome, detalhe: c.razaoSocial && c.razaoSocial !== nome ? c.razaoSocial : "", valor: c.id };
-    });
-}, nfEscolherCliente);
+ligarSugestoesContato(nfCampos.busca, document.getElementById("nf-cliente-sugestao"), sugestoesDeCliente, nfEscolherCliente);
 nfCampos.busca.addEventListener("focus", () => garantirCadastrosCarregados());
 document.getElementById("nf-cliente-tirar").addEventListener("click", () => {
   nfTirarCliente();

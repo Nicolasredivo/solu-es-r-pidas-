@@ -53,7 +53,6 @@ function cobRotuloPeriodo(chave) {
 }
 // Entradas anotadas (25/11/2026): o que entrou no Asaas sem cobrança e o dono escreveu de onde veio. Só para ver;
 // o que fazer com elas ainda vai ser decidido. Mesmas linhas do extrato (data | quem + CNPJ + anotação | valor).
-let cobAnotadasAberta = true; // desde 29/11/2026 é página própria (aberta pelo cartãozinho do Recebido no mês)
 function cobDesenharAnotadas(d) {
   const destino = cobEls.anotadas;
   const itens = d.anotadas || [];

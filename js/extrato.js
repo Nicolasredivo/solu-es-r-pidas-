@@ -273,7 +273,7 @@ function extCampoBusca() {
     c.placeholder = "Pesquisar";
     c.autocomplete = "off";
     c.setAttribute("aria-label", "Pesquisar no extrato");
-    // X sempre visível, igual ao "Buscar" do menu (20/12/2026, dono). É desenhado no próprio campo (style.css) porque a lista
+    // X sempre visível, igual ao "Buscar" do menu (20/12/2026, dono). É desenhado no próprio campo (css/financeiro.css) porque a lista
     // se redesenha e recoloca só o campo: o X geral do sistema se perdia aqui.
     c.dataset.semX = "1";
     c.classList.add("campo-x-entrada");
@@ -410,7 +410,7 @@ function extDesenhar(r) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => extAlinharColunas());
   const p = extEls.pagina;
   p.innerHTML = "";
-  // 08/12/2026 (dono): sem o botão "A receber" aqui; tocar em Financeiro no menu volta. "Extrato" vai ao lado do título (style.css).
+  // 08/12/2026 (dono): sem o botão "A receber" aqui; tocar em Financeiro no menu volta. "Extrato" vai ao lado do título (css/financeiro.css).
   // Filtro: um botão pequeno com o período; o calendário abre para tocar no dia inicial e no final (08/12/2026, dono).
   // No canto direito, o saldo de agora, só para olhar (08/12/2026, dono): o mesmo número do cartão do Financeiro.
   const topo = cobEl("div", "ext-topo");

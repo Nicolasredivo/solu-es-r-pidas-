@@ -251,15 +251,7 @@ async function puxarClienteNoDocumento(id) {
 }
 
 // Mesma busca das sugestões do Cadastro de contatos (sem acento, enquanto digita).
-ligarSugestoesContato(docClienteBusca, document.getElementById("doc-cliente-sugestao"), (termo) => {
-  if (!termo) return [];
-  return cadastros
-    .filter((c) => normalizarTexto(`${c.razaoSocial} ${c.nomeFantasia} ${c.documento}`).includes(termo))
-    .map((c) => {
-      const nome = c.nomeFantasia || c.razaoSocial || "Cliente sem nome";
-      return { rotulo: nome, detalhe: c.razaoSocial && c.razaoSocial !== nome ? c.razaoSocial : "", valor: c.id };
-    });
-}, puxarClienteNoDocumento);
+ligarSugestoesContato(docClienteBusca, document.getElementById("doc-cliente-sugestao"), sugestoesDeCliente, puxarClienteNoDocumento);
 docClienteBusca.addEventListener("focus", () => garantirCadastrosCarregados());
 
 const termoCasa = (valor, termo) => !termo || normalizarTexto(valor).includes(termo);

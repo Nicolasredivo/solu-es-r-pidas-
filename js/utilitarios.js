@@ -209,20 +209,11 @@ function escapeHtml(texto) {
   return String(texto ?? "").replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
 }
 
-// Tira os acentos que o NFD separa do caractere base (chamados de
-// "combinantes"). Feito por CONTA do código do caractere (0x0300-0x036f), não
-// por uma faixa escrita com os caracteres em si dentro de uma regex: digitar
-// ou colar esse acento cru é fácil de fazer sem querer -- foi exatamente o que
-// aconteceu numa correção anterior desta mesma função, que continuou com o
-// caractere de verdade apesar do comentário dizer o contrário -- e ele é
-// invisível no editor. Comparar números não tem esse risco.
+// Tira os acentos que o NFD separa do caractere base (chamados de "combinantes"),
+// pelo CÓDIGO deles (\u0300 a \u036f). Não digitar o acento em si dentro da regra:
+// ele é invisível no editor e já causou erro aqui.
 function semAcento(texto) {
-  let saida = "";
-  for (const ch of String(texto)) {
-    const cp = ch.codePointAt(0);
-    if (cp < 0x0300 || cp > 0x036f) saida += ch;
-  }
-  return saida;
+  return String(texto).replace(/[\u0300-\u036f]/g, "");
 }
 
 // Acentuação e pontuação fora, para "Cimento CP-II" e "cimento cp ii" caírem

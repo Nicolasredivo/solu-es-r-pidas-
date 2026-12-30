@@ -368,9 +368,6 @@ async function agendaRefazer() {
 
 // ----- arrastar: um motor só pra tudo -----
 
-function agendaAcharChamado(id) {
-  return chamadosComData.find((c) => c.id === id) || chamadosSemData.find((c) => c.id === id) || null;
-}
 
 function agendaParedeDoPonteiro(clientY, deslocPx) {
   return agendaSemanaParede(clientY, deslocPx);
@@ -558,7 +555,7 @@ function agendaAvaliarAlvoSobPonteiro() {
   const outroCandidato = blocoEl && blocoEl.dataset.id !== a.chamado.id ? blocoEl.dataset.id : null;
   // Trocar de lugar com um chamado em andamento o tiraria do horário dele; com
   // um concluído (histórico) não faz sentido, nem partindo dele.
-  const outroChamado = outroCandidato ? agendaAcharChamado(outroCandidato) : null;
+  const outroChamado = outroCandidato ? chamadoPorId(outroCandidato) : null;
   const outroId = outroChamado && (outroChamado.status === "Em andamento" || outroChamado.status === "Concluído")
     ? null : outroCandidato;
   if (a.tipo === "mover" && a.chamado.status !== "Concluído" && a.iniOriginal && a.fimOriginal && outroId) {
@@ -680,7 +677,7 @@ async function agendaAoSoltar(evento) {
   }
 
   if (a.trocaPronta && a.trocaAlvo) {
-    const outro = agendaAcharChamado(a.trocaAlvo);
+    const outro = chamadoPorId(a.trocaAlvo);
     if (outro) agendaPerguntarTroca(c, outro);
     return;
   }
@@ -847,7 +844,7 @@ agendaListaEl.addEventListener("pointerdown", (evento) => {
   // Já agendado: não arrasta daqui (arrastar é no próprio bloco da linha do
   // tempo) -- o clique dele é tratado no listener de "click" logo abaixo.
   if (!cardEl || cardEl.dataset.agendado === "1") return;
-  const c = agendaAcharChamado(cardEl.dataset.id);
+  const c = chamadoPorId(cardEl.dataset.id);
   if (!c) return;
   evento.preventDefault();
   agendaComecarArraste(c, evento, "novo", 0);
@@ -857,6 +854,6 @@ agendaListaEl.addEventListener("click", (evento) => {
   if (evento.target.closest(".chamado-menu-botao, .chamado-card-acoes")) return;
   const cardEl = evento.target.closest(".agenda-fila-card");
   if (!cardEl || cardEl.dataset.agendado !== "1") return;
-  const c = agendaAcharChamado(cardEl.dataset.id);
+  const c = chamadoPorId(cardEl.dataset.id);
   if (c) agendaPularPara(c);
 });

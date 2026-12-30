@@ -231,7 +231,7 @@ async function salvarEdicaoChamado() {
     contatoId: chamadoEditContatoEscolhidoId,
     localId: chamadoEditLocalEscolhidoId,
     localExato: editChamadoLocalExato.value.trim(),
-    descricaoSolicitacao: edicaoMotivosTexto(),
+    descricaoSolicitacao: chamadoMotivosTexto(editChamadoMotivos),
     ...(editChamadoChegada.value || /^\d{2}:\d{2}$/.test(chamadoEditandoAtual.horarioCombinadoCliente || "")
       ? { horarioCombinadoCliente: editChamadoChegada.value } : {}),
     ...(document.getElementById("edit-chamado-chegada-fim").value || chamadoEditandoAtual.horarioCombinadoFim

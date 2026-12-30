@@ -157,82 +157,47 @@ function montarCardChamado(c, comData, termos = [], opcoes = {}) {
   return card;
 }
 
-// Mesmo formato do cancelar: muda na tela na hora (sem esperar outra rodada
-// de rede) e ainda assim recarrega de verdade em seguida.
-async function concluirChamado(id, botao) {
+// Concluir, transformar em atendimento e cancelar: muda na tela na hora (sem
+// esperar outra rodada de rede) e ainda assim recarrega de verdade em seguida.
+// Se deu errado, o botão volta a funcionar -- senão ficaria preso em
+// "Cancelando..." pra sempre.
+async function mudarChamado(id, botao, { pedido, mudanca, rotulo, erro }) {
   let resposta;
   try {
-    resposta = await pedirAoN8n("reagendar-chamado", { chamadoId: id, concluir: "true" });
+    resposta = await pedirAoN8n("reagendar-chamado", { chamadoId: id, ...pedido });
   } catch (err) {
     resposta = null;
   }
   if (resposta && resposta.ok) {
-    const alvo = chamadosSemData.find((c) => c.id === id) || chamadosComData.find((c) => c.id === id);
-    if (alvo) alvo.status = "Concluído";
+    const alvo = chamadoPorId(id);
+    if (alvo) Object.assign(alvo, mudanca);
     desenharListaChamados();
-    if (chamadosPaginaCarregada) agendaRedesenhar();
+    if (chamadosPaginaCarregada) agendaRedesenhar(true);
     await carregarChamados();
   } else {
     if (botao) {
       botao.disabled = false;
-      botao.textContent = "Marcar concluído";
+      botao.textContent = rotulo;
     }
-    mostrarChamadosListaStatus("error", (resposta && resposta.mensagem) || "Não consegui marcar como concluído.");
+    mostrarChamadosListaStatus("error", (resposta && resposta.mensagem) || erro);
   }
 }
 
-// Mesmo formato de cancelar/concluir -- muda na tela na hora, recarrega de
-// verdade em seguida. Sem volta por aqui de propósito (ver comentário no
-// workflow reagendar-chamado.json).
-async function transformarEmAtendimento(id, botao) {
-  let resposta;
-  try {
-    resposta = await pedirAoN8n("reagendar-chamado", { chamadoId: id, transformarEmAtendimento: "true" });
-  } catch (err) {
-    resposta = null;
-  }
-  if (resposta && resposta.ok) {
-    const alvo = chamadosSemData.find((c) => c.id === id) || chamadosComData.find((c) => c.id === id);
-    if (alvo) alvo.tipoChamado = "Atendimento";
-    desenharListaChamados();
-    if (chamadosPaginaCarregada) agendaRedesenhar();
-    await carregarChamados();
-  } else {
-    if (botao) {
-      botao.disabled = false;
-      botao.textContent = "Transformar em atendimento";
-    }
-    mostrarChamadosListaStatus("error", (resposta && resposta.mensagem) || "Não consegui transformar em atendimento.");
-  }
+function concluirChamado(id, botao) {
+  return mudarChamado(id, botao, { pedido: { concluir: "true" }, mudanca: { status: "Concluído" },
+    rotulo: "Marcar concluído", erro: "Não consegui marcar como concluído." });
 }
 
-async function cancelarChamado(id, botao) {
-  let resposta;
-  try {
-    resposta = await pedirAoN8n("reagendar-chamado", { chamadoId: id, cancelar: "true" });
-  } catch (err) {
-    resposta = null;
-  }
-  if (resposta && resposta.ok) {
-    // Continua na tela, só muda de status (o dono pediu explicitamente: um
-    // chamado cancelado não some, fica marcado "Cancelado" em vermelho --
-    // ver CONTEXTO.md 16/09/2026). Atualiza na hora, sem esperar uma
-    // segunda rodada de rede, e ainda assim recarrega de verdade em
-    // seguida, pra pegar qualquer outra mudança.
-    const alvo = chamadosSemData.find((c) => c.id === id) || chamadosComData.find((c) => c.id === id);
-    if (alvo) alvo.status = "Cancelado";
-    desenharListaChamados();
-    if (chamadosPaginaCarregada) agendaRedesenhar();
-    await carregarChamados();
-  } else {
-    // Se deu errado, o botão precisa voltar a funcionar -- senão fica
-    // preso em "Cancelando..." pra sempre.
-    if (botao) {
-      botao.disabled = false;
-      botao.textContent = "Cancelar chamado";
-    }
-    mostrarChamadosListaStatus("error", (resposta && resposta.mensagem) || "Não consegui cancelar.");
-  }
+// Sem volta por aqui de propósito (ver comentário no workflow reagendar-chamado.json).
+function transformarEmAtendimento(id, botao) {
+  return mudarChamado(id, botao, { pedido: { transformarEmAtendimento: "true" }, mudanca: { tipoChamado: "Atendimento" },
+    rotulo: "Transformar em atendimento", erro: "Não consegui transformar em atendimento." });
+}
+
+// Cancelado não some do cadastro: só muda de status (ver CONTEXTO.md 16/09/2026).
+function cancelarChamado(id, botao) {
+  return mudarChamado(id, botao, { pedido: { cancelar: "true" }, mudanca: { status: "Cancelado" },
+    rotulo: "Cancelar chamado", erro: "Não consegui cancelar." });
 }
 
 // ----- Busca e filtros de "Consultar chamados" -----
