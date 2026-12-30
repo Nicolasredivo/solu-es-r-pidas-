@@ -6,7 +6,7 @@ expostos por um Cloudflare Tunnel.
 
 - `index.html`, `landing.css`, `landing.js`: site institucional (a raiz `/`)
 - `conta.html`: entrar, criar conta por convite e recuperar senha (e-mail e senha)
-- `sistema.html`, `style.css`, `app.js`: o sistema
+- `sistema.html`, `css/`, `js/`: o sistema (um arquivo por assunto)
 - `n8n/`: fluxos; `banco/`: banco de dados, serviços locais e testes
 - `manifest.json`, `service-worker.js`, `icons/`: instalação como app
 - `CONTEXTO.md`: o manual do projeto

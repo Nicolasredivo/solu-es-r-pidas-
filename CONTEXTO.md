@@ -19,7 +19,7 @@ Ao fechar um bloco de trabalho: atualizar **Pendente agora** e a seção afetada
 PWA em **HTML/CSS/JS puro, sem framework e sem build** (manter). O app é só a tela; automações no **n8n**; dados em **PostgreSQL no PC do dono**.
 
 - Site: https://nicolasredivo.github.io/solu-es-r-pidas-/ (GitHub Pages, repositório **PÚBLICO** `Nicolasredivo/solu-es-r-pidas-`, branch `claude/pwa-n8n-interface-6s1orn`; `main` só tem README).
-- Arquivos: `index.html`+`landing.*` (institucional); `sistema.html`+`app.js`+`style.css` (sistema); `conta.html/js/css` (login); `service-worker.js` (subir a versão atualiza o app instalado); `manifest.json`; `pdf-documentos.js`, `ler-crlv.js`, `vendor/` (jsPDF, pdf.js). `config.js`: `N8N_BASE_URL` vazio de propósito (endereço do túnel em `localStorage.n8n_base_url`, via "⚙ Endereço do servidor" no `conta.html`).
+- Arquivos: `index.html`+`landing.*` (institucional); `sistema.html`+`js/`+`css/` (sistema, um arquivo por assunto; mapa em "Telas e editor"); `conta.html/js/css` (login); `service-worker.js` (subir a versão atualiza o app instalado); `manifest.json`; `pdf-documentos.js`, `ler-crlv.js`, `vendor/` (jsPDF, pdf.js). `config.js`: `N8N_BASE_URL` vazio de propósito (endereço do túnel em `localStorage.n8n_base_url`, via "⚙ Endereço do servidor" no `conta.html`).
 - n8n 2.31.5 em `localhost:5678` + Cloudflare Tunnel (`C:\cloudflared`; endereço **muda a cada reinício**). App manda `URLSearchParams` (listas/objetos como texto JSON num campo).
 - PostgreSQL 17.11 (`C:\Users\rediv\postgresql`; dados em `C:\Users\rediv\banco-solucoes\dados`; `localhost:5432`, banco `solucoes`, usuário `n8n_app`; senhas em `C:\Users\rediv\senha-banco.txt`).
 - **Airtable local** (`banco/airtable-local.js`, `127.0.0.1:5690`, com token): imita a API do Airtable sobre o PostgreSQL (nomes e ids `rec…` mantidos; credencial n8n `yzToTcui3yVtKT5d`). Desconhecido = 422. **Lê tabelas/colunas só ao ligar** (novidade exige reabrir o servidor). Tipos: text, integer, numeric, boolean, date, timestamptz, jsonb, text[]. Tabela nova: `BASES` no `airtable-local.js` + `banco/schema.sql`.
@@ -70,8 +70,8 @@ Asaas CNPJ 1 `99sqJeNJjk6jJRgZ`; Asaas CNPJ 2 `zu74V1t3VpbrGzBO` (chave em `chav
 - Nome do campo colado (4px; 16px entre campos); leitura parece texto (sem caixa, vazio "—"); sem título repetido.
 - **Sem lápis nem "Editar":** tocar no dado edita; "Salvar as alterações?" ao sair; ↺ por bloco.
 - Hierarquia visual e cada informação com cara própria; estado vazio com convite; ações perigosas `.botao-perigo`.
-- PC ultrawide 3440x1440: largura toda (só `min-width`; fim do `style.css`), testar 3440 e 1920; celular 375px sem rolagem lateral. Blocos simétricos; listas longas começam fechadas; vãos como os dos cartões (8px).
-- Nunca nomes reais em exemplos. CSS de ajuste vai em bloco comentado no fim do `style.css`.
+- PC ultrawide 3440x1440: largura toda (só `min-width`; `css/telas.css`), testar 3440 e 1920; celular 375px sem rolagem lateral. Blocos simétricos; listas longas começam fechadas; vãos como os dos cartões (8px).
+- Nunca nomes reais em exemplos. CSS de ajuste vai em bloco comentado no fim do arquivo do assunto em `css/` (visual atual: `agenda.css`, `chamados.css`, `financeiro.css`).
 
 **Agenda/Chamados**
 - Uma agenda só, horário de Brasília; conflito = `novoInicio < outroFim && novoFim > outroInicio`; servidor recusa e sugere, nunca move sozinho; passado bloqueado.
@@ -119,6 +119,11 @@ Asaas CNPJ 1 `99sqJeNJjk6jJRgZ`; Asaas CNPJ 2 `zu74V1t3VpbrGzBO` (chave em `chav
 - App publicado: **2026.12.27b**.
 
 ### Telas e editor
+- **Mapa do código** (30/12/2026; antes era um `app.js` e um `style.css`). A 1ª linha de cada arquivo diz o que tem nele. São scripts comuns, sem módulos: tudo se enxerga, então **não repetir nome** entre arquivos.
+  - `js/`: base `nucleo` `utilitarios` `menu` `entrada` `salvar-antes` `navegacao` `campos` `desfazer` `busca` `voz-e-texto` `atualizacao` `partida`; `inicio`; cadastros `cadastro` `clientes` `contatos` `administradoras` `emails`; `chamado-novo` `chamados` `chamado-editar` `agenda` `agenda-semana` `lembretes` `atendimento`; `documentos` `notas` `notas-lista` `arquivos`; Financeiro `cobrancas` `cobrancas-paginas` `cobrancas-fila` `cobrancas-lista` `cobrancas-janela` `extrato` `receitas`; `veiculo` `veiculo-pneus`; `usuarios`.
+  - `css/`: `base` e `visual` (geral), `avisos`, `telas` (tamanhos de tela) e um por assunto. Chamados e Agenda têm dois: `-base` (estrutura) e o visual atual, que vem depois e vence.
+  - **A ordem em `sistema.html` importa** (`partida.js` é o último; no CSS, regra igual vale a de baixo). Arquivo novo: pôr em `sistema.html` **e** na lista do `service-worker.js`.
+  - Bloco de CSS com "para desfazer: apagar até FIM": valores antigos que já não valiam saíram; para voltar ao visual anterior, usar o git.
 - Visual neutro (fundo preto, cinzas; menu e "Rápidas" azuis; cores de situação mantidas). Menu esquerdo: busca, setas ← → ↻, conexão e aviso de servidor fora; largura ajustável. No celular, barra no topo.
 - "Editar tela" em `_editor/` (só neste PC): grava CSS em `_editor/edicoes.json` só quando o dono clica **Salvar**. `_demo-agenda.html`: sistema com dados inventados (fora do git).
 - Teste visual sem login: em `localhost:8099`, `sr_sessao` falso e `n8n_base_url=http://127.0.0.1:9`, desregistrar o service worker e limpar caches.
@@ -135,7 +140,7 @@ Asaas CNPJ 1 `99sqJeNJjk6jJRgZ`; Asaas CNPJ 2 `zu74V1t3VpbrGzBO` (chave em `chav
 
 - Testes em `banco/testes/` (`comum.js`: `t.chamar`; usuário temporário; Asaas/e-mail simulados). Mudou Airtable local → rodar todos; contato → `testar-fluxo-contatos.js` e `testar-contato-varias-empresas.js`; cobrança → `testar-cobrancas.js`.
 - Só registro de teste, apagado no fim; nunca boleto ou nota real. Telas: conferir por texto/código, no máximo 1 print reduzido; PC e celular.
-- **Publicar só quando o dono pedir:** `exportar.js` se mexeu em fluxo → `app.js` sem linhas só-locais → `conferir-segredos.js` → commit por assunto (`git commit -q -F <arquivo>`) → **push em chamada separada** → subir versão no `service-worker.js`/`version` → conferir o site.
+- **Publicar só quando o dono pedir:** `exportar.js` se mexeu em fluxo → `js/` sem linhas só-locais → `conferir-segredos.js` → commit por assunto (`git commit -q -F <arquivo>`) → **push em chamada separada** → subir versão no `service-worker.js`/`version` → conferir o site.
 - `.claude/launch.json` nunca vai no commit.
 - Schema: backup (`pg_dump`), `alter table` + `schema.sql`, reiniciar Airtable local; conferir o esquema real antes de publicar.
 - Máquina: sem `gh`, ImageMagick nem Python; há `node`, `git`, PowerShell. Pode haver duas sessões na mesma pasta: ver `git status` no início.
