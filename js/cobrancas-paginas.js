@@ -125,6 +125,7 @@ async function recAbrir(mes) {
 // Filtro dos recebidos (28/11/2026, pedido do dono): Todos, Notas, Recibos, Avulsos (PIX sem recibo nem nota) e
 // Outros (transferências que contam, boletos avulsos, lançados à mão...), cada um com quantos e o total.
 let recFiltro = "todos";
+let recBusca = "";
 let recUltimo = null;
 function recTipo(x) {
   if (x.origem === "pix-avulso") return "avulsos";
@@ -154,7 +155,7 @@ function recDesenhar(r) {
   prox.disabled = recMes >= esteMes;
   const nomeMes = recNomeMes(recMes);
   nav.append(ant, cobEl("strong", "rec-mes", nomeMes[0].toUpperCase() + nomeMes.slice(1)), prox);
-  cab.append(voltar, cobEl("h2", "rec-titulo", "Recebidos"), nav);
+  cab.append(voltar, nav); // sem o título "Recebidos" (31/12/2026, dono)
   p.append(cab);
   if (!r) { p.append(cobEl("p", "doc-hint", `Buscando os recebidos de ${recNomeMes(recMes)}...`)); return; }
   if (!r.ok) {
@@ -217,7 +218,10 @@ function recDesenhar(r) {
         : `${regrasAnot.length} ${regrasAnot.length === 1 ? "regra" : "regras"} ›`));
     filtro.append(atalho);
   }
-  p.append(filtro);
+  // Setas e mês descem para a linha dos filtros, à direita (31/12/2026, dono). Enquanto carrega, ficam no topo.
+  const barra = cobEl("div", "rec-barra");
+  barra.append(filtro, nav);
+  p.append(barra);
   const vistos = recFiltro === "todos" ? itens : itens.filter((x) => recTipo(x) === recFiltro);
   if (!vistos.length) {
     bloco.append(cobEl("p", "rec-vazio", `Nenhum recebimento deste tipo em ${recNomeMes(recMes)}.`));
@@ -227,7 +231,7 @@ function recDesenhar(r) {
   // Tabela: no computador, colunas; no celular, cada recebimento vira um cartão.
   const tabela = cobEl("div", "rec-tabela");
   const topo = cobEl("div", "rec-linha rec-topo");
-  ["Pago em", "Cliente", "Nota", "Como foi pago", "Valor", "Documentos"].forEach((t) => topo.append(cobEl("span", "", t)));
+  ["Pago em", "Cliente", "Parcela", "Doc", "Como foi pago", "Valor"].forEach((t) => topo.append(cobEl("span", t === "Parcela" ? "rec-parc" : "", t)));
   tabela.append(topo);
   for (const x of vistos) {
     const linha = cobEl("div", "rec-linha rec-item");
@@ -241,27 +245,22 @@ function recDesenhar(r) {
     nome.append(cobEl("strong", "", x.cliente || "Cliente"));
     if (x.emissor) nome.append(cobEl("span", "cob-tag", x.emissor));
     cli.append(nome);
-    const desc = cobDescricaoCurta(x);
-    if (desc) cli.append(cobEl("small", "", desc + (x.parcelas > 1 ? ` · parcela ${x.parcela} de ${x.parcelas}` : "")));
-    const nota = cobEl("span", "rec-nota", cobOrigemTexto(x));
-    // Serviço avulso: quando foi feito, embaixo do tipo (a coluna da data segue sendo a do pagamento). 28/11/2026.
-    if (x.dataServico) nota.append(cobEl("small", "rec-feito", `serviço feito em ${dataBonita(x.dataServico).slice(0, 5)}`));
+    // Sem o resumo do serviço embaixo do cliente (31/12/2026, dono); só a parcela.
+    if (x.parcelas > 1) cli.append(cobEl("small", "rec-parc-cel", `parcela ${x.parcela} de ${x.parcelas}`));
+    const parc = cobEl("span", "rec-parc", x.parcelas > 1 ? `${x.parcela} de ${x.parcelas}` : "—"); // coluna só no computador
+    const nota = cobEl("span", "rec-nota", cobOrigemTexto(x).replace(" (PIX)", "")); // o PIX já está em "Como foi pago" (31/12/2026, dono)
     const como = cobEl("span", "rec-como");
-    como.append(cobEl("span", "", recComoPagou(x)));
-    const marcou = recQuandoMarcou(x);
-    if (marcou) como.append(cobEl("small", "", marcou));
+    // Só a forma, sem "entrada no Asaas de fulano" (31/12/2026, dono).
+    como.append(cobEl("span", "", { PIX: "PIX", BOLETO: "Boleto" }[String(x.forma || "").toUpperCase()] || x.forma || "Por fora"));
     const valor = cobEl("span", "rec-valor");
     valor.append(cobEl("strong", "", dinheiro(x.valorPago ?? x.valor)));
-    const liq = x.valorLiquido ?? x.valorPago ?? x.valor;
-    if (Number(liq) !== Number(x.valorPago ?? x.valor)) valor.append(cobEl("small", "", `ficou ${dinheiro(liq)}`));
-    const docs = cobEl("span", "rec-docs");
-    const doc = (rotulo, abrir) => docs.append(cobBotao(rotulo, abrir, "rec-doc"));
-    if (x.boletoUrl) doc("Boleto", () => window.open(x.boletoUrl, "_blank", "noopener"));
-    if (x.baixaPor === "asaas" && x.link) doc("Comprovante", () => window.open(x.link, "_blank", "noopener"));
-    if (x.notaPdf) doc("Nota", () => abrirPdfEmNovaAba(recUrl(x.notaPdf)));
-    else if (x.arquivoPdf) doc(x.arquivoTipo === "recibo" ? "Recibo" : "Nota", () => abrirPdfEmNovaAba(recUrl(x.arquivoPdf)));
-    if (!docs.childElementCount) docs.append(cobEl("span", "rec-sem", "—"));
-    linha.append(data, cli, nota, como, valor, docs);
+    // O nome do documento abre o próprio documento; substituiu a coluna "Documentos" (31/12/2026, dono).
+    const pdf = x.notaPdf || x.arquivoPdf;
+    const abrirDoc = pdf ? () => abrirPdfEmNovaAba(recUrl(pdf))
+      : x.boletoUrl ? () => window.open(x.boletoUrl, "_blank", "noopener")
+      : x.baixaPor === "asaas" && x.link ? () => window.open(x.link, "_blank", "noopener") : null;
+    if (abrirDoc) { const rotulo = nota.textContent; nota.textContent = ""; nota.append(cobBotao(rotulo, abrirDoc, "rec-doc")); }
+    linha.append(data, cli, parc, nota, como, valor);
     linha.addEventListener("click", () => cobAbrir(x));
     linha.addEventListener("keydown", (ev) => { if (ev.target === linha && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); cobAbrir(x); } });
     tabela.append(linha);
@@ -272,4 +271,35 @@ function recDesenhar(r) {
   tabela.append(soma);
   bloco.append(tabela);
   p.append(bloco);
+
+  // Busca por cliente dentro do mês (31/12/2026, dono): só esconde as linhas, sem redesenhar (o campo não perde o cursor).
+  // Mesmo campo de busca do resto do sistema (lupa e ×), na linha de cima dos filtros.
+  const campo = cobEl("div", "campo-busca rec-campo-busca");
+  campo.innerHTML = '<svg class="campo-busca-lupa" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><line x1="16.3" y1="16.3" x2="21" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  const busca = cobEl("input", "campo-busca-entrada");
+  busca.type = "text";
+  busca.autocomplete = "off";
+  busca.placeholder = "Buscar por cliente";
+  busca.setAttribute("aria-label", "Buscar cliente");
+  busca.value = recBusca;
+  const linhas = [...tabela.querySelectorAll(".rec-item")];
+  const limpa = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const filtrar = () => {
+    recBusca = busca.value;
+    campo.querySelector(".campo-busca-limpar")?.classList.toggle("hidden", !recBusca);
+    const q = limpa(recBusca.trim());
+    const achados = vistos.filter((x, i) => {
+      const bate = limpa(x.cliente).includes(q);
+      linhas[i].style.display = bate ? "" : "none";
+      return bate;
+    });
+    soma.firstElementChild.textContent = `Total de ${recNomeMes(recMes)}${nomeFiltro}${q ? " · busca" : ""}`;
+    soma.lastElementChild.textContent = dinheiro(!q && recFiltro === "todos" ? bruto : cobSoma(achados, (x) => x.valorPago ?? x.valor));
+  };
+  busca.addEventListener("input", filtrar);
+  const limpar = cobBotao("×", () => { busca.value = ""; filtrar(); busca.focus(); }, "campo-busca-limpar");
+  limpar.setAttribute("aria-label", "Limpar busca");
+  campo.append(busca, limpar);
+  barra.prepend(campo);
+  filtrar();
 }

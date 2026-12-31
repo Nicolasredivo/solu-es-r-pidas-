@@ -78,7 +78,6 @@ const receitaCampos = {
   descricao: document.getElementById("receita-descricao"),
   valor: document.getElementById("receita-valor"),
   cliente: document.getElementById("receita-cliente"),
-  material: document.getElementById("receita-material"),
   vencimento: document.getElementById("receita-vencimento"),
   forma: document.getElementById("receita-forma"),
   status: document.getElementById("receita-status"),
@@ -219,6 +218,9 @@ function fecharFormReceita() {
 }
 
 novaReceitaBotao.addEventListener("click", () => abrirFormReceita(null));
+// Fechar o bloco "Lançar conta a receber à mão" tira o formulário: ao abrir de novo, volta a lista e o botão "+ Nova" (30/12/2026, dono).
+const blocoManualEl = document.getElementById("cob-manual");
+if (blocoManualEl) blocoManualEl.addEventListener("toggle", () => { if (!blocoManualEl.open) fecharFormReceita(); });
 cancelarReceitaBotao.addEventListener("click", fecharFormReceita);
 
 receitaForm.addEventListener("submit", async (event) => {

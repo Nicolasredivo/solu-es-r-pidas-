@@ -115,12 +115,15 @@ button.rec-doc:hover { border-color: var(--accent); filter: none; }
 .cob-fila-seta.aberta svg { transform: rotate(0deg); }
 /* "Lançar conta a receber à mão" como bloquinho que abre ao tocar (28/11/2026). */
 .cob-manual { margin-top: 24px; border: 1px solid var(--borda); border-radius: 14px; background: rgba(255, 255, 255, 0.02); }
-.cob-manual-resumo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; cursor: pointer; list-style: none; border-radius: 14px; }
+/* posição e tamanho do "Lançar conta" (passado do editor para o código, 31/12/2026; altura alinhada ao campo de busca do menu) */
+#cob-manual { translate: -529.92px -524.8px; width: 396px; max-width: 100%; min-width: 0; box-sizing: border-box; margin-right: 225px; margin-bottom: 85px; height: 42px; min-height: 0; max-height: none; }
+.cob-manual-resumo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 18px; cursor: pointer; list-style: none; border-radius: 14px; } /* título "Lançar conta" no meio da altura do bloco (31/12/2026, dono) */
 .cob-manual-resumo::-webkit-details-marker { display: none; }
 .cob-manual-resumo:hover { background: rgba(255, 255, 255, 0.03); }
-.cob-manual-textos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cob-manual-textos { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; align-items: center; text-align: center; }
 .cob-manual-textos small { font-size: 0.8rem; color: var(--muted); }
-.cob-manual-seta { flex: none; color: var(--muted); transform: rotate(-90deg); transition: transform 0.2s; }
+.cob-manual-textos strong { opacity: 0.75; font-weight: 600; }
+.cob-manual-seta { flex: none; display: block; align-self: center; color: var(--muted); transform: rotate(-90deg); transition: transform 0.2s; }
 .cob-manual[open] .cob-manual-seta { transform: rotate(0deg); }
 .cob-manual-corpo { padding: 4px 18px 18px; }
 /* Linha da ficha que edita ao tocar (28/11/2026). */

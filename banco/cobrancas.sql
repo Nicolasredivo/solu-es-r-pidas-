@@ -418,6 +418,7 @@ declare hoje date := cob_hoje(); ini timestamptz;
 begin
   select ("Valor" ->> 'quando')::timestamptz into ini from "Cobranca_Estado" where id = 'inicio';
   return jsonb_build_object('ok', true, 'hoje', hoje, 'inicio', ini,
+    'temCanceladasAntigas', exists(select 1 from "Recebimentos" r where r."Status" = 'Cancelado' and r."Criado_Em" < now() - interval '30 days'),
     'recebimentos', coalesce((select jsonb_agg(cob_item(r) order by r."Vencimento" nulls last, r."Criado_Em")
         from "Recebimentos" r
        where coalesce(r."Status", 'Pendente') = 'Pendente'
@@ -489,6 +490,14 @@ begin
        where x."Status" = 'pendente'
          and not exists (select 1 from "Extrato_Observacoes" o where o.id = x."Conta" || ':' || x."Transacao_Id")), '[]'::jsonb));
 end $$;
+
+-- Canceladas mais antigas, só quando o dono toca em "Mostrar mais" (31/12/2026). p: { dias: 60 }
+create or replace function cob_canceladas(p jsonb) returns jsonb language sql stable as $$
+  with corte as (select now() - make_interval(days => least(greatest(coalesce(cob_num(p, 'dias'), 60), 30), 3650)::int) as d)
+  select jsonb_build_object('ok', true,
+    'itens', coalesce((select jsonb_agg(cob_item(r) order by r."Criado_Em" desc) from "Recebimentos" r, corte
+       where r."Status" = 'Cancelado' and r."Criado_Em" >= corte.d), '[]'::jsonb),
+    'temMais', exists(select 1 from "Recebimentos" r, corte where r."Status" = 'Cancelado' and r."Criado_Em" < corte.d)) $$;
 
 create or replace function cob_historico(p jsonb) returns jsonb language sql stable as $$
   select jsonb_build_object('ok', true, 'eventos', coalesce((select jsonb_agg(jsonb_build_object('tipo', e."Tipo", 'texto', e."Texto", 'quando', e."Quando")
@@ -611,6 +620,7 @@ declare
   hoje date := cob_hoje(); conc "Conciliacao"; nota "Notas_Fiscais"; ids text[];
 begin
   if acao = 'painel' then return jsonb_build_object('resposta', cob_painel(p)); end if;
+  if acao = 'canceladas' then return jsonb_build_object('resposta', cob_canceladas(p)); end if;
   if acao = 'historico' then return jsonb_build_object('resposta', cob_historico(p)); end if;
   if acao = 'recebidos' then return jsonb_build_object('resposta', cob_recebidos(p)); end if;
   if acao = 'recebido-ano' then return jsonb_build_object('resposta', cob_recebido_ano(p)); end if;

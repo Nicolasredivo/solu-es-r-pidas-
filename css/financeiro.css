@@ -246,16 +246,31 @@ button.ext-mais:disabled{opacity:.6;cursor:default}
 #cob-exp-cartao .cob-exp-topo .cob-fila-seta,#cob-exp-cartao .cob-exp-topo .cob-fila-seta svg{width:25px;height:22px;color:#e5484d}
 
 /* "2 precisam de você": pílula laranja. */
-#cob-conteudo #cob-fila{margin:0}
+#cob-conteudo #cob-fila{margin:0;cursor:pointer}
+/* Mouse em cima clareia, como no "Lançar conta"; aberto, só o título é clicável (31/12/2026, dono) */
+#cob-conteudo #cob-fila:has(.cob-cab-abre[aria-expanded="false"]):hover{background-image:linear-gradient(rgba(255,255,255,.03),rgba(255,255,255,.03))}
+#cob-conteudo #cob-fila:has(.cob-cab-abre[aria-expanded="true"]){cursor:default}
+#cob-conteudo #cob-fila .cob-cab-abre[aria-expanded="true"]:hover{background:rgba(255,255,255,.03)}
 #cob-fila div.cob-fila-acoes > button{font-size:11.4px;font-weight:400}
-#cob-conteudo #cob-fila:has(.cob-cab-abre[aria-expanded="false"]){box-sizing:border-box;width:204px;max-width:100%;min-height:40px;padding:2px 0;display:flex;align-items:center;justify-content:center;background:#212121;border:5px solid #353535;border-radius:10px}
-#cob-conteudo #cob-fila .painel-cab{min-height:23px;margin-top:0;justify-content:center;gap:10px}
+#cob-fila .cob-fila-item.cob-acao-topo{flex-direction:column;align-items:stretch;gap:6px}
+#cob-fila .cob-fila-item.cob-acao-topo .cob-fila-acoes{order:-1;justify-content:flex-end}
+#cob-fila .cob-fila-tabela{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;margin:0;font-size:0.85rem}
+#cob-fila .cob-fila-tabela dt{color:var(--muted)}
+#cob-fila .cob-fila-tabela dd{margin:0;text-align:right;padding-right:12px}
+#cob-conteudo #cob-fila:has(.cob-cab-abre[aria-expanded="false"]){box-sizing:border-box;width:396px;max-width:none;min-height:42px;padding:2px 0;display:flex;align-items:center;justify-content:center;background:#222;border:1px solid #333;border-radius:14px}
+#cob-conteudo #cob-fila .painel-cab{min-height:23px;margin:0;justify-content:center;align-items:center;gap:10px}
+/* "Precisam de você": posição e tamanho do editor, passados para o código (31/12/2026). Aberto, fica por cima do que está embaixo, sem empurrar o "Lançar conta". */
+#cob-conteudo #cob-fila { translate: -718px -499.8px; width: 396px; max-width: none; min-width: 0; height: fit-content; min-height: 112px; max-height: none; box-sizing: border-box; margin-right: -567px; margin-bottom: -72px; padding-top: 2px; padding-bottom: 2px; }
+#cob-conteudo #cob-fila { position: absolute; z-index: 20; }
+#cob-conteudo #cob-fila:has(.cob-cab-abre[aria-expanded="true"]) .painel-cab { margin-bottom: 12px; }
+#cob-conteudo #cob-fila:has(.cob-cab-abre[aria-expanded="true"]) { align-items: flex-start; padding-top: 6px; } /* aberto: o título fica no mesmo lugar do fechado (31/12/2026) */ /* aberto: respiro entre o título e a lista, como no Lançar conta (31/12/2026) */
+#cob-conteudo #cob-fila:has(.cob-cab-abre[aria-expanded="true"]) { margin-left: min(607px, 100% - 204px); } /* abre a partir do lugar do botão, sem sair dele (31/12/2026) */ /* fora do fluxo: abre para baixo do próprio lugar, sem empurrar o "Lançar conta" (31/12/2026) */
 #cob-conteudo #cob-fila .cob-cab-abre[aria-expanded="false"]{margin:0}
-#cob-fila .painel-cab .painel-ic{width:20px;height:20px;min-width:20px;margin:0;border-radius:15px;color:#f5a623}
-#cob-fila .painel-cab .painel-ic svg{width:15px;height:15px;stroke:#f5a623}
-#cob-fila .painel-cab h2{margin:0;padding:0 8px;min-width:120px;height:20px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#f5a623;background:rgba(245,166,35,.2);border-radius:15px}
-#cob-fila .painel-cab .cob-fila-lado{margin:0}
-#cob-fila .painel-cab .cob-fila-seta,#cob-fila .painel-cab .cob-fila-seta svg{width:20px;height:20px;color:#f5a623;stroke:#f5a623}
+#cob-fila .painel-cab .painel-ic{width:28px;height:28px;min-width:28px;margin:0;border-radius:15px;color:#f5a623}
+#cob-fila .painel-cab .painel-ic svg{width:18px;height:18px;stroke:#f5a623}
+#cob-fila .painel-cab h2{flex:none;position:relative;top:-2px;margin:0;padding:0 8px;min-width:120px;height:28px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600;color:#f5a623;opacity:0.75;background:none;border-radius:15px}
+#cob-fila .painel-cab .cob-fila-lado{margin:0;position:absolute;right:18px;top:5px;height:28px;transform:none} /* seta na direita, como a do Lançar conta (31/12/2026) */
+#cob-fila .painel-cab .cob-fila-seta,#cob-fila .painel-cab .cob-fila-seta svg{width:18px;height:18px;color:#f5a623;stroke:#f5a623}
 
 @media (min-width:1024px){
   #busca-rapida > .busca-topo{max-width:215px;height:42px;box-sizing:border-box}
@@ -308,3 +323,68 @@ button.ext-mais:disabled{opacity:.6;cursor:default}
   #page-financeiro #cob-extrato .ext-esq > .ext-busca{flex:1 1 0;min-width:0;margin-right:0}
   #page-financeiro #cob-extrato .ext-esq > .ext-periodo{margin-left:0}
 }
+/* "Boletos expirados" no mesmo padrão do "Lançar conta" e do "Precisam de você", em vermelho (31/12/2026, dono). A lista abre por cima, embaixo do botão. */
+#page-financeiro #cob-conteudo #cob-exp-cartao{translate:307px -322px;width:396px;max-width:none;min-width:0;height:42px;min-height:0;box-sizing:border-box;margin:0 225px 126px 0;align-self:start;padding:0;display:block;overflow:visible;position:relative;z-index:19;background:#222;border:1px solid #333;border-radius:14px;cursor:pointer}
+#page-financeiro #cob-conteudo #cob-exp-cartao:has(.cob-exp-topo[aria-expanded="false"]):hover{background-image:linear-gradient(rgba(255,255,255,.03),rgba(255,255,255,.03))}
+#page-financeiro #cob-conteudo #cob-exp-cartao .cob-exp-topo{position:relative;height:40px;margin:0;padding:0 38px 0 8px;justify-content:center;gap:18px;border-radius:14px}
+#page-financeiro #cob-conteudo #cob-exp-cartao .cob-exp-topo:hover{background:rgba(255,255,255,.03)}
+#page-financeiro #cob-conteudo #cob-exp-cartao .cob-exp-sino{width:28px;height:28px;margin:0}
+#page-financeiro #cob-conteudo #cob-exp-cartao .cob-exp-textos{margin:0;gap:6px;flex-wrap:nowrap;white-space:nowrap;position:relative;top:-2px;opacity:.75}
+#page-financeiro #cob-conteudo #cob-exp-cartao .cob-exp-textos .kpi-rotulo,#page-financeiro #cob-conteudo #cob-exp-cartao .cob-exp-textos .kpi-valor{font-size:20px;font-weight:600;letter-spacing:normal}
+#page-financeiro #cob-conteudo #cob-exp-cartao .cob-exp-topo .cob-fila-lado{position:absolute;right:18px;top:6px;height:28px;margin:0}
+#page-financeiro #cob-conteudo #cob-exp-cartao .cob-exp-topo .cob-fila-seta,#page-financeiro #cob-conteudo #cob-exp-cartao .cob-exp-topo .cob-fila-seta svg{width:18px;height:18px}
+#page-financeiro #cob-conteudo #cob-exp-cartao > .cob-lista{position:absolute;left:-1px;right:-1px;top:100%;margin-top:12px;padding:4px 12px;background:#222;border:1px solid #333;border-radius:14px;cursor:default}
+#cob-exp-cartao .cob-linha-valor .cob-vermelho{display:none} /* a palavra "expirado" sai: o botão já diz (31/12/2026, dono) */
+.cob-linha .cob-linha-valor span.cob-linha-vence.cob-pilula{padding:2px 8px;border:0;background:rgba(229,72,77,.16);color:#ff7b7f;font-size:.68rem;font-weight:700} /* data igual à etiqueta "Venceu há" (31/12/2026, dono) */
+/* Expirados: dias e data ficam no alto; nome, detalhes e valor descem (31/12/2026, dono). */
+.cob-linha.cob-linha-exp .cob-linha-topo::after{content:"";order:1;flex-basis:100%;height:8px}
+.cob-linha.cob-linha-exp .cob-linha-topo > :not(.cob-pilula){order:2}
+.cob-linha.cob-linha-exp .cob-linha-valor > strong{margin-top:12px}
+/* O CNPJ que atende fica sempre embaixo do nome (31/12/2026, dono). */
+.cob-linha.cob-linha-exp .cob-linha-topo::before{content:"";order:3;flex-basis:100%;height:0;margin-top:-6px}
+.cob-linha.cob-linha-exp .cob-linha-topo > .cob-tag{order:4}
+.cob-linha.cob-linha-exp .cob-linha-sub{margin-top:8px} /* nota e descrição mais afastadas do CNPJ (31/12/2026, dono) */
+.cob-linha.cob-linha-exp .cob-linha-email{margin-top:8px} /* aviso de e-mail na mesma distância (31/12/2026, dono) */
+/* Coluna "Doc": título e textos centralizados (31/12/2026, dono). */
+@media (min-width:1024px){#cob-recebidos .rec-linha > :nth-child(4){text-align:center;justify-self:stretch;align-items:center}}
+/* Mesma largura da coluna de documentos em todas as linhas, senão cada linha desalinha as outras colunas (31/12/2026). */
+@media (min-width:1024px){#cob-recebidos .rec-topo,#cob-recebidos .rec-item{grid-template-columns:72px minmax(0,1.4fr) minmax(70px,.9fr) minmax(110px,.9fr) minmax(70px,.9fr) 130px}}
+@media (min-width:1024px){#cob-recebidos .rec-topo > :nth-child(2){padding-left:70px}} /* "Cliente" mais para o meio dos nomes (31/12/2026, dono) */
+@media (min-width:1024px){#cob-recebidos .rec-item > :nth-child(2){padding-left:24px}#cob-recebidos .rec-topo > :nth-child(2){padding-left:94px}} /* coluna Cliente inteira mais à direita (31/12/2026, dono) */
+#cob-recebidos .rec-cliente-nome .cob-tag{font-size:.6rem;padding:0 5px;line-height:1.5} /* etiqueta do CNPJ menor (31/12/2026, dono) */
+/* Coluna "Parcela" entre Cliente e Doc, só no computador (31/12/2026, dono). */
+.rec-parc{display:none}
+@media (min-width:1024px){#cob-recebidos .rec-item > .rec-parc,#cob-recebidos .rec-topo > .rec-parc{display:block;text-align:center;font-size:.82rem}#cob-recebidos .rec-parc-cel{display:none}#cob-recebidos .rec-topo > :nth-child(5){text-align:left}#cob-recebidos .rec-topo > :nth-child(6){text-align:right}}
+@media (min-width:1024px){#cob-recebidos .rec-item > :nth-child(2){padding-right:80px}} /* nome longo para antes da coluna Parcela (31/12/2026, dono) */
+@media (min-width:1024px){#cob-recebidos .rec-linha > :nth-child(5){text-align:center;justify-self:stretch;align-items:center}} /* "Como foi pago" centralizado (31/12/2026, dono) */
+/* Parcela, Doc, Como foi pago e Valor com a mesma distância entre si, o Valor junto à borda direita, tudo proporcional à tela (31/12/2026, dono).
+   A 6ª coluna é só um respiro (metade de uma coluna menos o que o Valor, mais estreito, já dá) e o Valor vai na 7ª. */
+@media (min-width:1024px){
+#cob-recebidos .rec-tabela{container-type:inline-size}
+#cob-recebidos .rec-topo,#cob-recebidos .rec-item{grid-template-columns:72px minmax(0,1fr) 16cqw 16cqw 16cqw max(0px,calc(8cqw - 68px)) 100px}
+#cob-recebidos .rec-linha > :nth-child(6){grid-column:7;text-align:center;justify-self:stretch;align-items:center}
+#cob-recebidos .rec-topo > :nth-child(6){text-align:center}
+}
+#cob-recebidos .rec-item .rec-valor strong{font-weight:400} /* valores sem negrito (31/12/2026, dono) */
+#cob-recebidos .rec-kpi-com-taxa .rec-kpi-taxa{color:#e5484d} /* taxa em vermelho (31/12/2026, dono) */
+#cob-recebidos .rec-kpis .kpi-rotulo{font-size:.6rem} /* títulos dos dois cartões um pouco menores (31/12/2026, dono) */
+#cob-recebidos .rec-bloco{margin-top:22px} /* lista mais afastada dos filtros (31/12/2026, dono) */
+#cob-recebidos .rec-filtro{margin:0} /* filtros mais afastados dos cartões (31/12/2026, dono) */
+#cob-recebidos .rec-filtro strong,#cob-recebidos .rec-filtro .rec-anot-valor{font-weight:400} /* valores dos filtros sem negrito (31/12/2026, dono) */
+/* Filtros todos com a largura do maior (31/12/2026, dono). */
+@media (min-width:1024px){#cob-recebidos .rec-filtro{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:max-content;max-width:100%;align-items:stretch}#cob-recebidos .rec-filtro > *{margin:0;width:auto;max-width:none}}
+#cob-recebidos .rec-barra{display:flex;flex-wrap:wrap;align-items:center;gap:22px 16px;margin-top:38px}
+#cob-recebidos .rec-barra .rec-nav{margin-left:auto}
+#cob-recebidos .rec-barra .rec-campo-busca{flex-basis:100%} /* busca no padrão do sistema, acima dos filtros (31/12/2026, dono) */
+#cob-recebidos .rec-bloco::after{display:none} /* sem o clarão no meio da lista ao passar o mouse (31/12/2026, dono); o destaque da linha fica */
+.cob-sem-previsao.cob-resumo-tabela{display:grid;grid-auto-flow:column;grid-template-rows:auto auto;grid-auto-columns:minmax(0,1fr);gap:2px 12px;padding:8px 12px;text-align:center;font-size:.75rem;border:1px solid #333;border-radius:14px;background:#222}.cob-resumo-tabela strong{font-size:.95rem;font-weight:600} /* resumo do "Tudo a receber" (31/12/2026, dono) */
+#cob-tudo .cob-sem-previsao.cob-resumo-tabela{margin-top:24px} /* resumo afastado do título (31/12/2026, dono) */
+#cob-tudo .cob-canc-mais{display:block;margin:10px auto;padding:6px 16px;font-size:.8rem} /* canceladas mais antigas (31/12/2026, dono) */
+#cob-tudo .cob-l-sem .cob-linha .cob-pilula{display:none} /* lista "Sem previsão" sem a etiqueta repetida (31/12/2026, dono) */
+#cob-tudo .cob-l-vencido .cob-linha .cob-pilula{background:transparent;border-color:transparent;padding-left:0;padding-right:0} /* "há N dias" sem o fundo vermelho (31/12/2026, dono) */
+.cob-linha .cob-linha-email.ok,.cob-t-caixa button.cob-linha .cob-linha-email.ok{color:inherit;opacity:.75} /* "Enviado 16/12" em cor normal, sem verde (31/12/2026, dono) */
+#cob-tudo .cob-venc-topo{display:flex;align-items:center;justify-content:flex-end;gap:10px} /* "há N dias" ao lado da data (31/12/2026, dono) */
+#cob-tudo .cob-l-vencido button.cob-linha .cob-venc-topo .cob-linha-vence{background:transparent;border-color:transparent;padding-left:0;padding-right:0} /* "Venceu" e data sem o fundo vermelho (31/12/2026, dono) */
+@media (min-width:700px){#cob-tudo .cob-t-filtros .cob-seg{width:440px;max-width:100%}#cob-tudo .cob-t-filtros .cob-seg button{flex:1;text-align:center;justify-content:center}} /* filtros de CNPJ mais largos, escrita no meio (31/12/2026, dono) */
+@media (min-width:700px){#cob-tudo .cob-t-filtros > :has(input.cob-busca){flex:0 0 50% !important;width:50% !important;max-width:50% !important}#cob-tudo .cob-t-filtros input[type="text"].cob-busca{width:100%;max-width:100%;margin-right:0;text-align:center}} /* busca mais larga, escrita no meio (31/12/2026, dono) */
+@media (min-width:1024px){#cob-tudo .cob-t-filtros .cob-seg{margin:0 0 0 8px;transform:none;min-height:0;flex:0 1 440px}} /* filtros de CNPJ ao lado direito da busca (31/12/2026, dono) */

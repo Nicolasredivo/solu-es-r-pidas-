@@ -187,7 +187,10 @@ function cobFilaItens(d) {
     if (cobVencida(x) && !cobExpirado(x)) {
       const dias = cobDias(x.vencimento, hoje);
       add("erro", `${quem}: boleto de ${dinheiro(x.valor)} venceu há ${cobPlural(dias, "dia", "dias")}. Hoje sai por ${dinheiro(cobValorHoje(x))}, com multa e juros.`,
-        [["Lembrar no WhatsApp", () => cobWhatsapp(x)], ["Recebi por fora", () => cobAbrirBaixa(x)]], 2);
+        [["Recebi por fora", () => cobAbrirBaixa(x)]], 2);
+      // Em vez da frase, uma tabelinha com o mínimo de palavras (31/12/2026, dono).
+      fila[fila.length - 1].tabela = [["Cliente", quem], ["Valor", dinheiro(x.valor)], ["Venceu", dataBonita(x.vencimento)],
+        ["Atraso", cobPlural(dias, "dia", "dias")], ["Hoje", dinheiro(cobValorHoje(x))]];
     } else if (x.asaasId && !cobExpirado(x) && !x.vistoEm && x.vencimento && cobDias(hoje, x.vencimento) <= 2) {
       const quando = x.vencimento === hoje ? "vence hoje" : x.vencimento === cobSomaDias(hoje, 1) ? "vence amanhã" : `vence ${cobDiaCurto(x.vencimento)}`;
       add("aviso", `${quem}: ${quando} e ninguém abriu o boleto ainda.`, [["Mandar no WhatsApp", () => cobWhatsapp(x)]], 3);
@@ -257,6 +260,7 @@ let cobFilaAberta = false; // "Precisa de você" começa fechada toda vez (29/11
 try { localStorage.removeItem("cob_fila_aberta"); } catch (e) {}
 function cobDesenharFila(d) {
   const destino = cobEls.fila;
+  destino.onclick = null;
   // Escrevendo a resposta de uma saída quando a tela recarrega sozinha: o texto está no rascunho; o cursor volta ao campo.
   const ativo = document.activeElement;
   const voltarPara = ativo && destino.contains(ativo) && ativo.dataset && ativo.dataset.saida ? { id: ativo.id, ini: ativo.selectionStart, fim: ativo.selectionEnd } : null;
@@ -285,14 +289,25 @@ function cobDesenharFila(d) {
     cobFilaAberta = !cobFilaAberta;
     cobDesenharFila(cobDados);
   };
-  cab.addEventListener("click", alternar);
+  // Clicar em qualquer lugar do bloco abre e fecha, como no "Lançar conta" (31/12/2026, dono); botões e campos da lista não contam.
+  destino.onclick = (ev) => {
+    if (ev.target.closest("button, a, input, select, textarea, label")) return;
+    // Aberto, só a linha do título fecha (clicar na lista não), como no "Lançar conta".
+    if (cobFilaAberta && ev.clientY > cab.getBoundingClientRect().bottom) return;
+    alternar();
+  };
   cab.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); alternar(); } });
   if (!cobFilaAberta) return;
   const mostrar = cobFilaTudo ? fila : fila.slice(0, 6);
   for (const f of mostrar) {
     if (f.montar) { destino.append(f.montar()); continue; }
     const linha = cobEl("div", `cob-fila-item cob-${f.nivel}`);
-    linha.append(cobEl("p", "cob-fila-texto", f.texto));
+    if (f.botoes.some(([r]) => r === "Recebi por fora")) linha.classList.add("cob-acao-topo"); // botão no alto do bloco (31/12/2026, dono)
+    if (f.tabela) {
+      const dl = cobEl("dl", "cob-fila-texto cob-fila-tabela");
+      for (const [rotulo, valor] of f.tabela) dl.append(cobEl("dt", "", rotulo), cobEl("dd", "", valor));
+      linha.append(dl);
+    } else linha.append(cobEl("p", "cob-fila-texto", f.texto));
     const acoes = cobEl("div", "cob-fila-acoes");
     f.botoes.forEach(([rotulo, fn], i) => acoes.append(cobBotao(rotulo, fn, i === 0 ? "" : "botao-secundario")));
     linha.append(acoes);
@@ -393,11 +408,10 @@ async function cobMarcarPago(dados, botao) {
 function cobEmailTexto(x) {
   if (x.status !== "Pendente") return null;
   const e = x.email;
-  const dia = e && e.quando ? " em " + dataBonita(String(e.quando).slice(0, 10)).slice(0, 5) : "";
-  if (!e) return cobTemBoleto(x) || x.origem === "nota" ? { texto: "✉ Não enviado por e-mail pelo sistema", classe: "" } : null;
-  const t = { "email-criado": ["Boleto enviado por e-mail", "automático"], "lembrete": ["Lembrete de véspera enviado por e-mail", "automático"],
-    "email-atraso": ["Aviso de atraso enviado por e-mail", "automático"], "email-nota": ["Nota enviada por e-mail", "manual"] }[e.tipo];
-  if (t) return { texto: `✉ ${t[0]}${dia} · ${t[1]}`, classe: "ok" };
-  if (e.tipo === "sem-email") return { texto: "✉ Não enviado: cliente sem e-mail do financeiro", classe: "erro" };
-  return { texto: `✉ O e-mail falhou${dia} · o sistema tenta de novo`, classe: "erro" };
+  const dia = e && e.quando ? " " + dataBonita(String(e.quando).slice(0, 10)).slice(0, 5) : "";
+  if (!e) return cobTemBoleto(x) || x.origem === "nota" ? { texto: "✉ Não enviado", classe: "" } : null;
+  const t = { "email-criado": "Enviado", "lembrete": "Lembrete", "email-atraso": "Atraso", "email-nota": "Nota" }[e.tipo];
+  if (t) return { texto: `✉ ${t}${dia}`, classe: "ok" };
+  if (e.tipo === "sem-email") return { texto: "✉ Não enviado: sem e-mail", classe: "erro" };
+  return { texto: `✉ Falhou${dia} · vai tentar de novo`, classe: "erro" };
 }

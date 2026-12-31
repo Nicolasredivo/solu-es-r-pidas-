@@ -290,7 +290,6 @@ function cobDesenharAsaas(d) {
   const mes = hojeISO().slice(0, 7);
   const doMes = itens.filter((x) => x.status === "Recebido" && String(x.dataRecebimento || "").slice(0, 7) === mes);
   const recebido = cobSoma(doMes, (x) => x.valorPago ?? x.valor);
-  const liquido = cobSoma(doMes, (x) => x.valorLiquido ?? x.valorPago ?? x.valor);
   const grade = cobEl("div", "painel-kpis cob-kpis");
   const kpi = (cor, rotulo, valor, nota, classeNota) => {
     const k = cobEl("div", "kpi");
@@ -302,7 +301,7 @@ function cobDesenharAsaas(d) {
   grade.append(
     kpi("62, 207, 142", "Saldo", saldo, erros.length ? `sem leitura do ${erros.join(" e ")}` : "", erros.length ? "kpi-aviso" : ""),
     // Vencido até 30 dias entra já com multa e juros de hoje; expirado fica de fora (28/11/2026).
-    kpi("91, 141, 239", "Recebido no mês", recebido, recebido ? `líquido ${dinheiro(liquido)}` : "nada ainda neste mês"),
+    kpi("91, 141, 239", "Recebido no mês", recebido, recebido ? "" : "nada ainda neste mês"), // o líquido saiu do cartão (31/12/2026, dono)
     // Cartão "Vencido" saiu por enquanto (28/11/2026, dono; talvez volte). Vencidos ficam no "Tudo a receber". Recebido no mês em azul e Tudo a receber em laranja, nessa ordem (29/11/2026, dono).
     kpi("255, 106, 0", "Tudo a receber", cobSoma(abertos, cobValorAReceber) + cobSoma(semBoleto), `${cobPlural(abertos.length, "boleto", "boletos")} + ${cobPlural(semBoleto.length, "sem boleto", "sem boleto")}`));
   // Tocar no "Recebido no mês" abre a página dos recebidos (23/11/2026).

@@ -953,11 +953,19 @@
           </section>
           <section id="cob-tudo" class="cob-recebidos hidden" aria-label="Tudo a receber">
             <div id="cob-tudo-cab"></div>
+            <div id="cob-periodo" class="painel-cartao painel-largo"></div>
+          </section>
+          <section id="cob-central" class="cob-central" aria-label="Cobranças">
+            <p id="cob-status" class="doc-hint"></p>
+            <div id="cob-conteudo" class="hidden">
+              <!-- Faixa preta atrás do título: bloco de verdade para poder ser selecionada no "Editar tela" (23/12/2026). -->
+              <div id="fin-faixa" aria-hidden="true"></div>
+              <div id="cob-asaas" class="cob-asaas"></div>
           <!-- Lançar à mão: bloquinho que abre ao tocar (28/11/2026, dono). Fica dentro do "Tudo a receber" (08/12/2026, dono). -->
           <details id="cob-manual" class="cob-manual">
           <summary class="cob-manual-resumo">
-            <span class="cob-manual-textos"><strong>Lançar conta a receber à mão</strong>
-            <small>Para o que não tem nota nem recibo pelo sistema (um serviço pago em dinheiro, por exemplo).</small></span>
+            <span class="cob-manual-textos"><strong>Lançar conta</strong>
+            </span>
             <svg class="cob-manual-seta" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
           </summary>
           <div class="cob-manual-corpo">
@@ -995,13 +1003,6 @@
             <datalist id="lista-clientes"></datalist>
             <p id="receita-cliente-hint" class="doc-hint"></p>
 
-            <label for="receita-material">Material gasto neste serviço</label>
-            <input type="text" id="receita-material" inputmode="numeric" placeholder="R$ 0,00" />
-            <p class="doc-hint">
-              Só o que você <strong>não</strong> lançou em "A pagar". Compras
-              lançadas lá e amarradas a este serviço já entram sozinhas — não
-              conte duas vezes. É isto que define o lucro a dividir.
-            </p>
 
             <label for="receita-vencimento">Vencimento</label>
             <input type="date" id="receita-vencimento" />
@@ -1058,14 +1059,6 @@
           <div id="lista-receitas" class="grade-responsiva"></div>
           </div>
           </details>
-            <div id="cob-periodo" class="painel-cartao painel-largo"></div>
-          </section>
-          <section id="cob-central" class="cob-central" aria-label="Cobranças">
-            <p id="cob-status" class="doc-hint"></p>
-            <div id="cob-conteudo" class="hidden">
-              <!-- Faixa preta atrás do título: bloco de verdade para poder ser selecionada no "Editar tela" (23/12/2026). -->
-              <div id="fin-faixa" aria-hidden="true"></div>
-              <div id="cob-asaas" class="cob-asaas"></div>
               <!-- Boletos pagos (29/11/2026): bloco verde próprio, separado do "Precisa de você"; só aparece com boleto pago não visto. -->
               <div id="cob-pagos" class="hidden" aria-live="polite"></div>
               <!-- Um embaixo do outro: abrir o de cima empurra o de baixo (20/12/2026). -->

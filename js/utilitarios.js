@@ -160,11 +160,13 @@ function ligarMascaraDinheiro(campo) {
 }
 
 function valorDoCampo(campo) {
+  if (!campo) return 0; // campo removido do formulário (ex.: Material em Lançar à mão)
   const digitos = String(campo.value).replace(/\D/g, "");
   return digitos ? Number(digitos) / 100 : 0;
 }
 
 function porValorNoCampo(campo, valor) {
+  if (!campo) return;
   const centavos = Math.round(Number(valor || 0) * 100);
   campo.value = centavos > 0 ? mascaraDinheiro(String(centavos)) : "";
 }

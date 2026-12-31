@@ -37,6 +37,7 @@ try { localStorage.removeItem("cob_listas_abertas"); } catch (err) { /* não lem
 
 // --- 5. Tudo a receber por dia, semana ou mês ---
 const cobPeriodoAbertos = new Set();
+let cobCancDias = 30, cobCancMais = null; // canceladas: até quantos dias mostrar e o que veio do "Mostrar mais"
 function cobChavePeriodo(iso) {
   if (cobPeriodo === "mes") return iso.slice(0, 7);
   if (cobPeriodo === "semana") {
@@ -121,7 +122,7 @@ function cobDesenharExpCartao(d) {
   // Quantidade na frente do título, no mesmo quadrado (20/12/2026, dono); sai da mesma lista, então se atualiza sozinha.
   // Na mesma frase, sem bolinha separada: "3 Boletos expirados" / "1 Boleto expirado" (23/12/2026, dono).
   const rotulo = cobEl("span", "kpi-rotulo", !lista.length ? "Boletos expirados" : lista.length === 1 ? "1 Boleto expirado" : `${lista.length} Boletos expirados`);
-  textos.append(rotulo, cobEl("span", "kpi-valor", dinheiro(cobSoma(lista))));
+  textos.append(rotulo); // o valor aparece só na lista (31/12/2026, dono)
   if (!lista.length) textos.append(cobEl("span", "kpi-nota", "nenhum"));
   // Sino na frente do título (23/12/2026, dono).
   const sino = cobEl("span", "painel-ic cob-exp-sino");
@@ -143,8 +144,18 @@ function cobDesenharExpCartao(d) {
   topo.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); alternar(true); } });
   if (!aberto) return;
   const caixa = cobEl("div", "cob-lista");
-  lista.forEach((x) => caixa.append(cobLinha(x)));
+  lista.forEach((x) => caixa.append(cobLinhaExpirada(x)));
   destino.append(caixa);
+}
+// Nas listas de expirados a etiqueta diz só há quanto venceu: o título já diz que são os expirados (31/12/2026, dono).
+function cobLinhaExpirada(x) {
+  const linha = cobLinha(x);
+  linha.classList.add("cob-linha-exp");
+  linha.querySelector(".cob-pilula").textContent = cobPlural(cobDias(x.vencimento, hojeISO()), "dia", "dias");
+  const vence = linha.querySelector(".cob-linha-vence");
+  if (vence) vence.classList.add("cob-pilula"); // mesmo visual da etiqueta da esquerda
+  if (vence) vence.textContent = cobDiaCurto(x.vencimento); // só a data, sem a palavra "Vence"
+  return linha;
 }
 function cobDesenharExpirados(d) {
   const destino = cobEls.expirados;
@@ -157,7 +168,7 @@ function cobDesenharExpirados(d) {
   if (!lista.length) { destino.append(cobEl("p", "doc-hint", "Boletos que passaram de 30 dias do vencimento sem pagamento.")); return; }
   destino.append(cobEl("p", "doc-hint", "Passaram de 30 dias do vencimento: o boleto não aceita mais pagamento e não entra no a receber. Combine com o cliente (PIX, boleto novo) ou cancele."));
   const caixa = cobEl("div", "cob-lista");
-  lista.forEach((x) => caixa.append(cobLinha(x)));
+  lista.forEach((x) => caixa.append(cobLinhaExpirada(x)));
   destino.append(caixa);
 }
 
@@ -175,7 +186,7 @@ function cobDesenharPeriodo(d) {
   const lado = cobEl("span", "cob-fila-lado");
   const seta = cobEl("span", "cob-fila-seta" + (cobTudoAberto ? " aberta" : ""));
   seta.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-  if (cobTudoAberto) lado.append(seletor);
+  if (cobTudoAberto) { /* sem o filtro Dia/Semana/Mês (31/12/2026, dono): os previstos vêm por dia */ }
   else { const abertos = (d.recebimentos || []).filter((x) => cobAberta(x) && !cobExpirado(x)); lado.append(cobEl("span", "cob-anotadas-resumo", `${abertos.length} · ${dinheiro(cobSoma(abertos, cobValorAReceber))}`)); }
   cobCab(destino, "Tudo a receber", "91, 141, 239", COB_IC.barras, lado); // azul igual ao cartão (28/11/2026)
   // 28/11/2026 (dono): CNPJ e busca valem para todas as caixas (antes só no "Todas as cobranças", que saiu).
@@ -189,7 +200,7 @@ function cobDesenharPeriodo(d) {
   busca.setAttribute("aria-label", "Buscar cobrança");
   busca.placeholder = "Buscar por cliente, nota, serviço ou CPF/CNPJ";
   busca.value = cobFiltro.busca;
-  filtros.append(segCnpj, busca);
+  filtros.append(busca, segCnpj);
   const resumo = cobEl("p", "doc-hint cob-sem-previsao");
   const corpo = cobEl("div");
   destino.append(resumo, filtros, corpo);
@@ -210,7 +221,13 @@ function cobDesenharCaixasReceber(d, resumo, destino) {
   const semPrevisao = itens.filter(cobSemPrevisao);
   const vencidos = comData.filter((x) => x.vencimento < hoje);
   const previstos = comData.filter((x) => x.vencimento >= hoje);
-  const canceladas = todos.filter((x) => x.status === "Cancelado");
+  // Só as criadas nos últimos 30 dias (31/12/2026, dono); as mais antigas vêm pelo "Mostrar mais".
+  const doPainel = todos.filter((x) => x.status === "Cancelado");
+  const antigas = (cobCancMais ? cobCancMais.itens : []).filter((x) => !termo || normalizarTexto(`${x.cliente} ${x.descricao}`).includes(termo)).filter((x) => !cobFiltro.cnpj || x.emissor === cobFiltro.cnpj);
+  const todasCanc = doPainel.concat(antigas.filter((x) => !doPainel.some((y) => y.id === x.id)));
+  const canceladas = todasCanc.filter((x) => !x.criadoEm || cobDias(String(x.criadoEm).slice(0, 10), hoje) <= cobCancDias);
+  // O botão só aparece se existir cancelada mais antiga que o período mostrado.
+  const temMaisAntigas = canceladas.length < todasCanc.length || Boolean(cobCancMais ? cobCancMais.temMais : d.temCanceladasAntigas);
   const grupos = new Map();
   for (const x of previstos.slice().sort((a, b) => a.vencimento.localeCompare(b.vencimento))) {
     const k = cobChavePeriodo(x.vencimento);
@@ -240,10 +257,15 @@ function cobDesenharCaixasReceber(d, resumo, destino) {
   };
   const porData = (a, b) => String(a.vencimento || a.criadoEm).localeCompare(String(b.vencimento || b.criadoEm));
   const filtrando = Boolean(cobFiltro.cnpj || termo);
-  resumo.textContent = itens.length
-    // 28/11/2026 (dono): deixar claro que o vencido já está DENTRO do total.
-    ? `${cobPlural(itens.length, "conta", "contas")} a receber: ${dinheiro(cobSoma(itens, cobValorAReceber))} no total${vencidos.length ? `, já incluindo ${dinheiro(cobSoma(vencidos, cobValorHoje))} de vencidos (com multa e juros de hoje)` : ""}${filtrando ? " (com o filtro)" : ""}.`
-    : filtrando ? "Nada a receber com esse filtro." : "Nada a receber agora.";
+  // Resumo em tabelinha (31/12/2026, dono). O vencido já está dentro do total.
+  resumo.textContent = itens.length ? "" : filtrando ? "Nada a receber com esse filtro." : "Nada a receber agora.";
+  resumo.classList.toggle("cob-resumo-tabela", itens.length > 0);
+  if (itens.length) {
+    const pares = [["Contas", String(itens.length)], ["Total", dinheiro(cobSoma(itens, cobValorAReceber))]];
+    if (vencidos.length) pares.push(["Vencidos (com juros)", dinheiro(cobSoma(vencidos, cobValorHoje))]);
+    if (filtrando) pares.push(["Filtro", "ligado"]);
+    pares.forEach(([r, v]) => resumo.append(cobEl("span", "", r), cobEl("strong", "", v)));
+  }
   // Caixas, uma embaixo da outra: Previstos (abre os dias, semanas ou meses), Sem previsão, Vencidos e
   // Canceladas. Cada uma mostra quantas e o total (o que era o rodapé do "Todas as cobranças").
   const caixas = cobEl("div", "cob-t-caixas");
@@ -272,36 +294,57 @@ function cobDesenharCaixasReceber(d, resumo, destino) {
       tabela.append(row, detalhe);
       abreFecha(row, detalhe, cobPeriodo + ":" + l.chave);
     }
-    caixa("previstos", linhaDe("Previstos para receber (boletos)", previstos.length ? cobPlural(previstos.length, "boleto", "boletos") : "nenhum", cobSoma(previstos), totalGeral), tabela, "cob-l-previsto");
+    caixa("previstos", linhaDe("Previstos para receber", previstos.length ? cobPlural(previstos.length, "boleto", "boletos") : "nenhum", cobSoma(previstos), totalGeral), tabela, "cob-l-previsto");
   }
   {
     const corpo = cobEl("div", "cob-t-corpo");
     if (!semPrevisao.length) corpo.append(cobEl("p", "doc-hint", "Nenhuma nota ou recibo sem boleto a receber."));
-    // A explicação da baixa e "há N dias" em cada conta.
-    const interAinda = !((d.contas || {})["CNPJ 1"] || {}).notasPeloAsaas;
-    corpo.append(cobEl("p", "doc-hint cob-t-explica", "Dá baixa sozinho quando o próprio cliente paga no Asaas o valor exato; se quem paga é outro (a administradora, por exemplo), aparece em \"Precisa de você\" para você confirmar"
-      + (interAinda ? "; o que cai no Inter, marque você." : ".")));
     semPrevisao.slice().sort(porData).forEach((x) => {
       const linha = cobLinha(x);
       const dias = Math.max(0, cobDias(String(x.criadoEm).slice(0, 10), hojeISO()));
       linha.querySelector(".cob-linha-sub").textContent += ` · há ${cobPlural(dias, "dia", "dias")}`;
       corpo.append(linha);
     });
-    caixa("sem", linhaDe("Sem previsão (notas e recibos sem boleto)", semPrevisao.length ? cobPlural(semPrevisao.length, "conta", "contas") : "nenhuma", cobSoma(semPrevisao), totalGeral), corpo, "cob-l-sem");
+    caixa("sem", linhaDe("Sem previsão", semPrevisao.length ? cobPlural(semPrevisao.length, "conta", "contas") : "nenhuma", cobSoma(semPrevisao), totalGeral), corpo, "cob-l-sem");
   }
   // Vencidos sempre à vista (28/11/2026, dono), mesmo sem nenhum; por último desde 29/11/2026 (dono).
   {
     const corpoV = vencidos.length ? listaSimples(vencidos) : cobEl("div", "cob-t-corpo");
+    // Na etiqueta, só "há N dias": já está dentro de Vencidos (31/12/2026, dono).
+    corpoV.querySelectorAll(".cob-linha").forEach((l) => {
+      const p = l.querySelector(".cob-pilula"), vence = l.querySelector(".cob-linha-vence");
+      p.textContent = p.textContent.replace(/^Vencido /, "");
+      // À direita, ao lado da data de vencimento (31/12/2026, dono).
+      if (vence) vence.textContent = vence.textContent.replace(/^Vence /, "Venceu ");
+      const topo = cobEl("span", "cob-venc-topo");
+      topo.append(p, ...(vence ? [vence] : []));
+      l.querySelector(".cob-linha-valor").prepend(topo);
+    });
     if (!vencidos.length) corpoV.append(cobEl("p", "doc-hint", "Nenhum boleto vencido."));
-    if (vencidos.length) corpoV.prepend(cobEl("p", "doc-hint cob-t-explica", "Ainda podem ser pagos (até 30 dias depois do vencimento). O total já está com a multa e os juros de hoje."));
-    caixa("vencidos", linhaDe("Vencidos (cobrar)", vencidos.length ? cobPlural(vencidos.length, "boleto", "boletos") : "nenhum", cobSoma(vencidos, cobValorHoje), totalGeral), corpoV, "cob-l-vencido");
+    if (vencidos.length) corpoV.prepend(cobEl("p", "doc-hint cob-t-explica", "Ainda podem ser pagos (até 30 dias). Total com multa e juros de hoje."));
+    caixa("vencidos", linhaDe("Vencidos", vencidos.length ? cobPlural(vencidos.length, "boleto", "boletos") : "nenhum", cobSoma(vencidos, cobValorHoje), totalGeral), corpoV, "cob-l-vencido");
   }
-  // Recebidas (últimos 2 a 3 meses) e canceladas (últimos 45 dias): mais nova primeiro.
+  // Recebidas (últimos 2 a 3 meses) e canceladas (últimos 30 dias): mais nova primeiro.
   const maisNova = (a, b) => String(b.dataRecebimento || b.criadoEm).localeCompare(String(a.dataRecebimento || a.criadoEm));
   // Recebidas saíram daqui (28/11/2026, dono): ficam só na página do cartão "Recebido no mês".
-  if (canceladas.length) {
-    caixa("canceladas", linhaDe("Canceladas (últimos 45 dias)", cobPlural(canceladas.length, "conta", "contas"), cobSoma(canceladas), totalGeral),
-      listaSimples(canceladas, maisNova), "cob-l-cancelado");
+  if (canceladas.length || temMaisAntigas) {
+    const corpoC = listaSimples(canceladas, maisNova);
+    if (temMaisAntigas) {
+      // Só busca no servidor quando o dono toca (31/12/2026, dono): 60, 90, 120 dias...
+      const mais = cobBotao(`Mostrar mais (${cobCancDias + 30} dias)`, async () => {
+        mais.disabled = true;
+        mais.textContent = "Carregando…";
+        let r;
+        try { r = await pedirAoN8n("cobrancas", { acao: "canceladas", dias: cobCancDias + 30 }); } catch (err) { r = null; }
+        if (!r || !r.ok) { mais.disabled = false; mais.textContent = "Não consegui carregar. Tentar de novo"; return; }
+        cobCancDias += 30;
+        cobCancMais = r;
+        cobDesenharPeriodo(cobDados);
+      }, "cob-canc-mais");
+      corpoC.append(mais);
+    }
+    caixa("canceladas", linhaDe(`Canceladas (últimos ${cobCancDias} dias)`, cobPlural(canceladas.length, "conta", "contas"), cobSoma(canceladas), totalGeral),
+      corpoC, "cob-l-cancelado");
   }
   destino.append(caixas);
 }
