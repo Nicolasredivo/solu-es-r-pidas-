@@ -388,3 +388,98 @@ button.ext-mais:disabled{opacity:.6;cursor:default}
 @media (min-width:700px){#cob-tudo .cob-t-filtros .cob-seg{width:440px;max-width:100%}#cob-tudo .cob-t-filtros .cob-seg button{flex:1;text-align:center;justify-content:center}} /* filtros de CNPJ mais largos, escrita no meio (31/12/2026, dono) */
 @media (min-width:700px){#cob-tudo .cob-t-filtros > :has(input.cob-busca){flex:0 0 50% !important;width:50% !important;max-width:50% !important}#cob-tudo .cob-t-filtros input[type="text"].cob-busca{width:100%;max-width:100%;margin-right:0;text-align:center}} /* busca mais larga, escrita no meio (31/12/2026, dono) */
 @media (min-width:1024px){#cob-tudo .cob-t-filtros .cob-seg{margin:0 0 0 8px;transform:none;min-height:0;flex:0 1 440px}} /* filtros de CNPJ ao lado direito da busca (31/12/2026, dono) */
+/* Saldo com a mesma cara dos cartões "Tudo a receber" e "Recebido no mês" (31/12/2026, dono). */
+#page-financeiro #subfin-receber .cob-kpis .kpi.kpi-clicavel:first-child{background:#222 !important;border:1px solid #333 !important;border-radius:14px}
+#page-financeiro #subfin-receber .cob-kpis .kpi.kpi-clicavel:first-child:hover{background:#2a2a2a !important;border-color:#4a4a4a !important}
+#page-financeiro #subfin-receber .cob-kpis .kpi.kpi-clicavel:first-child::before{display:block;background:#8a8a8a}
+/* "Saldo" no topo e "Ver extrato" embaixo do valor, como nos outros cartões (31/12/2026, dono). */
+#page-financeiro #subfin-receber .cob-kpis .kpi.kpi-clicavel:first-child{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 45px 1fr;align-content:stretch;row-gap:8px;padding:8px 12px}
+#page-financeiro #subfin-receber .cob-kpis .kpi.kpi-clicavel:first-child .kpi-rotulo{grid-area:1/1;padding-left:0;align-self:start}
+#page-financeiro #subfin-receber .cob-kpis .kpi.kpi-clicavel:first-child .kpi-valor{grid-area:2/1}
+#page-financeiro #subfin-receber .cob-kpis .kpi.kpi-clicavel:first-child .kpi-ver{grid-area:3/1;justify-self:start;align-self:end;margin:0;font-size:.72rem;translate:none !important}
+#page-financeiro #subfin-receber .cob-kpis .kpi.kpi-clicavel:first-child .kpi-nota{grid-area:auto}
+#page-financeiro #subfin-receber .cob-kpis .kpi.kpi-clicavel:first-child .kpi-rotulo{font-size:.7rem;font-weight:600;letter-spacing:.07em} /* "Saldo" do mesmo tamanho dos outros dois (31/12/2026, dono) */
+#page-financeiro #subfin-receber .cob-kpis .kpi.kpi-clicavel:first-child .kpi-valor{font-size:1.05rem;font-weight:700} /* valor do Saldo do mesmo tamanho dos outros (31/12/2026, dono) */
+#page-financeiro #subfin-receber .cob-kpis .kpi.kpi-clicavel .kpi-ver{position:relative;top:-6px} /* "Ver extrato/todos/lista" um pouco acima da borda de baixo (31/12/2026, dono) */
+/* Lançar conta / Precisam de você / Boletos expirados: letra, símbolo e seta um pouco menores, mesma altura (31/12/2026, dono). */
+#page-financeiro #cob-conteudo #cob-exp-cartao .cob-exp-topo .kpi-rotulo, #page-financeiro #cob-conteudo #cob-manual .cob-manual-textos strong, #page-financeiro #cob-conteudo #cob-fila .painel-cab h2{font-size:17px !important}
+#page-financeiro #cob-conteudo #cob-exp-cartao .cob-exp-topo .painel-ic, #page-financeiro #cob-conteudo #cob-manual .cob-manual-resumo .painel-ic, #page-financeiro #cob-conteudo #cob-fila .painel-cab .painel-ic{zoom:.85}
+#page-financeiro #cob-conteudo #cob-exp-cartao .cob-fila-seta, #page-financeiro #cob-conteudo #cob-manual .cob-manual-resumo .cob-fila-seta, #page-financeiro #cob-conteudo #cob-fila .painel-cab .cob-fila-seta{zoom:.83}
+#page-financeiro #cob-conteudo #cob-manual .cob-manual-resumo .cob-manual-seta{width:15px !important;height:15px !important}
+/* Cópia do "Cabe no MEI" no Financeiro (31/12/2026, dono). O dono ainda vai ajeitar o lugar no "Editar tela". */
+@media (min-width:1024px){#page-financeiro #cob-conteudo > #fin-mei-bloco{grid-column:1/-1;grid-row:9;max-width:621px}}
+#page-financeiro #fin-mei-cartao{display:block;margin:0 0 12px}
+#page-financeiro #fin-mei-cartao .kpi{width:100%;text-align:left}
+/* Só o nome "CNPJ 1/2" menor, no cartão do Financeiro (31/12/2026, dono). */
+#page-financeiro #fin-mei-cartao .kpi-mei .kpi-mei-nome{font-size:.62rem}
+#page-financeiro #fin-mei-cartao .kpi-mei .kpi-nota{position:relative;top:9px} /* "% do limite usado" mais perto da borda de baixo, só no Financeiro (31/12/2026, dono) */
+#page-financeiro #fin-mei-cartao .kpi, #page-financeiro #fin-mei-cartao .kpi *{font-weight:400 !important} /* teste sem negrito no cartão do MEI do Financeiro (31/12/2026, dono) */
+#page-financeiro #fin-mei-cartao .kpi .kpi-rotulo{font-size:.62rem} /* "Cabe no MEI" menor, só no Financeiro (31/12/2026, dono) */
+#page-financeiro #fin-mei .painel-cab h2{font-size:.85rem} /* "Limite do MEI" menor, só no Financeiro (31/12/2026, dono) */
+/* Círculo no meio de cada bloco e as informações embaixo, só no Financeiro (31/12/2026, dono). */
+#page-financeiro #fin-mei .mei-item{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;text-align:center}
+#page-financeiro #fin-mei .mei-anel{margin:0 auto}
+#page-financeiro #fin-mei .mei-dados{width:100%;text-align:center}
+#page-financeiro #fin-mei .mei-nome{justify-content:center}
+#page-financeiro #fin-mei .mei-item, #page-financeiro #fin-mei .mei-item + .mei-item{padding-left:14px;padding-right:14px}
+#page-financeiro #fin-mei{min-height:900px;display:flex;flex-direction:column} /* bloco do limite bem grande, para trabalhar dentro (31/12/2026, dono) */
+#page-financeiro #fin-mei .painel-rodape{margin-top:auto}
+#page-financeiro #fin-mei.hidden{display:none}
+#page-financeiro #fin-mei .mei-itens{margin-top:60px} /* círculos e informações um pouco mais para baixo (31/12/2026, dono) */
+/* "CNPJ 1" à esquerda do círculo, na altura do meio dele, só no Financeiro (31/12/2026, dono). */
+#page-financeiro #fin-mei .mei-item:first-child{position:relative}
+#page-financeiro #fin-mei .mei-item:first-child .mei-nome-texto{position:absolute;right:calc(50% + 60px);top:48px;transform:translateY(-50%);white-space:nowrap}
+#page-financeiro #fin-mei .mei-item:first-child .mei-nome-texto{left:-16px;right:calc(50% + 48px);text-align:center} /* mesma distância da borda e do círculo (31/12/2026, dono) */
+/* "CNPJ 2" igual, entre a linha do meio e o círculo (31/12/2026, dono). */
+#page-financeiro #fin-mei .mei-item + .mei-item{position:relative}
+#page-financeiro #fin-mei .mei-item + .mei-item .mei-nome-texto{position:absolute;left:0;right:calc(50% + 48px);top:48px;transform:translateY(-50%);text-align:center;white-space:nowrap}
+#page-financeiro #fin-mei .mei-item .mei-nome-texto{top:0 !important;transform:none !important} /* "CNPJ 1/2" rente ao topo de cada círculo (31/12/2026, dono) */
+#page-financeiro #fin-mei .mei-usado{margin-top:450px} /* valor, quanto cabe e ritmo bem para baixo, deixando o meio livre (31/12/2026, dono) */
+#page-financeiro #fin-mei .mei-selo{position:relative;top:16px} /* "Atenção" e "Dentro do limite" um pouco mais para baixo (31/12/2026, dono) */
+#page-financeiro #fin-mei .mei-itens{column-gap:0} /* linha do meio bem no meio: mesma largura para os dois CNPJs (31/12/2026, dono) */
+/* Linha do meio bem no meio também no cartão "Cabe no MEI" do Financeiro (31/12/2026, dono). */
+@media (min-width:1024px){#page-financeiro #fin-mei-cartao .kpi-mei{width:100%;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:0}}
+@media (min-width:1024px){#page-financeiro #fin-mei-cartao .kpi-mei .kpi-mei-col + .kpi-mei-col{margin:0;padding-left:14px}}
+/* "R$ ... de R$ 81.000" perto de "Atenção"/"Dentro do limite", com o mesmo vão que há até o círculo (31/12/2026, dono). */
+#page-financeiro #fin-mei .mei-usado{margin-top:41px}
+#page-financeiro #fin-mei .mei-cabe{margin-top:409px}
+/* "Cabem ... até dezembro" sobe, mesmo vão de 28px; o ritmo continua embaixo (31/12/2026, dono). */
+#page-financeiro #fin-mei .mei-cabe{margin-top:28px}
+#page-financeiro #fin-mei .mei-ritmo{position:relative;top:0;margin-top:381px}
+#page-financeiro #fin-mei .mei-cabe{margin-top:25px}
+#page-financeiro #fin-mei .mei-ritmo{margin-top:384px}
+#page-financeiro #fin-mei .mei-ritmo{margin-top:25px} /* ritmo sobe também, mesmo vão (31/12/2026, dono) */
+#page-financeiro #fin-mei .mei-ritmo{text-align:left} /* frase do ritmo alinhada à esquerda (31/12/2026, dono) */
+#page-financeiro #fin-mei .mei-cabe{text-align:left} /* "Cabem ..." alinhado à esquerda (31/12/2026, dono) */
+#page-financeiro #fin-mei{min-height:0} /* o bloco fica do tamanho das informações (31/12/2026, dono) */
+#page-financeiro #fin-mei .mei-itens{margin-bottom:24px}
+#page-financeiro #fin-mei .mei-itens{margin-bottom:60px} /* mais folga antes da linha de baixo (31/12/2026, dono) */
+#page-financeiro #fin-mei-cartao .kpi, #page-financeiro #fin-mei-cartao .kpi[aria-expanded="true"]{border-color:#333 !important;box-shadow:none !important} /* borda do cartão do MEI discreta como a dos outros (31/12/2026, dono) */
+/* Posições que o dono acertou à mão no "Editar tela" (31/12/2026). São medidas da tela grande dele:
+   só valem em janela larga, para não bagunçar o celular e as telas menores. */
+@media (min-width:3000px){
+  #sidebar:not(#_a):not(#_b):not(#_c){width:284px !important;max-width:none !important;min-width:0 !important;box-sizing:border-box !important}
+  #cob-conteudo:not(#_a):not(#_b):not(#_c){translate:395px 251px !important;width:1254px !important;max-width:100% !important;min-width:0 !important;box-sizing:border-box !important;margin-right:1836px !important;height:fit-content !important;min-height:343px !important;max-height:none !important;margin-bottom:-7px !important}
+  #busca-rapida > div.busca-topo:not(#_a):not(#_b):not(#_c){width:259px !important;max-width:100% !important;min-width:0 !important;box-sizing:border-box !important;margin-right:-44px !important}
+  #fin-faixa:not(#_a):not(#_b):not(#_c){translate:-377.56px -229px !important;width:3107px !important;max-width:none !important;min-width:0 !important;box-sizing:border-box !important;display:none !important}
+  .page h1:not(#_a):not(#_b):not(#_c){translate:-0.92px -4px !important}
+  #cob-asaas > div.painel-kpis.cob-kpis > div.kpi.kpi-clicavel:nth-child(3):not(#_a):not(#_b):not(#_c){translate:1334px -196px !important;width:310px !important;max-width:none !important;min-width:0 !important;height:fit-content !important;min-height:140px !important;max-height:none !important;box-sizing:border-box !important;flex:0 0 auto !important;margin-right:-124.27px !important;margin-bottom:-17.86px !important}
+  #cob-asaas > div.painel-kpis.cob-kpis > div.kpi.kpi-clicavel:nth-child(2):not(#_a):not(#_b):not(#_c){translate:1519px -20px !important;width:310px !important;max-width:none !important;min-width:0 !important;height:fit-content !important;min-height:140px !important;max-height:none !important;box-sizing:border-box !important;flex:0 0 auto !important;margin-right:-147.41px !important;margin-bottom:-17.86px !important}
+  #cob-extrato > div.ext-topo > div.ext-esq > input.ext-busca.campo-x-entrada:not(#_a):not(#_b):not(#_c){translate:-1633px -11px !important;width:880px !important;max-width:100% !important;flex:0 0 auto !important;min-width:0 !important;box-sizing:border-box !important;margin-right:-1px !important}
+  #cob-extrato > div.ext-topo > div.ext-esq > div.ext-periodo > button.ext-periodo-botao:not(#_a):not(#_b):not(#_c){translate:-877px -11.44px !important;width:245px !important;max-width:none !important;min-width:0 !important;box-sizing:border-box !important;margin-right:-2.87px !important;padding-top:5px !important;padding-bottom:5px !important;padding-left:11px !important;padding-right:11px !important}
+  #cob-extrato > div.ext-topo > div.ext-esq > div.cob-ordenar:nth-child(2) > button.cob-ordenar-botao:not(#_a):not(#_b):not(#_c){translate:-1170px 136.33px !important;height:42px !important;min-height:0 !important;max-height:none !important;box-sizing:border-box !important;margin-bottom:-12px !important;vertical-align:top !important;margin-top:0.38px !important;text-align:center !important;justify-content:center !important;align-items:center !important;padding-top:5px !important;padding-bottom:5px !important;padding-left:11px !important;padding-right:11px !important}
+  #cob-extrato > div.ext-topo > div.ext-esq > div.cob-ordenar:nth-child(3) > button.cob-ordenar-botao:not(#_a):not(#_b):not(#_c){translate:-1163.05px 136.29px !important;height:42px !important;min-height:0 !important;max-height:none !important;box-sizing:border-box !important;margin-bottom:-12px !important;vertical-align:top !important;margin-top:0.45px !important;width:215px !important;max-width:100% !important;min-width:0 !important;text-align:center !important;justify-content:center !important;align-items:center !important;padding-top:5px !important;padding-bottom:5px !important;padding-left:11px !important;padding-right:11px !important}
+  #cob-extrato > div.ext-topo > div.ext-esq > button.cob-ordenar-botao:not(#_a):not(#_b):not(#_c){translate:-1156.09px 136.51px !important;height:42px !important;min-height:0 !important;max-height:none !important;box-sizing:border-box !important;margin-bottom:-12px !important;padding-top:5px !important;padding-bottom:5px !important;padding-left:11px !important;padding-right:11px !important;gap:7px !important;width:215px !important;max-width:100% !important;min-width:0 !important;flex:0 0 auto !important;text-align:center !important;justify-content:center !important;align-items:center !important}
+  #cob-extrato > div.ext-topo > div.ext-lado > div.ext-mini:nth-child(2) > div.ext-mini-card:nth-child(2):not(#_a):not(#_b):not(#_c){translate:3px 51px !important}
+  #cob-extrato > div.ext-topo > div.ext-lado > div.ext-mini:nth-child(2) > div.ext-mini-card:nth-child(1):not(#_a):not(#_b):not(#_c){height:fit-content !important;min-height:32px !important;max-height:none !important;box-sizing:border-box !important;translate:3px 51px !important}
+  #cob-extrato > div.ext-topo > div.ext-lado > div.ext-saldo:not(#_a):not(#_b):not(#_c){translate:3px -92px !important}
+  #cob-asaas > div.painel-kpis.cob-kpis > div.kpi.kpi-clicavel:nth-child(1) > span.kpi-ver:not(#_a):not(#_b):not(#_c){translate:0px -1px !important}
+  #page-financeiro > div.ext-selo:not(#_a):not(#_b):not(#_c){translate:-1601.64px 12.61px !important}
+  #cob-asaas > div.painel-kpis.cob-kpis > div.kpi.kpi-clicavel:nth-child(1):not(#_a):not(#_b):not(#_c){height:fit-content !important;min-height:140px !important;max-height:none !important;box-sizing:border-box !important;translate:1401px -203px !important;width:310px !important;max-width:none !important;min-width:0 !important;flex:0 0 auto !important}
+  #fin-mei-cartao > button.kpi.kpi-abre:not(#_a):not(#_b):not(#_c){height:140px !important;min-height:0 !important;max-height:none !important;box-sizing:border-box !important;margin-bottom:-1.5px !important;translate:-79.02px -3.14px !important}
+  #fin-mei-bloco:not(#_a):not(#_b):not(#_c){translate:1489px -722px !important}
+  #fin-mei:not(#_a):not(#_b):not(#_c){translate:-78.02px 22.36px !important}
+  #page-financeiro #fin-mei-bloco{position:relative}
+  /* o limite abre por cima, embaixo do card, sem esticar a página */
+  #page-financeiro #fin-mei-bloco > #fin-mei{position:absolute;top:100%;left:0;right:0;z-index:5;margin:0}
+}

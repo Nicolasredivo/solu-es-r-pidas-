@@ -39,6 +39,7 @@ const PAINEL_IC = {
 const painelSvg = (nome) => `<svg viewBox="0 0 24 24" aria-hidden="true">${PAINEL_IC[nome] || ""}</svg>`;
 
 const painelInicio = {
+  finMeiAberto: true, // no Financeiro o limite já vem aberto (31/12/2026, dono)
   meiAberto: false, // o Limite do MEI começa fechado: abre pelo cartão "Cabe no MEI"
   dono: false,
   chamados: "", // "" = ainda carregando | "ok" | "erro"
@@ -389,6 +390,11 @@ function painelDesenharKpis(d) {
   }
 
   if (painelPor("painel-kpis", itens.map(kpi).join(""))) painelAnimarNumeros(document.getElementById("painel-kpis"));
+  // O mesmo cartão "Cabe no MEI" também no Financeiro (31/12/2026, dono).
+  const mei = itens.find((i) => i.abre);
+  const finMei = mei ? kpi(mei).replace('aria-controls="painel-mei"', 'aria-controls="fin-mei"')
+    .replace(/aria-expanded="\w+"/, `aria-expanded="${painelInicio.finMeiAberto}"`).replace(/title="(Ver|Esconder) /, `title="${painelInicio.finMeiAberto ? "Esconder" : "Ver"} `) : "";
+  if (painelPor("fin-mei-cartao", finMei)) painelAnimarNumeros(document.getElementById("fin-mei-cartao"));
 }
 
 // Os números sobem de zero até o valor (meio segundo). O texto final já está na tela antes: se o aparelho
@@ -484,7 +490,7 @@ function painelDesenharMei(d) {
             <text x="60" y="60" class="mei-pct">${pct}%</text><text x="60" y="78" class="mei-pct-rotulo">usado</text>
           </svg>
           <div class="mei-dados">
-            <div class="mei-nome">${escapeHtml(e.nome)}<span class="mei-selo">${selo[e.nivel]}</span></div>
+            <div class="mei-nome"><span class="mei-nome-texto">${escapeHtml(e.nome)}</span><span class="mei-selo">${selo[e.nivel]}</span></div>
             <div class="mei-usado"><strong>${escapeHtml(dinheiro(e.total))}</strong> de ${escapeHtml(dinheiro(e.limite).replace(/,00$/, ""))}</div>
             <div class="mei-cabe">${e.sobra >= 0 ? `Cabem <strong>${escapeHtml(dinheiro(e.sobra))}</strong> até dezembro` : `Passou <strong>${escapeHtml(dinheiro(-e.sobra))}</strong> do limite`}</div>
             <div class="mei-ritmo">${escapeHtml(painelTextoDoRitmo(e))}</div>
@@ -500,8 +506,10 @@ function painelDesenharMei(d) {
         <button type="button" class="painel-atualizar${painelInicio.fatCarregando ? " girando" : ""}" data-fat-atualizar title="Ler de novo no governo"${painelInicio.fatCarregando ? " disabled" : ""}>${painelSvg("atualizar")}Atualizar</button>
       </footer>${erro ? `<p class="painel-aviso">${escapeHtml(erro)}</p>` : ""}`;
   }
-  painelPor("painel-mei", painelCab("medidor", "Limite do MEI", (f ? `<span class="painel-etiqueta">${f.ano}</span>` : "")
-    + '<button type="button" class="painel-fechar" data-mei-fechar title="Esconder o limite do MEI" aria-label="Esconder o limite do MEI">×</button>') + corpo);
+  const html = painelCab("medidor", "Limite do MEI", (f ? `<span class="painel-etiqueta">${f.ano}</span>` : "")
+    + '<button type="button" class="painel-fechar" data-mei-fechar title="Esconder o limite do MEI" aria-label="Esconder o limite do MEI">×</button>') + corpo;
+  painelPor("painel-mei", html);
+  painelPor("fin-mei", html);
 }
 
 // ---- faturamento por mês ----
@@ -615,6 +623,8 @@ function painelDesenhar() {
   ["painel-contas", "painel-fat", "painel-notas"].forEach((id) => document.getElementById(id).classList.toggle("hidden", !dono));
   // O Limite do MEI só aparece quando o dono toca no cartão "Cabe no MEI".
   document.getElementById("painel-mei").classList.toggle("hidden", !dono || !painelInicio.meiAberto);
+  document.getElementById("fin-mei").classList.toggle("hidden", !dono || !painelInicio.finMeiAberto);
+  document.getElementById("fin-mei-bloco").classList.toggle("hidden", !dono);
   const d = painelDados();
   painelDesenharKpis(d);
   painelDesenharHoje(d);
@@ -679,14 +689,36 @@ paginaInicio.addEventListener("click", (evento) => {
 function painelAlternarMei(abrir) {
   painelInicio.meiAberto = abrir;
   // Sem redesenhar o painel todo: os números de cima não podem "contar de novo" a cada toque.
-  document.getElementById("painel-mei").classList.toggle("hidden", !abrir || !painelInicio.dono);
-  document.querySelectorAll("#painel-kpis .kpi-abre").forEach((k) => {
+  painelMostrarMei("painel-mei", "#painel-kpis", abrir);
+}
+
+// No Financeiro o limite tem o seu próprio abre e fecha: começa aberto e não mexe no do Início (31/12/2026, dono).
+function painelAlternarFinMei(abrir) {
+  painelInicio.finMeiAberto = abrir;
+  painelMostrarMei("fin-mei", "#fin-mei-cartao", abrir);
+}
+
+function painelMostrarMei(id, cartoes, abrir) {
+  document.getElementById(id).classList.toggle("hidden", !abrir || !painelInicio.dono);
+  document.querySelectorAll(cartoes + " .kpi-abre").forEach((k) => {
     k.setAttribute("aria-expanded", abrir ? "true" : "false");
     k.title = (abrir ? "Esconder" : "Ver") + " o limite do MEI";
   });
-  if (abrir) document.getElementById("painel-mei").scrollIntoView({ behavior: "smooth", block: "nearest" });
-  else { const k = document.querySelector("#painel-kpis .kpi-abre"); if (k) k.focus({ preventScroll: true }); }
+  if (abrir) document.getElementById(id).scrollIntoView({ behavior: "smooth", block: "nearest" });
+  else { const k = document.querySelector(cartoes + " .kpi-abre"); if (k) k.focus({ preventScroll: true }); }
 }
+
+// Toques na cópia do "Cabe no MEI" do Financeiro: abrir, fechar, atualizar e "Tentar agora", como no Início.
+document.getElementById("fin-mei-bloco").addEventListener("click", (evento) => {
+  const alvo = (seletor) => evento.target.closest && evento.target.closest(seletor);
+  if (alvo("[data-fat-atualizar]")) { painelCarregarRecebido(); return void painelCarregarFaturamento(true); }
+  if (alvo("[data-mei-fechar]")) return void painelAlternarFinMei(false);
+  if (alvo(".kpi-abre")) painelAlternarFinMei(!painelInicio.finMeiAberto);
+});
+document.querySelector('.sidebar-item[data-page="financeiro"]').addEventListener("click", () => {
+  painelDesenhar();
+  painelCarregar(false);
+});
 
 // Linha da lista de hoje também abre pelo teclado (Enter), como um botão.
 paginaInicio.addEventListener("keydown", (evento) => {

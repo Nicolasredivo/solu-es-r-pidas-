@@ -303,7 +303,7 @@ function cobDesenharAsaas(d) {
     // Vencido até 30 dias entra já com multa e juros de hoje; expirado fica de fora (28/11/2026).
     kpi("91, 141, 239", "Recebido no mês", recebido, recebido ? "" : "nada ainda neste mês"), // o líquido saiu do cartão (31/12/2026, dono)
     // Cartão "Vencido" saiu por enquanto (28/11/2026, dono; talvez volte). Vencidos ficam no "Tudo a receber". Recebido no mês em azul e Tudo a receber em laranja, nessa ordem (29/11/2026, dono).
-    kpi("255, 106, 0", "Tudo a receber", cobSoma(abertos, cobValorAReceber) + cobSoma(semBoleto), `${cobPlural(abertos.length, "boleto", "boletos")} + ${cobPlural(semBoleto.length, "sem boleto", "sem boleto")}`));
+    kpi("255, 106, 0", "Tudo a receber", cobSoma(abertos, cobValorAReceber) + cobSoma(semBoleto), ""));
   // Tocar no "Recebido no mês" abre a página dos recebidos (23/11/2026).
   // Cartão "Tudo a receber" abre a página dele (28/11/2026).
   const kTudo = grade.children[2];
