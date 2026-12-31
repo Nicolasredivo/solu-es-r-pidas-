@@ -200,10 +200,10 @@ button.cob-tag-conta:hover { filter: brightness(1.2); }
 .cob-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 .cob-busca { flex: 1; min-width: 180px; }
 .cob-t-filtros .cob-busca { flex: 0 1 606px; } /* busca de tamanho fixo: os filtros de CNPJ ficam perto dela (30/12/2026, dono) */
-.cob-t-filtros input[type="text"].cob-busca { width: 1092px; max-width: none; margin-right: -486px; } /* busca maior, como o dono deixou no editor (31/12/2026) */
+@media (min-width:1024px){.cob-t-filtros input[type="text"].cob-busca{width: 1092px;max-width: none;margin-right: -486px}} /* posição de computador */ /* busca maior, como o dono deixou no editor (31/12/2026) */
 .cob-t-filtros .cob-seg { margin-left: 555.84px; margin-bottom: -7px; min-height: 42px; transform: translateY(-3.5px); } /* filtros de CNPJ deslocados, como o dono deixou no editor (31/12/2026) */
 /* card do saldo puxado para dentro da tela, sem rolagem para os lados (31/12/2026, dono) */
-#cob-asaas > div.painel-kpis.cob-kpis > div.kpi.kpi-clicavel:nth-child(1) { translate: 1401px -309px; }
+@media (min-width:1024px){#cob-asaas > div.painel-kpis.cob-kpis > div.kpi.kpi-clicavel:nth-child(1){translate: 1401px -309px}} /* posição de computador */
 .cob-t-filtros + div { margin-top: 36px; } /* os quatro blocos de baixo descem um pouco (30/12/2026, dono) */
 input[type="text"].cob-busca { width: auto; margin-bottom: 0; padding: 8px 12px; font-size: 0.9rem; }
 

@@ -359,3 +359,17 @@ function cobDesenharAsaas(d) {
   // 08/12/2026 (dono): com PIX nas duas contas, nenhuma frase aparece.
   if (!(pix1 && pix2)) { linha.innerHTML = ""; linha.append(cobEl("span", "", pix)); destino.append(linha); }
 }
+
+// Financeiro em tela larga: a arrumação do dono tem medidas fixas; encolhe o necessário para nunca rolar para o lado (31/12/2026).
+function ajustarLarguraFinanceiro() {
+  const pagina = document.getElementById("page-financeiro");
+  if (!pagina) return;
+  const larga = window.innerWidth >= 2400, main = pagina.parentElement;
+  const sobra = main.clientWidth - parseFloat(getComputedStyle(main).paddingLeft) - 23; // 23: mesmo vão que há depois do menu
+  pagina.style.width = larga ? "2977px" : "";
+  pagina.style.zoom = larga && sobra > 0 ? Math.min(1, sobra / 3060) : "";
+  pagina.style.marginRight = larga ? "auto" : ""; // encosta à esquerda, sem vão depois do menu
+}
+window.addEventListener("resize", ajustarLarguraFinanceiro);
+document.addEventListener("click", () => setTimeout(ajustarLarguraFinanceiro, 0));
+ajustarLarguraFinanceiro();

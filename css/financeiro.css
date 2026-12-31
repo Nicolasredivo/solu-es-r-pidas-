@@ -260,7 +260,8 @@ button.ext-mais:disabled{opacity:.6;cursor:default}
 #cob-conteudo #cob-fila:has(.cob-cab-abre[aria-expanded="false"]){box-sizing:border-box;width:396px;max-width:none;min-height:42px;padding:2px 0;display:flex;align-items:center;justify-content:center;background:#222;border:1px solid #333;border-radius:14px}
 #cob-conteudo #cob-fila .painel-cab{min-height:23px;margin:0;justify-content:center;align-items:center;gap:10px}
 /* "Precisam de você": posição e tamanho do editor, passados para o código (31/12/2026). Aberto, fica por cima do que está embaixo, sem empurrar o "Lançar conta". */
-#cob-conteudo #cob-fila { translate: -718px -499.8px; width: 396px; max-width: none; min-width: 0; height: fit-content; min-height: 112px; max-height: none; box-sizing: border-box; margin-right: -567px; margin-bottom: -72px; padding-top: 2px; padding-bottom: 2px; }
+#cob-conteudo #cob-fila{box-sizing: border-box;padding-top: 2px;padding-bottom: 2px}
+@media (min-width:1024px){#cob-conteudo #cob-fila{translate: -718px -499.8px;width: 396px;max-width: none;min-width: 0;height: fit-content;min-height: 112px;max-height: none;margin-right: -567px;margin-bottom: -72px}} /* posição de computador */
 #cob-conteudo #cob-fila { position: absolute; z-index: 20; }
 #cob-conteudo #cob-fila:has(.cob-cab-abre[aria-expanded="true"]) .painel-cab { margin-bottom: 12px; }
 #cob-conteudo #cob-fila:has(.cob-cab-abre[aria-expanded="true"]) { align-items: flex-start; padding-top: 6px; } /* aberto: o título fica no mesmo lugar do fechado (31/12/2026) */ /* aberto: respiro entre o título e a lista, como no Lançar conta (31/12/2026) */
@@ -324,7 +325,8 @@ button.ext-mais:disabled{opacity:.6;cursor:default}
   #page-financeiro #cob-extrato .ext-esq > .ext-periodo{margin-left:0}
 }
 /* "Boletos expirados" no mesmo padrão do "Lançar conta" e do "Precisam de você", em vermelho (31/12/2026, dono). A lista abre por cima, embaixo do botão. */
-#page-financeiro #cob-conteudo #cob-exp-cartao{translate:307px -322px;width:396px;max-width:none;min-width:0;height:42px;min-height:0;box-sizing:border-box;margin:0 225px 126px 0;align-self:start;padding:0;display:block;overflow:visible;position:relative;z-index:19;background:#222;border:1px solid #333;border-radius:14px;cursor:pointer}
+#page-financeiro #cob-conteudo #cob-exp-cartao{box-sizing:border-box;align-self:start;padding:0;display:block;overflow:visible;z-index:19;background:#222;border:1px solid #333;border-radius:14px;cursor:pointer}
+@media (min-width:1024px){#page-financeiro #cob-conteudo #cob-exp-cartao{translate:307px -322px;width:396px;max-width:none;min-width:0;height:42px;min-height:0;margin:0 225px 126px 0;position:relative}} /* posição de computador */
 #page-financeiro #cob-conteudo #cob-exp-cartao:has(.cob-exp-topo[aria-expanded="false"]):hover{background-image:linear-gradient(rgba(255,255,255,.03),rgba(255,255,255,.03))}
 #page-financeiro #cob-conteudo #cob-exp-cartao .cob-exp-topo{position:relative;height:40px;margin:0;padding:0 38px 0 8px;justify-content:center;gap:18px;border-radius:14px}
 #page-financeiro #cob-conteudo #cob-exp-cartao .cob-exp-topo:hover{background:rgba(255,255,255,.03)}
@@ -457,8 +459,8 @@ button.ext-mais:disabled{opacity:.6;cursor:default}
 #page-financeiro #fin-mei-cartao .kpi, #page-financeiro #fin-mei-cartao .kpi[aria-expanded="true"]{border-color:#333 !important;box-shadow:none !important} /* borda do cartão do MEI discreta como a dos outros (31/12/2026, dono) */
 /* Posições que o dono acertou à mão no "Editar tela" (31/12/2026). São medidas da tela grande dele:
    só valem em janela larga, para não bagunçar o celular e as telas menores. */
-@media (min-width:3000px){
-  #sidebar:not(#_a):not(#_b):not(#_c){width:284px !important;max-width:none !important;min-width:0 !important;box-sizing:border-box !important}
+@media (min-width:2400px){
+  html:root{--largura-menu:284px !important} /* o menu e o conteúdo andam juntos */
   #cob-conteudo:not(#_a):not(#_b):not(#_c){translate:395px 251px !important;width:1254px !important;max-width:100% !important;min-width:0 !important;box-sizing:border-box !important;margin-right:1836px !important;height:fit-content !important;min-height:343px !important;max-height:none !important;margin-bottom:-7px !important}
   #busca-rapida > div.busca-topo:not(#_a):not(#_b):not(#_c){width:259px !important;max-width:100% !important;min-width:0 !important;box-sizing:border-box !important;margin-right:-44px !important}
   #fin-faixa:not(#_a):not(#_b):not(#_c){translate:-377.56px -229px !important;width:3107px !important;max-width:none !important;min-width:0 !important;box-sizing:border-box !important;display:none !important}
@@ -482,4 +484,9 @@ button.ext-mais:disabled{opacity:.6;cursor:default}
   #page-financeiro #fin-mei-bloco{position:relative}
   /* o limite abre por cima, embaixo do card, sem esticar a página */
   #page-financeiro #fin-mei-bloco > #fin-mei{position:absolute;top:100%;left:0;right:0;z-index:5;margin:0}
+}
+/* Celular: as barras voltam a ficar uma embaixo da outra, dentro da tela. */
+@media (max-width:1023px){
+  #page-financeiro #cob-conteudo #cob-fila{position:relative;width:auto;max-width:100%;margin:0 0 10px}
+  #page-financeiro #cob-conteudo #cob-exp-cartao{width:auto;max-width:100%;margin:0 0 10px}
 }
